@@ -10,6 +10,7 @@ import {
   getLivingFamilyMembers,
   recordAlignmentAction,
 } from '../../../engine/stats';
+import { recordHiddenMemory } from '../../../engine/memory';
 
 const OCCUPATIONS: Record<
   OccupationId,
@@ -237,6 +238,14 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
             relationship: 0,
             lossCause: 'crossfire during an early powered street clash',
           };
+          recordHiddenMemory(s, {
+            id: 'prologue_lost_amanda_crossfire',
+            subject: 'family_amanda',
+            category: 'vow',
+            visibility: 'secret',
+            sentiment: 'negative',
+            sceneId: 'prologue_family_amanda',
+          });
           s.personality.cautious = fairAdd(s.personality.cautious, 6);
         },
         nextSceneId: 'prologue_family_brian',
@@ -285,6 +294,14 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
             relationship: 0,
             lossCause: 'an East Rail street altercation',
           };
+          recordHiddenMemory(s, {
+            id: 'prologue_lost_brian_street',
+            subject: 'family_brian',
+            category: 'vow',
+            visibility: 'secret',
+            sentiment: 'negative',
+            sceneId: 'prologue_family_brian',
+          });
           s.personality.aggressive = fairAdd(s.personality.aggressive, 5);
         },
         nextSceneId: 'prologue_family_rosemary',
@@ -606,6 +623,14 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
         hint: { kind: 'path', label: 'Starting Path: Hero · First Aid +5, Public Trust +5' },
         effect: (s) => {
           commitInitialMotivation(s, 'protect_fairfield', 'hero');
+          recordHiddenMemory(s, {
+            id: 'prologue_vow_hero',
+            subject: 'fairfield_streets',
+            category: 'vow',
+            visibility: 'secret',
+            sentiment: 'positive',
+            sceneId: 'prologue_timeskip',
+          });
           addSkill(s, 'firstAid', 5);
           s.factions.publicTrust = fairAdd(s.factions.publicTrust, 5);
           s.personality.kind = fairAdd(s.personality.kind, 6);
@@ -623,6 +648,14 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
         hint: { kind: 'path', label: 'Starting Path: Vigilante · Fighting +5, Cautious +8' },
         effect: (s) => {
           commitInitialMotivation(s, 'own_justice', 'vigilante');
+          recordHiddenMemory(s, {
+            id: 'prologue_vow_vigilante',
+            subject: 'fairfield_streets',
+            category: 'vow',
+            visibility: 'secret',
+            sentiment: 'neutral',
+            sceneId: 'prologue_timeskip',
+          });
           addSkill(s, 'fighting', 5);
           s.personality.cautious = fairAdd(s.personality.cautious, 8);
           s.personality.moralAxis = fairAdd(s.personality.moralAxis, -8);
@@ -639,6 +672,14 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
         hint: { kind: 'path', label: 'Starting Path: Villain · Marksmanship +5, Underworld Infamy +6' },
         effect: (s) => {
           commitInitialMotivation(s, 'seize_control', 'villain');
+          recordHiddenMemory(s, {
+            id: 'prologue_vow_villain',
+            subject: 'fairfield_streets',
+            category: 'vow',
+            visibility: 'secret',
+            sentiment: 'negative',
+            sceneId: 'prologue_timeskip',
+          });
           addSkill(s, 'marksmanship', 5);
           s.factions.underworldInfamy = fairAdd(s.factions.underworldInfamy, 6);
           s.personality.aggressive = fairAdd(s.personality.aggressive, 8);

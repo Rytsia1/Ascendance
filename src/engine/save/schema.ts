@@ -293,6 +293,48 @@ export const ActiveCombatSchema = z.object({
   previousRoundSnapshot: ActiveCombatSnapshotSchema.optional(),
 });
 
+export const MemorySubjectSchema = z.enum([
+  'toby',
+  'alvarez',
+  'sledge',
+  'halloway',
+  'sal',
+  'uha',
+  'family_joshua',
+  'family_amanda',
+  'family_brian',
+  'family_rosemary',
+  'fairfield_streets',
+  'ironjacks',
+]);
+
+export const MemoryCategorySchema = z.enum([
+  'mercy',
+  'cruelty',
+  'deception',
+  'mental_intrusion',
+  'loyalty',
+  'betrayal',
+  'family_bond',
+  'family_neglect',
+  'extortion',
+  'coverup',
+  'vow',
+]);
+
+export const ChoiceMemoryRecordSchema = z.object({
+  id: z.string().min(1),
+  actNumber: z.number().int().min(1),
+  chapterNumber: z.number().int().min(0),
+  sceneId: z.string().min(1),
+  subject: MemorySubjectSchema,
+  category: MemoryCategorySchema,
+  visibility: z.enum(['witnessed', 'rumored', 'secret']),
+  sentiment: z.enum(['positive', 'negative', 'uneasy', 'neutral']),
+  rippleEcho: z.string().optional(),
+  calledBack: z.boolean().default(false),
+});
+
 export const GameStateSchema = z.object({
   version: z.number().int().min(1),
   currentSceneId: z.string().min(1),
@@ -336,6 +378,7 @@ export const GameStateSchema = z.object({
   hubCycle: z.number().int().min(1),
   hubCompletedActivities: z.array(z.string()).default([]),
   flags: z.record(z.string(), z.union([z.boolean(), z.number(), z.string()])).default({}),
+  memories: z.array(ChoiceMemoryRecordSchema).default([]),
   unlockedAchievements: z.array(z.string()).default([]),
   activeCombat: ActiveCombatSchema.nullable(),
   narrativeFeed: z.array(z.string()).default([]),

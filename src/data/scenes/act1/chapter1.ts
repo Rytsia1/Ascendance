@@ -8,6 +8,7 @@ import {
   recordAlignmentAction,
 } from '../../../engine/stats';
 import { formatAlignmentName, getIdentityTensionProfile } from '../../../engine/alignment';
+import { recordHiddenMemory, selectUnseenRipples } from '../../../engine/memory';
 
 export const CHAPTER1_SCENES: Record<string, SceneNode> = {
   ch1_start: {
@@ -145,6 +146,16 @@ export const CHAPTER1_SCENES: Record<string, SceneNode> = {
           s.personality.kind = fairAdd(s.personality.kind, 12);
           s.personality.moralAxis = fairAdd(s.personality.moralAxis, 10);
           s.flags['ch1_spared_toby'] = true;
+          recordHiddenMemory(s, {
+            id: 'ch1_toby_empathic_calm',
+            subject: 'toby',
+            category: 'mercy',
+            visibility: 'witnessed',
+            sentiment: 'positive',
+            sceneId: 'ch1_bodega_dilemma',
+            rippleEcho:
+              'In a narrow East Rail kitchenette, a nineteen-year-old kid keeps an unloaded receipt folded in his jacket pocket, still wondering how a stranger in the rain knew how terrified he was.',
+          });
           s.narrativeFeed.push(
             'You steady Toby’s racing pulse and cut straight through the veteran’s bluster. Both drop their weapons in stunned silence while Mr. Alvarez exhales in relief.',
           );
@@ -165,6 +176,16 @@ export const CHAPTER1_SCENES: Record<string, SceneNode> = {
           });
           s.personality.cautious = fairAdd(s.personality.cautious, 6);
           s.flags['ch1_spared_toby'] = true;
+          recordHiddenMemory(s, {
+            id: 'ch1_toby_mind_wiped',
+            subject: 'alvarez',
+            category: 'mental_intrusion',
+            visibility: 'witnessed',
+            sentiment: 'uneasy',
+            sceneId: 'ch1_bodega_dilemma',
+            rippleEcho:
+              'Behind Alvarez’s locked shutter, the old grocer checks the alley twice before turning off the sign—grateful for the rescue, yet unable to shake the hollow look in those two boys’ eyes as they walked away.',
+          });
           s.narrativeFeed.push(
             'Both men go glassy-eyed, set the tire iron and revolver gently on the wet concrete, and march silently down the alley. Mr. Alvarez watches you with gratitude—and a faint shiver.',
           );
@@ -186,6 +207,16 @@ export const CHAPTER1_SCENES: Record<string, SceneNode> = {
           s.personality.kind = fairAdd(s.personality.kind, 10);
           s.personality.moralAxis = fairAdd(s.personality.moralAxis, 10);
           s.flags['ch1_spared_toby'] = true;
+          recordHiddenMemory(s, {
+            id: 'ch1_toby_spared_clean',
+            subject: 'toby',
+            category: 'mercy',
+            visibility: 'witnessed',
+            sentiment: 'positive',
+            sceneId: 'ch1_bodega_dilemma',
+            rippleEcho:
+              'Somewhere off 11th Street, a nineteen-year-old boy who expected to wake up in county lockup instead sits beside his mother’s clinic bed—remembering the masked stranger who told him to run.',
+          });
           s.narrativeFeed.push(
             'Toby drops the revolver and sprints into the night with tears in his eyes while Mr. Alvarez scrambles behind shelter.',
           );
@@ -206,6 +237,16 @@ export const CHAPTER1_SCENES: Record<string, SceneNode> = {
           s.factions.underworldInfamy = fairAdd(s.factions.underworldInfamy, 6);
           s.personality.kind = fairAdd(s.personality.kind, -8);
           s.personality.moralAxis = fairAdd(s.personality.moralAxis, -8);
+          recordHiddenMemory(s, {
+            id: 'ch1_toby_brutalized',
+            subject: 'toby',
+            category: 'cruelty',
+            visibility: 'witnessed',
+            sentiment: 'negative',
+            sceneId: 'ch1_bodega_dilemma',
+            rippleEcho:
+              'At Fairfield General’s triage desk, two bruised runners give fake names and refuse to speak above a whisper—spreading a cold rumor down East Rail that the new mask doesn’t care who begs.',
+          });
           s.narrativeFeed.push(
             'Both collectors crawl backward through the puddles—terrified of you, even as Mr. Alvarez stares in uneasy silence.',
           );
@@ -229,6 +270,16 @@ export const CHAPTER1_SCENES: Record<string, SceneNode> = {
           s.personality.aggressive = fairAdd(s.personality.aggressive, 8);
           s.personality.moralAxis = fairAdd(s.personality.moralAxis, -12);
           s.flags['ch1_extorted_bodega'] = true;
+          recordHiddenMemory(s, {
+            id: 'ch1_alvarez_extorted',
+            subject: 'alvarez',
+            category: 'extortion',
+            visibility: 'witnessed',
+            sentiment: 'negative',
+            sceneId: 'ch1_bodega_dilemma',
+            rippleEcho:
+              'Mateo Alvarez quietly installs a second deadbolt on his delivery door, telling neighbors only that East Rail didn’t lose a gang last night—it traded one.',
+          });
           s.narrativeFeed.push(
             'You pocket the $250 envelope. Mr. Alvarez shrinks back against the shutter, realizing the Ironjacks are not the only predator in East Rail.',
           );
@@ -294,6 +345,16 @@ export const CHAPTER1_SCENES: Record<string, SceneNode> = {
           });
           s.factions.underworldInfamy = fairAdd(s.factions.underworldInfamy, 10);
           s.personality.arrogant = fairAdd(s.personality.arrogant, 6);
+          recordHiddenMemory(s, {
+            id: 'ch1_sledge_secret_deal',
+            subject: 'sledge',
+            category: 'deception',
+            visibility: 'secret',
+            sentiment: 'uneasy',
+            sceneId: 'ch1_sledge_standoff',
+            rippleEcho:
+              'Beneath the South Docks trestles, Sledge Kovac nurses a glass of cheap rye and quietly passes word to his lieutenants that the new mask in East Rail is willing to talk business.',
+          });
           s.narrativeFeed.push(
             'Sledge weighs your posture against the distant whine of sirens and decides pride isn’t worth another five years in state prison. Nobody else hears the bargain.',
           );
@@ -331,6 +392,14 @@ export const CHAPTER1_SCENES: Record<string, SceneNode> = {
     onEnter: (s) => {
       s.flags['sledge_defeated'] = true;
       addSkill(s, 'fighting', 6);
+      recordHiddenMemory(s, {
+        id: 'ch1_sledge_defeated',
+        subject: 'sledge',
+        category: 'cruelty',
+        visibility: 'rumored',
+        sentiment: 'negative',
+        sceneId: 'ch1_sledge_victory',
+      });
       if (s.flags['sledge_escape_route_known'] && !s.flags['sledge_culvert_claimed']) {
         s.flags['sledge_culvert_claimed'] = true;
         s.flags['ironjacks_ledger_found'] = true;
@@ -464,6 +533,16 @@ export const CHAPTER1_SCENES: Record<string, SceneNode> = {
           s.factions.uhaStanding = fairAdd(s.factions.uhaStanding, 6);
           s.personality.kind = fairAdd(s.personality.kind, 6);
           s.personality.moralAxis = fairAdd(s.personality.moralAxis, 10);
+          recordHiddenMemory(s, {
+            id: 'ch1_halloway_trusted_duffel',
+            subject: 'halloway',
+            category: 'loyalty',
+            visibility: 'witnessed',
+            sentiment: 'positive',
+            sceneId: 'ch1_gray_aftermath',
+            rippleEcho:
+              'On the fourth floor of Precinct 4, Detective Halloway locks the evidence bag away and slides a single sticky note onto your slim file: "Kept hands clean. Watch closely."',
+          });
           s.narrativeFeed.push(
             'Detective Halloway takes the duffel and gives you a tight, grudging nod. "If you keep showing up like this, maybe Fairfield actually has a chance."',
           );
@@ -492,6 +571,16 @@ export const CHAPTER1_SCENES: Record<string, SceneNode> = {
           s.relationships.detectiveHalloway = fairAdd(s.relationships.detectiveHalloway, 4);
           s.personality.cautious = fairAdd(s.personality.cautious, 8);
           s.personality.moralAxis = fairAdd(s.personality.moralAxis, -6);
+          recordHiddenMemory(s, {
+            id: 'ch1_halloway_street_split',
+            subject: 'halloway',
+            category: 'deception',
+            visibility: 'witnessed',
+            sentiment: 'uneasy',
+            sceneId: 'ch1_gray_aftermath',
+            rippleEcho:
+              'Detective Halloway counts the empty alley floor twice before filing an inconclusive report—knowing full well that money vanished into East Rail pockets before her cruiser stopped rolling.',
+          });
           s.narrativeFeed.push(
             'Halloway shouts after you as you clear the roofline—writing you up as an unlicensed vigilante, even as East Rail shopkeepers quietly praise your name.',
           );
@@ -515,6 +604,16 @@ export const CHAPTER1_SCENES: Record<string, SceneNode> = {
           s.factions.publicTrust = fairAdd(s.factions.publicTrust, -8);
           s.personality.aggressive = fairAdd(s.personality.aggressive, 8);
           s.personality.moralAxis = fairAdd(s.personality.moralAxis, -12);
+          recordHiddenMemory(s, {
+            id: 'ch1_halloway_cash_stolen',
+            subject: 'halloway',
+            category: 'betrayal',
+            visibility: 'witnessed',
+            sentiment: 'negative',
+            sceneId: 'ch1_gray_aftermath',
+            rippleEcho:
+              'Detective Halloway pins a grainy dashcam still of your silhouette to the Major Crimes board and circles it once in red ink.',
+          });
           s.narrativeFeed.push(
             'You vanish into the storm with $1,500 in untraceable cash—leaving Halloway to open a hostile felony dossier under your alias.',
           );
@@ -536,6 +635,16 @@ export const CHAPTER1_SCENES: Record<string, SceneNode> = {
           s.money += 800;
           s.personality.kind = fairAdd(s.personality.kind, -10);
           s.personality.moralAxis = fairAdd(s.personality.moralAxis, -10);
+          recordHiddenMemory(s, {
+            id: 'ch1_halloway_mind_fogged',
+            subject: 'halloway',
+            category: 'coverup',
+            visibility: 'secret',
+            sentiment: 'uneasy',
+            sceneId: 'ch1_gray_aftermath',
+            rippleEcho:
+              'At Precinct 4, Detective Halloway stares at a three-second blank gap in her own East Rail notes, unable to shake the cold feeling that something in that alley didn’t add up.',
+          });
           s.narrativeFeed.push(
             'Halloway blinks twice in the rain, her eyes unfocusing for three silent seconds as you pocket $800 and vanish cleanly off her official report—though crossing that line sits cold in your stomach.',
           );
@@ -616,6 +725,18 @@ export const CHAPTER1_SCENES: Record<string, SceneNode> = {
         chapterNumber: 1,
         title: 'Chapter 1: Cold Rain Over East Rail',
       });
+      if (getLivingFamilyMembers(s).length > 0 && !s.flags['visited_family_hub']) {
+        recordHiddenMemory(s, {
+          id: 'ch1_neglected_living_family',
+          subject: `family_${getLivingFamilyMembers(s)[0].id}`,
+          category: 'family_neglect',
+          visibility: 'witnessed',
+          sentiment: 'uneasy',
+          sceneId: 'ch1_end_summary',
+          rippleEcho:
+            'Across Fairfield, an unanswered dinner invitation sits beside a cooling mug—the first quiet distance your double life has started to carve.',
+        });
+      }
       s.flags['ch1_summary_reached'] = true;
     },
     paragraphs: (s) => {
@@ -623,6 +744,7 @@ export const CHAPTER1_SCENES: Record<string, SceneNode> = {
       const deceased = getDeceasedFamilyMembers(s);
       const al = s.alignment;
       const tension = getIdentityTensionProfile(al);
+      const ripples = selectUnseenRipples(s, 1, 1, 3);
 
       const alignmentSummary =
         al.trueAlignment === 'hero'
@@ -646,14 +768,23 @@ export const CHAPTER1_SCENES: Record<string, SceneNode> = {
         ? `Operations: ${s.syndicate.operationType} (${s.syndicate.mode === 'syndicate' ? 'Fairfield Criminal Crew' : 'Fairfield Civic Watch'}, ${s.syndicate.memberCount} ${s.syndicate.memberType}).`
         : 'Operations: Operating solo across Fairfield City.';
 
-      return [
+      const summaryParagraphs = [
         alignmentSummary,
         perceptionSummary,
         familySummary,
         `Civilian Life: ${s.civilian.firstName} ${s.civilian.surname} (${s.civilian.occupationLabel}) · Work Project ${s.civilian.workProgress}% · Rent ${s.civilian.rentPaid ? 'Paid' : 'Unpaid'} · Cash $${s.money.toLocaleString()}.`,
         opsSummary,
-        'Next in Act I: Fragments of Fairfield — Chapter 2 (The Collapsing Building): A downtown Fairfield high-rise begins to fail during rush hour, forcing impossible rescues where every second carries a human cost—followed directly by Chapter 3 (Midtown Desperation).',
       ];
+
+      if (ripples.length > 0) {
+        summaryParagraphs.push(`Unseen Ripples — ${ripples.join(' ')}`);
+      }
+
+      summaryParagraphs.push(
+        'Next in Act I: Fragments of Fairfield — Chapter 2 (The Collapsing Building): A downtown Fairfield high-rise begins to fail during rush hour, forcing impossible rescues where every second carries a human cost—followed directly by Chapter 3 (Midtown Desperation).',
+      );
+
+      return summaryParagraphs;
     },
     choices: [
       {

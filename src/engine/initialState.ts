@@ -157,6 +157,7 @@ export function createInitialGameState(): GameState {
     hubCycle: 1,
     hubCompletedActivities: [],
     flags: {},
+    memories: [],
     unlockedAchievements: [],
     activeCombat: null,
     narrativeFeed: [],

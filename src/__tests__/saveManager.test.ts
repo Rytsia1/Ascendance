@@ -334,4 +334,36 @@ describe('Resilient Save System (Zod v4, Migrations, Sanitization, Recovery & Qu
       expect(res.state.powers.hasPhotoMemory).toBe(true);
     }
   });
+
+  it('round-trips hidden memories and defaults missing memories array on older v4 saves', () => {
+    const state = createInitialGameState();
+    state.memories.push({
+      id: 'ch1_halloway_mind_fogged',
+      actNumber: 1,
+      chapterNumber: 1,
+      sceneId: 'ch1_gray_aftermath',
+      subject: 'halloway',
+      category: 'coverup',
+      visibility: 'secret',
+      sentiment: 'uneasy',
+      rippleEcho: 'Three missing seconds in East Rail.',
+      calledBack: false,
+    });
+
+    const exported = exportSaveToJson(state);
+    const imported = importSaveFromJson(exported);
+    expect(imported.ok).toBe(true);
+    if (imported.ok) {
+      expect(imported.state.memories).toHaveLength(1);
+      expect(imported.state.memories[0].id).toBe('ch1_halloway_mind_fogged');
+    }
+
+    const legacyV4 = structuredClone(createInitialGameState()) as unknown as Record<string, unknown>;
+    delete legacyV4.memories;
+    const recovered = parseAndRecoverSave(legacyV4);
+    expect(recovered.ok).toBe(true);
+    if (recovered.ok) {
+      expect(recovered.state.memories).toEqual([]);
+    }
+  });
 });

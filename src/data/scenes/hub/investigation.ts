@@ -1,5 +1,6 @@
 import type { SceneNode } from '../../../types/scene';
 import { addSkill, fairAdd, recordAlignmentAction } from '../../../engine/stats';
+import { recordHiddenMemory } from '../../../engine/memory';
 import { spendHubSlot } from './helpers';
 
 function describeForensicEdge(
@@ -77,6 +78,16 @@ export const HUB_INVESTIGATION_SCENES: Record<string, SceneNode> = {
             amount: 4,
             visibility: 'secret',
             sceneId: 'hub_investigate_mind_control',
+          });
+          recordHiddenMemory(s, {
+            id: 'hub_mind_controlled_lookout',
+            subject: 'ironjacks',
+            category: 'mental_intrusion',
+            visibility: 'secret',
+            sentiment: 'uneasy',
+            sceneId: 'hub_investigate',
+            rippleEcho:
+              'An Ironjacks lookout wakes up behind a dumpster with empty pockets and a pounding migraine—swearing to his crew that somebody walked straight inside his head.',
           });
           s.narrativeFeed.push(
             `You strip away the lookout’s hesitation with a single psychic command. He hands over his keys and forgets your face—leaving you $${750 + bonus} and +6 Resource Points richer, with a quiet stain on your conscience.`,
@@ -189,6 +200,14 @@ export const HUB_INVESTIGATION_SCENES: Record<string, SceneNode> = {
           const gained = addSkill(s, 'journalism', 6);
           s.flags['ironjacks_supply_mapped'] = true;
           s.flags['dream_walked'] = true;
+          recordHiddenMemory(s, {
+            id: 'hub_dream_eavesdropped',
+            subject: 'ironjacks',
+            category: 'deception',
+            visibility: 'secret',
+            sentiment: 'neutral',
+            sceneId: 'hub_dream_walk',
+          });
           s.narrativeFeed.push(
             `You withdraw cleanly before dawn—walking straight to the unguarded rail cache you saw in his dream for $${550 + bonus}, +8 Resource Points, and Journalism +${gained}. Zero witnesses, zero traces.`,
           );
@@ -206,11 +225,29 @@ export const HUB_INVESTIGATION_SCENES: Record<string, SceneNode> = {
           s.resourcePoints += 10;
           s.flags['ironjacks_supply_mapped'] = true;
           s.flags['dream_walked'] = true;
+          recordHiddenMemory(s, {
+            id: 'hub_dream_eavesdropped',
+            subject: 'ironjacks',
+            category: 'deception',
+            visibility: 'secret',
+            sentiment: 'neutral',
+            sceneId: 'hub_dream_walk',
+          });
           recordAlignmentAction(s, {
             axis: 'villain',
             amount: 5,
             visibility: 'secret',
             sceneId: 'hub_dream_walk_suggest',
+          });
+          recordHiddenMemory(s, {
+            id: 'hub_dream_planted_suggestion',
+            subject: 'ironjacks',
+            category: 'mental_intrusion',
+            visibility: 'secret',
+            sentiment: 'negative',
+            sceneId: 'hub_dream_walk',
+            rippleEcho:
+              'A young Ironjacks courier stares at an unbolted padlock he has no memory of leaving open—terrified of what his bosses will do when they find the empty locker.',
           });
           s.personality.kind = fairAdd(s.personality.kind, -6);
           s.narrativeFeed.push(

@@ -123,6 +123,13 @@ export function sanitizeAndRecoverGameState(
   state.actNumber = clampAndWarn(state.actNumber, 1, 4, 'actNumber', warnings);
   state.completedChapters = Array.from(new Set(state.completedChapters));
 
+  // Deduplicate hidden choice memories by ID silently (preserving latest record)
+  const memoryMap = new Map<string, GameState['memories'][number]>();
+  for (const mem of state.memories) {
+    memoryMap.set(mem.id, mem);
+  }
+  state.memories = Array.from(memoryMap.values());
+
   const scoreBuckets: Array<{ label: string; scores: AlignmentScores }> = [
     { label: 'alignment.trueScores', scores: state.alignment.trueScores },
     { label: 'alignment.publicScores', scores: state.alignment.publicScores },

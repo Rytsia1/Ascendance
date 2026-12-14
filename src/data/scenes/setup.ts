@@ -27,7 +27,7 @@ export const SETUP_SCENES: Record<string, SceneNode> = {
       {
         id: 'start_now',
         label: (s) => `Begin your story (${s.difficultyLabel} — ${s.startingHeroPoints} Hero Points).`,
-        nextSceneId: 'identity_name',
+        nextSceneId: 'story_disclaimer',
       },
       {
         id: 'choose_difficulty',
@@ -38,6 +38,31 @@ export const SETUP_SCENES: Record<string, SceneNode> = {
         id: 'open_cheats',
         label: 'Enter a cheat code...',
         nextSceneId: 'cheat_console',
+      },
+    ],
+  },
+
+  story_disclaimer: {
+    id: 'story_disclaimer',
+    actNumber: 1,
+    chapterNumber: 0,
+    chapterTitle: 'Reader’s Note',
+    heading: 'Before You Begin: Fairfield Remembers',
+    paragraphs: () => [
+      'Ascendance is written like a long novel where every choice carries a quiet price. Who you spare, who you intimidate, whose mind you enter, what you withhold from Detective Halloway, and whether you make time for your family are all remembered beneath the surface.',
+      'There will be no pop-up alerts telling you "someone will remember that," and no hidden memory ledger inside your Stats or Book screens. Even if Stat Hints are enabled in Settings, the story will never warn you which moments leave lasting scars or quiet debts.',
+      'People in Fairfield City remember what they saw, what they felt, and what did not quite add up—sometimes in a passing remark later tonight, and sometimes chapters or acts down the road.',
+    ],
+    choices: [
+      {
+        id: 'disclaimer_accept',
+        label: 'I understand — Begin Ascendance.',
+        nextSceneId: 'identity_name',
+      },
+      {
+        id: 'disclaimer_back',
+        label: 'Return to Title Screen.',
+        nextSceneId: 'title_screen',
       },
     ],
   },

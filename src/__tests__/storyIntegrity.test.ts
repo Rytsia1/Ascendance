@@ -88,8 +88,10 @@ describe('Ascendance 4-Act Book Integrity, Dynamic Lazy Loading & End-to-End Flo
     const registry = await loadAllScenes();
     let state = createInitialGameState();
 
-    // Setup
+    // Setup: Title -> Editorial Disclaimer -> Identity
     state = await executeChoiceAsync(state, registry.title_screen.choices![0], false);
+    expect(state.currentSceneId).toBe('story_disclaimer');
+    state = await executeChoiceAsync(state, registry.story_disclaimer.choices![0], false);
     expect(state.currentSceneId).toBe('identity_name');
 
     state.civilian.firstName = 'Jordan';
@@ -281,5 +283,40 @@ describe('Ascendance 4-Act Book Integrity, Dynamic Lazy Loading & End-to-End Flo
     expect(state.alignment.publicScores.villain).toBe(0); // zero physical/public trace!
     expect(state.alignment.uhaScores.villain).toBe(0);
     expect(state.unlockedAchievements).toContain('dream_walker');
+  });
+
+  it('records hidden memories silently, pays off organic Halloway callback in Hub, and renders Unseen Ripples at Chapter 1 end', async () => {
+    const registry = await loadAllScenes();
+    let state = createInitialGameState();
+    state.powerOrigin = 'mental';
+    state.powers.hasMindControl = true;
+    commitInitialMotivation(state, 'protect_fairfield', 'hero');
+
+    // Mind Control cover-up on Detective Halloway in ch1_gray_aftermath
+    state = await transitionToSceneAsync(state, 'ch1_gray_aftermath', false);
+    const coverup = registry.ch1_gray_aftermath.choices!.find(
+      (c) => c.id === 'aftermath_mind_control_coverup',
+    )!;
+    state = await executeChoiceAsync(state, coverup, false);
+
+    // Memory recorded silently — zero "will remember" alerts in narrativeFeed!
+    expect(state.memories.some((m) => m.id === 'ch1_halloway_mind_fogged')).toBe(true);
+    expect(
+      state.narrativeFeed.some((msg) => msg.toLowerCase().includes('will remember')),
+    ).toBe(false);
+
+    // Organic callback when meeting Halloway in Hub
+    state.hubSlotsRemaining = 3;
+    state = await transitionToSceneAsync(state, 'hub_social', false);
+    const meetHalloway = registry.hub_social.choices!.find((c) => c.id === 'social_halloway')!;
+    state = await executeChoiceAsync(state, meetHalloway, false);
+    expect(state.narrativeFeed.some((msg) => msg.includes('three dead seconds'))).toBe(true);
+    expect(state.memories.find((m) => m.id === 'ch1_halloway_mind_fogged')?.calledBack).toBe(true);
+
+    // Never visited living family -> ch1_end_summary silently records family neglect & renders Unseen Ripples
+    state = await transitionToSceneAsync(state, 'ch1_end_summary', false);
+    expect(state.memories.some((m) => m.id === 'ch1_neglected_living_family')).toBe(true);
+    const endParagraphs = registry.ch1_end_summary.paragraphs(state);
+    expect(endParagraphs.some((p) => p.startsWith('Unseen Ripples —'))).toBe(true);
   });
 });

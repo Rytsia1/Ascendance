@@ -14,6 +14,7 @@ export const CHAPTER_CHUNKS: Record<SceneChunkId, SceneChunkManifestEntry> = {
     id: 'setup',
     sceneIds: [
       'title_screen',
+      'story_disclaimer',
       'difficulty_menu',
       'cheat_console',
       'identity_name',

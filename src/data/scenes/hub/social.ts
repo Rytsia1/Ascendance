@@ -6,6 +6,7 @@ import {
   healHp,
   recordAlignmentAction,
 } from '../../../engine/stats';
+import { hasMemory, markMemoryCalledBack, recordHiddenMemory } from '../../../engine/memory';
 import { spendHubSlot } from './helpers';
 
 export const HUB_SOCIAL_SCENES: Record<string, SceneNode> = {
@@ -53,6 +54,14 @@ export const HUB_SOCIAL_SCENES: Record<string, SceneNode> = {
           s.family.joshua.relationship = fairAdd(s.family.joshua.relationship, 18);
           s.personality.kind = fairAdd(s.personality.kind, 6);
           const healed = healHp(s, 15);
+          recordHiddenMemory(s, {
+            id: 'hub_family_visited_joshua',
+            subject: 'family_joshua',
+            category: 'family_bond',
+            visibility: 'witnessed',
+            sentiment: 'positive',
+            sceneId: 'hub_family',
+          });
           s.narrativeFeed.push(
             `Joshua doesn’t ask why your knuckles are scraped—he just hands you a hot mug and says, "Whatever you’re carrying out there, kid, don’t let Fairfield turn you hollow." (+${healed} HP)`,
           );
@@ -71,6 +80,14 @@ export const HUB_SOCIAL_SCENES: Record<string, SceneNode> = {
           s.family.amanda.relationship = fairAdd(s.family.amanda.relationship, 18);
           s.personality.kind = fairAdd(s.personality.kind, 8);
           const healed = healHp(s, 20);
+          recordHiddenMemory(s, {
+            id: 'hub_family_visited_amanda',
+            subject: 'family_amanda',
+            category: 'family_bond',
+            visibility: 'witnessed',
+            sentiment: 'positive',
+            sceneId: 'hub_family',
+          });
           s.narrativeFeed.push(
             `Amanda catches the new bruise along your jawline before you even sit down, presses an ice pack into your palm, and makes you stay until your plate is clean. (+${healed} HP)`,
           );
@@ -89,9 +106,31 @@ export const HUB_SOCIAL_SCENES: Record<string, SceneNode> = {
           s.family.brian.relationship = fairAdd(s.family.brian.relationship, 18);
           s.personality.cautious = fairAdd(s.personality.cautious, 6);
           const healed = healHp(s, 15);
-          s.narrativeFeed.push(
-            `Brian laughs over a scratched cue ball and mentions that dockworkers saw Ironjacks runners scrambling out of East Rail after someone in a mask shook them up. (+${healed} HP)`,
-          );
+          recordHiddenMemory(s, {
+            id: 'hub_family_visited_brian',
+            subject: 'family_brian',
+            category: 'family_bond',
+            visibility: 'witnessed',
+            sentiment: 'positive',
+            sceneId: 'hub_family',
+          });
+          let brianRumor =
+            'Brian laughs over a scratched cue ball and mentions that dockworkers saw Ironjacks runners scrambling out of East Rail after someone in a mask shook them up.';
+          if (hasMemory(s, 'ch1_alvarez_extorted')) {
+            markMemoryCalledBack(s, 'ch1_alvarez_extorted');
+            brianRumor =
+              'Brian lowers his voice over the pool table, saying guys at the yard heard the new mask in East Rail didn’t just chase off the Ironjacks—they squeezed old man Alvarez for his register too.';
+          } else if (hasMemory(s, 'ch1_toby_brutalized')) {
+            markMemoryCalledBack(s, 'ch1_toby_brutalized');
+            brianRumor =
+              'Brian shakes his head over the pool table: word around East Rail is the new masked heavyweight put two Ironjacks kids in urgent care without blinking.';
+          } else if (hasMemory(s, 'ch1_toby_spared_clean') || hasMemory(s, 'ch1_toby_empathic_calm')) {
+            markMemoryCalledBack(s, 'ch1_toby_spared_clean');
+            markMemoryCalledBack(s, 'ch1_toby_empathic_calm');
+            brianRumor =
+              'Brian grins over a scratched cue ball, saying East Rail shopkeepers can’t stop talking about how the new mask actually let a scared neighborhood kid walk away instead of breaking his bones.';
+          }
+          s.narrativeFeed.push(`${brianRumor} (+${healed} HP)`);
         },
         nextSceneId: 'hub_main',
       },
@@ -107,9 +146,20 @@ export const HUB_SOCIAL_SCENES: Record<string, SceneNode> = {
           s.family.rosemary.relationship = fairAdd(s.family.rosemary.relationship, 18);
           s.personality.kind = fairAdd(s.personality.kind, 8);
           const healed = healHp(s, 15);
-          s.narrativeFeed.push(
-            `Rosemary sketches the Fairfield skyline in her pocket notebook and asks softly whether that new masked figure in East Rail is trying to help—or just starting a war. (+${healed} HP)`,
-          );
+          recordHiddenMemory(s, {
+            id: 'hub_family_visited_rosemary',
+            subject: 'family_rosemary',
+            category: 'family_bond',
+            visibility: 'witnessed',
+            sentiment: 'positive',
+            sceneId: 'hub_family',
+          });
+          const roseComment = hasMemory(s, 'ch1_alvarez_extorted')
+            ? 'Rosemary sketches the Fairfield skyline and frowns, saying everyone at the bus stop thinks the new East Rail mask is just another shark wearing nicer armor.'
+            : hasMemory(s, 'ch1_toby_spared_clean') || hasMemory(s, 'ch1_toby_empathic_calm')
+              ? 'Rosemary sketches the Fairfield skyline and smiles faintly, saying her friend’s uncle at the corner bodega swears the new East Rail mask actually cares about regular people.'
+              : 'Rosemary sketches the Fairfield skyline in her pocket notebook and asks softly whether that new masked figure in East Rail is trying to help—or just starting a war.';
+          s.narrativeFeed.push(`${roseComment} (+${healed} HP)`);
         },
         nextSceneId: 'hub_main',
       },
@@ -127,6 +177,16 @@ export const HUB_SOCIAL_SCENES: Record<string, SceneNode> = {
           for (const member of getLivingFamilyMembers(s)) {
             s.family[member.id].relationship = fairAdd(s.family[member.id].relationship, 10);
           }
+          recordHiddenMemory(s, {
+            id: 'hub_family_helped_bills',
+            subject: `family_${getLivingFamilyMembers(s)[0].id}`,
+            category: 'family_bond',
+            visibility: 'witnessed',
+            sentiment: 'positive',
+            sceneId: 'hub_family',
+            rippleEcho:
+              'Inside the family kitchen, a folded $200 bill sits tucked beside the winter heating notice—quiet proof you have not forgotten where you came from.',
+          });
           s.personality.kind = fairAdd(s.personality.kind, 6);
           s.narrativeFeed.push(
             'You leave $200 folded beside the utility bills—one small weight lifted off the people you still have left.',
@@ -183,9 +243,26 @@ export const HUB_SOCIAL_SCENES: Record<string, SceneNode> = {
           });
           s.relationships.detectiveHalloway = fairAdd(s.relationships.detectiveHalloway, 18);
           s.factions.publicTrust = fairAdd(s.factions.publicTrust, 8);
-          s.narrativeFeed.push(
-            'Halloway hands you a coffee cup and shares precinct wire summaries—warning that bigger crews from Chicago are starting to eye Fairfield’s rail corridors.',
-          );
+          let hallowayLine =
+            'Halloway hands you a coffee cup and shares precinct wire summaries—warning that bigger crews from Chicago are starting to eye Fairfield’s rail corridors.';
+          if (hasMemory(s, 'ch1_halloway_mind_fogged')) {
+            markMemoryCalledBack(s, 'ch1_halloway_mind_fogged');
+            hallowayLine =
+              'Halloway rubs her temples over a paper coffee cup, frowning slightly as she glances at your silhouette. "Funny thing about East Rail—my dashcam shows three dead seconds I can’t account for. Don’t make me regret trusting my gut on you."';
+          } else if (hasMemory(s, 'ch1_alvarez_extorted')) {
+            markMemoryCalledBack(s, 'ch1_alvarez_extorted');
+            hallowayLine =
+              'Halloway keeps one hand near her coat pocket. "Mateo Alvarez wouldn’t sign a statement, which tells me somebody scared him worse than Sledge did. Keep your nose clean if you want my wire summaries."';
+          } else if (hasMemory(s, 'ch1_halloway_street_split')) {
+            markMemoryCalledBack(s, 'ch1_halloway_street_split');
+            hallowayLine =
+              'Halloway smirks dryly as she passes over a coffee cup. "Evidence room is still missing a few hundred dollars from East Rail, though somehow six corner shops made rent Monday. Don’t push your luck."';
+          } else if (hasMemory(s, 'ch1_halloway_trusted_duffel')) {
+            markMemoryCalledBack(s, 'ch1_halloway_trusted_duffel');
+            hallowayLine =
+              'Halloway greets you with rare warmth and passes over precinct wire summaries. "Turning in that duffel clean earned you real capital with me—and word is Chicago crews are eyeing our rail lines next."';
+          }
+          s.narrativeFeed.push(hallowayLine);
         },
         nextSceneId: 'hub_main',
       },
@@ -204,9 +281,22 @@ export const HUB_SOCIAL_SCENES: Record<string, SceneNode> = {
           s.relationships.docksBroker = fairAdd(s.relationships.docksBroker, 18);
           s.money += 300;
           s.factions.underworldInfamy = fairAdd(s.factions.underworldInfamy, 6);
-          s.narrativeFeed.push(
-            'Sal slides $300 across the booth for a tip on Sledge’s crew and remarks quietly that nobody has seen a real heavyweight since Knightmare vanished seven years ago.',
-          );
+          let salLine =
+            'Sal slides $300 across the booth for a tip on Sledge’s crew and remarks quietly that nobody has seen a real heavyweight since Knightmare vanished seven years ago.';
+          if (hasMemory(s, 'ch1_sledge_secret_deal')) {
+            markMemoryCalledBack(s, 'ch1_sledge_secret_deal');
+            salLine =
+              'Sal taps the table with a knowing smirk and slides $300 across. "Word already reached South Docks that you cut a quiet deal with Sledge in the rain. Smart operators last longer than heroes here."';
+          } else if (hasMemory(s, 'ch1_alvarez_extorted')) {
+            markMemoryCalledBack(s, 'ch1_alvarez_extorted');
+            salLine =
+              'Sal pours two glasses and slides $300 across the vinyl booth. "Heard you took over Alvarez’s block yourself. If you’re claiming East Rail, we’ve got plenty of business to talk about."';
+          } else if (hasMemory(s, 'ch1_toby_brutalized')) {
+            markMemoryCalledBack(s, 'ch1_toby_brutalized');
+            salLine =
+              'Sal slides $300 across carefully, keeping his hands visible. "Half the runners on East Rail are jumpy after what you did behind Alvarez’s bodega—good for leverage, bad for quiet deals."';
+          }
+          s.narrativeFeed.push(salLine);
         },
         nextSceneId: 'hub_main',
       },

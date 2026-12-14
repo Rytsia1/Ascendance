@@ -308,6 +308,49 @@ export interface ActiveCombatState {
   previousRoundSnapshot?: CombatRoundSnapshot;
 }
 
+export type MemorySubject =
+  | 'toby'
+  | 'alvarez'
+  | 'sledge'
+  | 'halloway'
+  | 'sal'
+  | 'uha'
+  | 'family_joshua'
+  | 'family_amanda'
+  | 'family_brian'
+  | 'family_rosemary'
+  | 'fairfield_streets'
+  | 'ironjacks';
+
+export type MemoryCategory =
+  | 'mercy'
+  | 'cruelty'
+  | 'deception'
+  | 'mental_intrusion'
+  | 'loyalty'
+  | 'betrayal'
+  | 'family_bond'
+  | 'family_neglect'
+  | 'extortion'
+  | 'coverup'
+  | 'vow';
+
+export type MemoryVisibility = 'witnessed' | 'rumored' | 'secret';
+export type MemorySentiment = 'positive' | 'negative' | 'uneasy' | 'neutral';
+
+export interface ChoiceMemoryRecord {
+  id: string;
+  actNumber: number;
+  chapterNumber: number;
+  sceneId: string;
+  subject: MemorySubject;
+  category: MemoryCategory;
+  visibility: MemoryVisibility;
+  sentiment: MemorySentiment;
+  rippleEcho?: string;
+  calledBack: boolean;
+}
+
 export interface GameState {
   version: number;
   currentSceneId: string;
@@ -351,6 +394,7 @@ export interface GameState {
   hubCycle: number;
   hubCompletedActivities: string[];
   flags: Record<string, boolean | number | string>;
+  memories: ChoiceMemoryRecord[];
   unlockedAchievements: string[];
   activeCombat: ActiveCombatState | null;
   narrativeFeed: string[];
