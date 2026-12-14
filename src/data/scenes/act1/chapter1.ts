@@ -1,22 +1,18 @@
-import type { SceneNode } from '../../types/scene';
+import type { SceneNode } from '../../../types/scene';
 import {
-  addAlignmentScore,
   addSkill,
+  evaluateChapterCheckpoint,
   fairAdd,
   getDeceasedFamilyMembers,
   getLivingFamilyMembers,
-} from '../../engine/stats';
-
-function formatAlignmentLabel(path: string): string {
-  if (path === 'hero') return 'Hero';
-  if (path === 'vigilante') return 'Vigilante';
-  if (path === 'villain') return 'Villain';
-  return 'Unaligned';
-}
+  recordAlignmentAction,
+} from '../../../engine/stats';
+import { formatAlignmentName, getIdentityTensionProfile } from '../../../engine/alignment';
 
 export const CHAPTER1_SCENES: Record<string, SceneNode> = {
   ch1_start: {
     id: 'ch1_start',
+    actNumber: 1,
     chapterNumber: 1,
     chapterTitle: 'Chapter 1: Cold Rain Over East Rail',
     isCheckpoint: true,
@@ -62,6 +58,7 @@ export const CHAPTER1_SCENES: Record<string, SceneNode> = {
 
   ch1_patrol_start: {
     id: 'ch1_patrol_start',
+    actNumber: 1,
     chapterNumber: 1,
     chapterTitle: 'Chapter 1: Cold Rain Over East Rail',
     heading: 'East Rail After Midnight',
@@ -122,21 +119,27 @@ export const CHAPTER1_SCENES: Record<string, SceneNode> = {
 
   ch1_bodega_dilemma: {
     id: 'ch1_bodega_dilemma',
+    actNumber: 1,
     chapterNumber: 1,
     chapterTitle: 'Chapter 1: Cold Rain Over East Rail',
     heading: 'Alvarez’s Bodega',
     paragraphs: (s) => [
       'Behind the dumpsters, elderly grocer Mateo Alvarez clutches his ribs beside spilled produce crates. Two Ironjacks collectors stand over him: a scarred veteran waving a tire iron, and a kid barely out of high school holding a trembling .38 revolver.',
       '"Toby, grab the register envelope!" the veteran barks. The kid—Toby—barely meets Mr. Alvarez’s eyes. "Mr. Alvarez, I’m sorry—my mom’s dialysis bill hit collections, they said one week of runs and I’m square—"',
-      `Before the veteran can swing again, both of them spot ${s.civilian.alias} stepping out of the rain. How do you handle them?`,
+      `Before the veteran can swing again, both of them spot ${s.civilian.alias} stepping out of the rain. Eyewitnesses are watching from the bodega doorway—how do you handle them?`,
     ],
     choices: [
       {
         id: 'bodega_protect_restraint',
         label: 'Intervene cleanly—knock the veteran out cold, take Toby’s gun without breaking his arm, and tell the kid to get out while he still has a life.',
-        hint: { kind: 'path', label: 'Hero +8 · Public Trust +10, Kind +10' },
+        hint: { kind: 'path', label: 'Witnessed by Citizens · Hero +8, Public Trust +10, Kind +10' },
         effect: (s) => {
-          addAlignmentScore(s, 'hero', 8);
+          recordAlignmentAction(s, {
+            axis: 'hero',
+            amount: 8,
+            visibility: 'witnessed_public',
+            sceneId: 'ch1_bodega_dilemma',
+          });
           s.factions.publicTrust = fairAdd(s.factions.publicTrust, 10);
           s.personality.kind = fairAdd(s.personality.kind, 10);
           s.personality.moralAxis = fairAdd(s.personality.moralAxis, 10);
@@ -150,9 +153,14 @@ export const CHAPTER1_SCENES: Record<string, SceneNode> = {
       {
         id: 'bodega_brutal_warning',
         label: 'Make an example of them—snap the veteran’s wrist, slam Toby against the brick, and make sure neither ever steps foot on East Rail again.',
-        hint: { kind: 'path', label: 'Vigilante +8 · Underworld Infamy +6, Harsh +8' },
+        hint: { kind: 'path', label: 'Witnessed by Citizens · Vigilante +8, Harsh +8' },
         effect: (s) => {
-          addAlignmentScore(s, 'vigilante', 8);
+          recordAlignmentAction(s, {
+            axis: 'vigilante',
+            amount: 8,
+            visibility: 'witnessed_public',
+            sceneId: 'ch1_bodega_dilemma',
+          });
           s.factions.underworldInfamy = fairAdd(s.factions.underworldInfamy, 6);
           s.personality.kind = fairAdd(s.personality.kind, -8);
           s.personality.moralAxis = fairAdd(s.personality.moralAxis, -8);
@@ -165,9 +173,14 @@ export const CHAPTER1_SCENES: Record<string, SceneNode> = {
       {
         id: 'bodega_claim_cut',
         label: 'Drop the veteran, pocket the register envelope ($250), and tell Mr. Alvarez and Toby that East Rail pays protection to you now.',
-        hint: { kind: 'path', label: 'Villain +8 · +$250, Underworld Infamy +12, Public Trust -10' },
+        hint: { kind: 'path', label: 'Witnessed by Citizens · Villain +8, +$250, Public Trust -10' },
         effect: (s) => {
-          addAlignmentScore(s, 'villain', 8);
+          recordAlignmentAction(s, {
+            axis: 'villain',
+            amount: 8,
+            visibility: 'witnessed_public',
+            sceneId: 'ch1_bodega_dilemma',
+          });
           s.money += 250;
           s.factions.underworldInfamy = fairAdd(s.factions.underworldInfamy, 12);
           s.factions.publicTrust = fairAdd(s.factions.publicTrust, -10);
@@ -185,6 +198,7 @@ export const CHAPTER1_SCENES: Record<string, SceneNode> = {
 
   ch1_sledge_standoff: {
     id: 'ch1_sledge_standoff',
+    actNumber: 1,
     chapterNumber: 1,
     chapterTitle: 'Chapter 1: Cold Rain Over East Rail',
     heading: 'Rusk "Sledge" Kovac',
@@ -208,10 +222,15 @@ export const CHAPTER1_SCENES: Record<string, SceneNode> = {
           s.powers.hasMindControl ||
           s.attributes.psyche >= 35 ||
           s.personality.charismatic >= 60,
-        hint: { kind: 'power', label: 'Non-Lethal Parley · Avoids Brawl' },
+        hint: { kind: 'power', label: 'Unwitnessed Parley · Vigilante +5 (Secret)' },
         effect: (s) => {
           s.flags['sledge_parleyed'] = true;
-          addAlignmentScore(s, 'vigilante', 5);
+          recordAlignmentAction(s, {
+            axis: 'vigilante',
+            amount: 5,
+            visibility: 'secret',
+            sceneId: 'ch1_sledge_standoff',
+          });
           s.personality.charismatic = fairAdd(s.personality.charismatic, 8);
           s.narrativeFeed.push(
             'You read Sledge’s hesitation—he already has two outstanding warrants—and rattle his certainty before a single punch lands.',
@@ -221,15 +240,20 @@ export const CHAPTER1_SCENES: Record<string, SceneNode> = {
       },
       {
         id: 'sledge_underworld_deal',
-        label: 'Offer Sledge a cold business deal: leave the duffel, tell the Ironjacks to keep their distance from your blocks, and nobody leaves in an ambulance.',
-        hint: { kind: 'path', label: 'Villain +6 · Underworld Infamy +10 · Parley' },
+        label: 'Offer Sledge a quiet back-alley deal: leave the duffel, tell the Ironjacks these blocks answer to you, and nobody leaves in an ambulance.',
+        hint: { kind: 'path', label: 'Unwitnessed Deal · Villain +6 (Secret), Infamy +10' },
         effect: (s) => {
           s.flags['sledge_parleyed'] = true;
-          addAlignmentScore(s, 'villain', 6);
+          recordAlignmentAction(s, {
+            axis: 'villain',
+            amount: 6,
+            visibility: 'secret',
+            sceneId: 'ch1_sledge_standoff',
+          });
           s.factions.underworldInfamy = fairAdd(s.factions.underworldInfamy, 10);
           s.personality.arrogant = fairAdd(s.personality.arrogant, 6);
           s.narrativeFeed.push(
-            'Sledge weighs your posture against the distant whine of sirens and decides pride isn’t worth another five years in state prison.',
+            'Sledge weighs your posture against the distant whine of sirens and decides pride isn’t worth another five years in state prison. Nobody else hears the bargain.',
           );
         },
         nextSceneId: 'ch1_sledge_parley',
@@ -240,6 +264,7 @@ export const CHAPTER1_SCENES: Record<string, SceneNode> = {
   ch1_sledge_combat: {
     id: 'ch1_sledge_combat',
     mode: 'combat',
+    actNumber: 1,
     chapterNumber: 1,
     chapterTitle: 'Chapter 1: East Rail Clash',
     heading: 'Alley Showdown — vs. Rusk "Sledge" Kovac',
@@ -257,6 +282,7 @@ export const CHAPTER1_SCENES: Record<string, SceneNode> = {
 
   ch1_sledge_victory: {
     id: 'ch1_sledge_victory',
+    actNumber: 1,
     chapterNumber: 1,
     chapterTitle: 'Chapter 1: Cold Rain Over East Rail',
     heading: 'Broken Iron',
@@ -280,6 +306,7 @@ export const CHAPTER1_SCENES: Record<string, SceneNode> = {
 
   ch1_sledge_parley: {
     id: 'ch1_sledge_parley',
+    actNumber: 1,
     chapterNumber: 1,
     chapterTitle: 'Chapter 1: Cold Rain Over East Rail',
     heading: 'Stand-Down in the Rain',
@@ -303,6 +330,7 @@ export const CHAPTER1_SCENES: Record<string, SceneNode> = {
 
   ch1_sledge_defeat: {
     id: 'ch1_sledge_defeat',
+    actNumber: 1,
     chapterNumber: 1,
     chapterTitle: 'Chapter 1: Cold Rain Over East Rail',
     heading: 'Cost of a Rookie Mistake',
@@ -324,6 +352,7 @@ export const CHAPTER1_SCENES: Record<string, SceneNode> = {
 
   ch1_gray_aftermath: {
     id: 'ch1_gray_aftermath',
+    actNumber: 1,
     chapterNumber: 1,
     chapterTitle: 'Chapter 1: Cold Rain Over East Rail',
     heading: 'The Price of a Choice',
@@ -333,15 +362,20 @@ export const CHAPTER1_SCENES: Record<string, SceneNode> = {
     paragraphs: (s) => [
       'An unmarked sedan skids to a halt across the alley mouth. Detective Claire Halloway—Fairfield PD Major Crimes, rain streaming off a worn wool coat—steps out with one hand resting near her holster, scanning the wreckage.',
       `"Hold right there!" Halloway calls out, her eyes flicking from you to the spilled Ironjacks cash duffel—at least $1,500 in dirty bills—and back to Mr. Alvarez peering from his doorway. "No registration laws doesn't mean no laws at all, ${s.civilian.alias}. Tell me what I'm looking at."`,
-      'There are no spotless answers in Fairfield City. If the cash goes into precinct evidence, Mr. Alvarez and six other shops will wait a year in bureaucracy while rent comes due Monday. If you take it, you cross a line you cannot uncross.',
+      'There are no spotless answers in Fairfield City. If the cash goes into precinct evidence, Mr. Alvarez and six other shops will wait a year in bureaucracy while rent comes due Monday. If you take it, Detective Halloway—and the UHA desk she files powered reports with—will remember.',
     ],
     choices: [
       {
         id: 'aftermath_hand_to_pd',
         label: 'Hand the entire duffel to Detective Halloway, give a calm statement, and step back before backup arrives.',
-        hint: { kind: 'path', label: 'Hero +8 · Halloway +18, Public Trust +12, UHA Standing +6' },
+        hint: { kind: 'path', label: 'Public + PD/UHA · Hero +8, Halloway +18, Public Trust +12' },
         effect: (s) => {
-          addAlignmentScore(s, 'hero', 8);
+          recordAlignmentAction(s, {
+            axis: 'hero',
+            amount: 8,
+            visibility: 'public',
+            sceneId: 'ch1_gray_aftermath',
+          });
           s.relationships.detectiveHalloway = fairAdd(s.relationships.detectiveHalloway, 18);
           s.factions.publicTrust = fairAdd(s.factions.publicTrust, 12);
           s.factions.uhaStanding = fairAdd(s.factions.uhaStanding, 6);
@@ -356,26 +390,42 @@ export const CHAPTER1_SCENES: Record<string, SceneNode> = {
       {
         id: 'aftermath_street_justice',
         label: 'Toss two-thirds of the bills through Mr. Alvarez’s door for the neighborhood, pocket $450 for supplies, and vanish up the fire escape.',
-        hint: { kind: 'path', label: 'Vigilante +8 · +$450, Public Trust +6, Halloway +4' },
+        hint: { kind: 'path', label: 'PD/UHA sees Vigilante +8 · Street hears Hero +4 · +$450' },
         effect: (s) => {
-          addAlignmentScore(s, 'vigilante', 8);
+          recordAlignmentAction(s, {
+            axis: 'vigilante',
+            amount: 8,
+            visibility: 'witnessed_uha',
+            sceneId: 'ch1_gray_aftermath',
+          });
+          recordAlignmentAction(s, {
+            axis: 'hero',
+            amount: 4,
+            visibility: 'witnessed_public',
+            sceneId: 'ch1_gray_aftermath_street',
+          });
           s.money += 450;
           s.factions.publicTrust = fairAdd(s.factions.publicTrust, 6);
           s.relationships.detectiveHalloway = fairAdd(s.relationships.detectiveHalloway, 4);
           s.personality.cautious = fairAdd(s.personality.cautious, 8);
           s.personality.moralAxis = fairAdd(s.personality.moralAxis, -6);
           s.narrativeFeed.push(
-            'Halloway shouts after you as you clear the roofline—annoyed, yet she doesn’t draw her weapon as Mr. Alvarez gathers his neighbors’ rent money.',
+            'Halloway shouts after you as you clear the roofline—writing you up as an unlicensed vigilante, even as East Rail shopkeepers quietly praise your name.',
           );
         },
         nextSceneId: 'ch1_morning_after',
       },
       {
         id: 'aftermath_keep_all_cash',
-        label: 'Snatch the full $1,500 duffel and melt into the East Rail shadows before Halloway can get a clean look at you.',
-        hint: { kind: 'path', label: 'Villain +8 · +$1,500, Underworld Infamy +14, Halloway -12' },
+        label: 'Snatch the full $1,500 duffel and melt into the East Rail shadows before Halloway can stop you.',
+        hint: { kind: 'path', label: 'PD/UHA Dossier: Villain +8 · +$1,500, Halloway -12' },
         effect: (s) => {
-          addAlignmentScore(s, 'villain', 8);
+          recordAlignmentAction(s, {
+            axis: 'villain',
+            amount: 8,
+            visibility: 'witnessed_uha',
+            sceneId: 'ch1_gray_aftermath',
+          });
           s.money += 1500;
           s.factions.underworldInfamy = fairAdd(s.factions.underworldInfamy, 14);
           s.relationships.detectiveHalloway = fairAdd(s.relationships.detectiveHalloway, -12);
@@ -383,7 +433,7 @@ export const CHAPTER1_SCENES: Record<string, SceneNode> = {
           s.personality.aggressive = fairAdd(s.personality.aggressive, 8);
           s.personality.moralAxis = fairAdd(s.personality.moralAxis, -12);
           s.narrativeFeed.push(
-            'You vanish into the storm with $1,500 in untraceable cash—and Halloway’s glare burning into the space you left behind.',
+            'You vanish into the storm with $1,500 in untraceable cash—leaving Halloway to open a hostile felony dossier under your alias.',
           );
         },
         nextSceneId: 'ch1_morning_after',
@@ -393,25 +443,50 @@ export const CHAPTER1_SCENES: Record<string, SceneNode> = {
 
   ch1_morning_after: {
     id: 'ch1_morning_after',
+    actNumber: 1,
     chapterNumber: 1,
     chapterTitle: 'Chapter 1: Morning Over Fairfield',
     heading: 'Word Travels Fast',
     onEnter: (s) => {
       s.hubSlotsRemaining = 3;
     },
-    paragraphs: (s) => {
-      const pathLabel = formatAlignmentLabel(s.alignmentPath);
-      return [
-        `By sunrise, local radio is already talking about a masked newcomer named ${s.civilian.alias} hitting an Ironjacks shakedown in East Rail. Depending on which caller gets on air, you sound like a miracle, a loose cannon, or a new shark moving into Fairfield’s waters.`,
-        `On the bottom news ticker, two quieter stories scroll past: a United Heroes Alliance liaison stopping in Chicago for a Midwest infrastructure briefing, and a brief column marking seven years since Knightmare vanished—noting that street-level powered crews have been growing bolder every season.`,
-        `Your emerging reputation in Fairfield City currently leans: ${pathLabel} (Hero ${s.alignmentScores.hero} · Vigilante ${s.alignmentScores.vigilante} · Villain ${s.alignmentScores.villain}).`,
-        'You have 3 Action Slots over the next few evenings to manage your civilian life, visit your family, train, gear up, or expand your reach across Fairfield City before concluding Chapter 1.',
-      ];
-    },
+    paragraphs: (s) => [
+      `By sunrise, local radio is already talking about a masked newcomer named ${s.civilian.alias} breaking an Ironjacks shakedown in East Rail. Callers argue over whether Fairfield just gained a protector, a loose cannon, or a new shark moving into East Rail’s waters.`,
+      'On the bottom news ticker, two quieter stories scroll past: a United Heroes Alliance liaison stopping in Chicago for a Midwest briefing, and an anniversary column noting seven years since Knightmare vanished without a trace.',
+      'Before the Interlude opens across Fairfield City, your choices in Chapter 1 are weighed at the Chapter Checkpoint.',
+    ],
     choices: [
       {
-        id: 'ch1_enter_hub',
-        label: 'Enter the Fairfield City Hub (3 Action Slots).',
+        id: 'ch1_to_checkpoint',
+        label: 'Proceed to the Chapter 1 Checkpoint Verdict.',
+        nextSceneId: 'ch1_checkpoint',
+      },
+    ],
+  },
+
+  ch1_checkpoint: {
+    id: 'ch1_checkpoint',
+    mode: 'checkpoint',
+    actNumber: 1,
+    chapterNumber: 1,
+    chapterTitle: 'Chapter 1 Checkpoint',
+    isCheckpoint: true,
+    heading: 'Act I · Chapter 1 Checkpoint',
+    onEnter: (s) => {
+      evaluateChapterCheckpoint(s, {
+        id: 'act1_ch1',
+        actNumber: 1,
+        chapterNumber: 1,
+        title: 'Chapter 1: Cold Rain Over East Rail',
+      });
+    },
+    paragraphs: () => [
+      'Between tonight’s fallout and the next storm gathering downtown, Fairfield City settles into a three-evening Interlude. Use your 3 Action Slots to tend your civilian life, visit your family, train, gear up, or quietly build your own network—knowing that what you do in the dark and what witnesses see may not always match.',
+    ],
+    choices: [
+      {
+        id: 'ch1_checkpoint_enter_hub',
+        label: 'Enter Act I Interlude: Fairfield City Hub (3 Action Slots).',
         nextSceneId: 'hub_main',
       },
     ],
@@ -420,29 +495,39 @@ export const CHAPTER1_SCENES: Record<string, SceneNode> = {
   ch1_end_summary: {
     id: 'ch1_end_summary',
     mode: 'ending',
+    actNumber: 1,
     chapterNumber: 1,
-    chapterTitle: 'Chapter 1 Complete',
+    chapterTitle: 'Act I · Chapter 1 Complete',
     isCheckpoint: true,
     heading: (s) =>
-      s.alignmentPath === 'hero'
+      s.alignment.trueAlignment === 'hero'
         ? 'Chapter 1 Complete: A Fragile Light in Fairfield'
-        : s.alignmentPath === 'villain'
+        : s.alignment.trueAlignment === 'villain'
           ? 'Chapter 1 Complete: Shadows Over South Docks'
           : 'Chapter 1 Complete: Walking the Gray Line',
     onEnter: (s) => {
+      evaluateChapterCheckpoint(s, {
+        id: 'act1_ch1',
+        actNumber: 1,
+        chapterNumber: 1,
+        title: 'Chapter 1: Cold Rain Over East Rail',
+      });
       s.flags['ch1_summary_reached'] = true;
     },
     paragraphs: (s) => {
       const living = getLivingFamilyMembers(s);
       const deceased = getDeceasedFamilyMembers(s);
-      const pathLabel = formatAlignmentLabel(s.alignmentPath);
+      const al = s.alignment;
+      const tension = getIdentityTensionProfile(al);
 
       const alignmentSummary =
-        s.alignmentPath === 'hero'
-          ? `Fairfield City is beginning to whisper ${s.civilian.alias} with cautious hope. Detective Halloway keeps your file off the warrant desk, and even the UHA Midwest desk has logged your name as a promising local independent.`
-          : s.alignmentPath === 'villain'
-            ? `From East Rail to South Docks, crews lower their voices when ${s.civilian.alias} is mentioned. Fairfield PD has opened an active threat dossier, and underworld brokers already treat you like a power worth paying off.`
-            : `Nobody in Fairfield can pin a clean label on ${s.civilian.alias}. Shopkeepers thank you in whispers while detectives argue over whether you are saving East Rail or tearing up the rulebook.`;
+        al.trueAlignment === 'hero'
+          ? `Deep down, ${s.civilian.alias} still holds onto the conviction to protect Fairfield’s ordinary residents—even when every decision carries a real cost.`
+          : al.trueAlignment === 'villain'
+            ? `From East Rail to South Docks, ${s.civilian.alias} has embraced power without illusions, carving out leverage wherever Fairfield shows weakness.`
+            : `${s.civilian.alias} walks the razor line between mercy and broken laws—answering to no precinct badge and no UHA charter.`;
+
+      const perceptionSummary = `Three-Layer Status — True Self: ${formatAlignmentName(al.trueAlignment)} · Fairfield Public & Media: ${formatAlignmentName(al.publicPerception)} · UHA & Fairfield PD Dossier: ${formatAlignmentName(al.uhaPerception)}. (${tension.title}: ${tension.summary})`;
 
       const familySummary =
         living.length > 0
@@ -459,17 +544,17 @@ export const CHAPTER1_SCENES: Record<string, SceneNode> = {
 
       return [
         alignmentSummary,
-        `Emergent Alignment: ${pathLabel} (Hero ${s.alignmentScores.hero} · Vigilante ${s.alignmentScores.vigilante} · Villain ${s.alignmentScores.villain}).`,
+        perceptionSummary,
         familySummary,
         `Civilian Life: ${s.civilian.firstName} ${s.civilian.surname} (${s.civilian.occupationLabel}) · Work Project ${s.civilian.workProgress}% · Rent ${s.civilian.rentPaid ? 'Paid' : 'Unpaid'} · Cash $${s.money.toLocaleString()}.`,
         opsSummary,
-        'Coming Next in Ascendance — Chapter 2 (The Collapsing Building): A downtown Fairfield high-rise begins to fail during rush hour, forcing impossible rescues where every second carries a human cost—followed by Chapter 3, when desperation inside a Midtown bank tests just how far your code stretches.',
+        'Next in Act I: Fragments of Fairfield — Chapter 2 (The Collapsing Building): A downtown Fairfield high-rise begins to fail during rush hour, forcing impossible rescues where every second carries a human cost—followed directly by Chapter 3 (Midtown Desperation).',
       ];
     },
     choices: [
       {
         id: 'ch1_freeplay_hub',
-        label: 'Continue exploring Fairfield City Hub (+3 Bonus Action Slots).',
+        label: 'Continue exploring Fairfield City Interlude Hub (+3 Bonus Action Slots).',
         effect: (s) => {
           s.hubSlotsRemaining += 3;
         },

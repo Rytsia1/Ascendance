@@ -27,12 +27,66 @@ export type DifficultyId =
   | 'very_hard'
   | 'impossible';
 
-export type AlignmentPath = 'undecided' | 'hero' | 'vigilante' | 'villain';
+export type CoreAlignment = 'hero' | 'vigilante' | 'villain';
+export type AlignmentPath = 'undecided' | CoreAlignment;
+export type PerceivedAlignment = 'unknown' | CoreAlignment;
+
+export type ActionVisibility =
+  | 'secret'
+  | 'witnessed_public'
+  | 'witnessed_uha'
+  | 'public';
+
+export type StartingMotivationId =
+  | 'protect_fairfield'
+  | 'own_justice'
+  | 'seize_control';
 
 export interface AlignmentScores {
   hero: number;
   vigilante: number;
   villain: number;
+}
+
+export interface AlignmentHistoryEntry {
+  actNumber: number;
+  chapterNumber: number;
+  chapterTitle: string;
+  from: AlignmentPath;
+  to: CoreAlignment;
+  reason: string;
+}
+
+export interface ChapterCheckpointReport {
+  actNumber: number;
+  chapterNumber: number;
+  chapterTitle: string;
+  previousTrue: AlignmentPath;
+  newTrue: AlignmentPath;
+  shifted: boolean;
+  leadingDriftPath: CoreAlignment | null;
+  leadingDriftLead: number;
+  leadingDriftScenes: number;
+  publicPerception: PerceivedAlignment;
+  uhaPerception: PerceivedAlignment;
+  tensionTitle: string;
+  tensionSummary: string;
+}
+
+export interface AlignmentState {
+  startingMotivation: StartingMotivationId | null;
+  startingPath: CoreAlignment | null;
+  trueAlignment: AlignmentPath;
+  trueScores: AlignmentScores;
+  driftScenes: Record<CoreAlignment, string[]>;
+  publicPerception: PerceivedAlignment;
+  publicScores: AlignmentScores;
+  publicWitnessedScenes: Record<CoreAlignment, string[]>;
+  uhaPerception: PerceivedAlignment;
+  uhaScores: AlignmentScores;
+  uhaWitnessedScenes: Record<CoreAlignment, string[]>;
+  history: AlignmentHistoryEntry[];
+  lastCheckpointReport: ChapterCheckpointReport | null;
 }
 
 export type ChildhoodBackground = 'undecided' | 'south_docks' | 'east_rail' | 'oakridge';
@@ -233,8 +287,10 @@ export interface ActiveCombatState {
 export interface GameState {
   version: number;
   currentSceneId: string;
+  actNumber: number;
   chapterNumber: number;
   chapterTitle: string;
+  completedChapters: string[];
   difficulty: DifficultyId;
   difficultyLabel: string;
   powerTierLabel: string;
@@ -248,6 +304,7 @@ export interface GameState {
   powerOrigin: PowerOriginId | null;
   alignmentPath: AlignmentPath;
   alignmentScores: AlignmentScores;
+  alignment: AlignmentState;
   civilian: CivilianState;
   attributes: Attributes;
   skills: Skills;

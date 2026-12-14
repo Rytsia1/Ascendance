@@ -40,7 +40,7 @@ export const CHAPTER_CHUNKS: Record<SceneChunkId, SceneChunkManifestEntry> = {
       'prologue_timeskip',
     ],
     prefetchNext: ['chapter1'],
-    load: () => import('./prologue').then((m) => m.PROLOGUE_SCENES),
+    load: () => import('./act1/prologue').then((m) => m.PROLOGUE_SCENES),
   },
   chapter1: {
     id: 'chapter1',
@@ -55,10 +55,11 @@ export const CHAPTER_CHUNKS: Record<SceneChunkId, SceneChunkManifestEntry> = {
       'ch1_sledge_defeat',
       'ch1_gray_aftermath',
       'ch1_morning_after',
+      'ch1_checkpoint',
       'ch1_end_summary',
     ],
     prefetchNext: ['hub'],
-    load: () => import('./chapter1').then((m) => m.CHAPTER1_SCENES),
+    load: () => import('./act1/chapter1').then((m) => m.CHAPTER1_SCENES),
   },
   hub: {
     id: 'hub',

@@ -549,3 +549,238 @@ dialog.app-dialog::backdrop {
   color: var(--text-muted);
   border-top: 1px solid var(--border-color);
 }
+
+/* Book-First Editorial: Act/Chapter Kickers, Checkpoint Card & 4-Act Index */
+.act-kicker {
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 0.25rem;
+}
+
+.act-kicker-inline {
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--accent);
+}
+
+.checkpoint-card {
+  margin: 1rem 0 1.4rem;
+  padding: 1rem 1.1rem;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-left: 4px solid var(--accent);
+  border-radius: 5px;
+  font-family: var(--font-sans);
+}
+
+.checkpoint-verdict-row {
+  padding-bottom: 0.8rem;
+  margin-bottom: 0.8rem;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.checkpoint-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--text-muted);
+  margin-bottom: 0.2rem;
+}
+
+.checkpoint-primary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 1.08rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.checkpoint-arrow {
+  color: var(--accent);
+  margin: 0 0.2rem;
+}
+
+.checkpoint-shifted-badge {
+  color: var(--accent);
+}
+
+.checkpoint-drift-note {
+  margin-top: 0.3rem;
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+
+.perception-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  margin-bottom: 0.85rem;
+}
+
+@media (max-width: 560px) {
+  .perception-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.perception-tile {
+  padding: 0.7rem 0.8rem;
+  background-color: var(--bg-page);
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+}
+
+.perception-value {
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.perception-sub {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  margin-top: 0.15rem;
+}
+
+.tension-banner {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.7rem 0.85rem;
+  border-radius: 4px;
+  border: 1px solid var(--border-color);
+  background-color: var(--bg-page);
+  font-size: 0.85rem;
+  line-height: 1.45;
+  font-family: var(--font-sans);
+}
+
+.tension-banner.severity-strained {
+  border-left: 3px solid var(--accent);
+}
+
+.tension-banner.severity-fractured {
+  border-left: 3px solid var(--danger);
+}
+
+.chronicle-list {
+  list-style: none;
+  padding: 0;
+  margin: 0.4rem 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.chronicle-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+  padding: 0.55rem 0.75rem;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-left: 3px solid var(--accent);
+  border-radius: 4px;
+  font-family: var(--font-sans);
+  font-size: 0.84rem;
+}
+
+.book-act-card {
+  margin-bottom: 1.45rem;
+  padding: 0.95rem 1rem;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: 5px;
+  font-family: var(--font-sans);
+}
+
+.book-act-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.6rem;
+  padding-bottom: 0.7rem;
+  margin-bottom: 0.7rem;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.book-act-title {
+  margin: 0 0 0.2rem;
+  font-size: 1.05rem;
+  color: var(--text-primary);
+}
+
+.book-act-tagline {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+
+.book-chapter-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.book-chapter-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.55rem 0.7rem;
+  background-color: var(--bg-page);
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+}
+
+.book-chapter-row.is-current {
+  border-color: var(--accent);
+}
+
+.book-chapter-row.is-planned {
+  opacity: 0.76;
+}
+
+.book-chapter-main {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.book-chapter-title {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.book-chapter-sub {
+  font-size: 0.77rem;
+  color: var(--text-secondary);
+}
+
+.book-interlude-pill {
+  font-size: 0.68rem;
+  font-weight: 600;
+  padding: 0.08rem 0.4rem;
+  border-radius: 3px;
+  border: 1px solid var(--border-strong);
+  color: var(--text-secondary);
+}
+
+.book-planned-tag {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}

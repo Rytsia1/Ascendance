@@ -2,6 +2,8 @@ import React from 'react';
 import { GameProvider, useGame, useGameSettings, useGameUi } from './store/GameContext';
 import { TopBar } from './components/TopBar';
 import { StoryView } from './components/StoryView';
+import { ChapterCheckpointView } from './components/ChapterCheckpointView';
+import { BookIndexView } from './components/BookIndexView';
 import { TextInputStep } from './components/TextInputStep';
 import { PowerForgeView } from './components/PowerForgeView';
 import { CombatView } from './components/CombatView';
@@ -30,6 +32,9 @@ const MainStage: React.FC = () => {
 
   if (activePanel === 'stats') {
     return <StatsView state={gameState} onReturn={() => setActivePanel('story')} />;
+  }
+  if (activePanel === 'book') {
+    return <BookIndexView state={gameState} onReturn={() => setActivePanel('story')} />;
   }
   if (activePanel === 'achievements') {
     return (
@@ -82,6 +87,16 @@ const MainStage: React.FC = () => {
       />
     );
   }
+  if (activeScene.mode === 'checkpoint') {
+    return (
+      <ChapterCheckpointView
+        scene={activeScene}
+        state={gameState}
+        showHints={settings.showHints}
+        onSelectChoice={(choice) => void selectChoice(choice)}
+      />
+    );
+  }
   return (
     <StoryView
       scene={activeScene}
@@ -101,8 +116,8 @@ export const App: React.FC = () => (
         <MainStage />
       </main>
       <footer className="footer-bar">
-        Ascendance · Fairfield City (Prologue, Chapter 1 & City Hub) · Auto-saved locally in your
-        browser
+        Ascendance · 4-Act Interactive Novel (Act I: Prologue, Chapter 1 &amp; Interlude Hub) ·
+        Auto-saved locally in your browser
       </footer>
       <SavesModal />
       <SettingsModal />

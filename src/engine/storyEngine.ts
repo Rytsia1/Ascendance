@@ -55,6 +55,9 @@ export function transitionToScene(
   const state = cloneGameState(prevState);
   state.currentSceneId = nextSceneId;
 
+  if (typeof nextScene.actNumber === 'number') {
+    state.actNumber = nextScene.actNumber;
+  }
   if (typeof nextScene.chapterNumber === 'number') {
     state.chapterNumber = nextScene.chapterNumber;
   }

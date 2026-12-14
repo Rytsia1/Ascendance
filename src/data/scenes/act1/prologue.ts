@@ -1,14 +1,15 @@
-import type { OccupationId } from '../../types/gameState';
-import type { SceneNode } from '../../types/scene';
-import { POWER_ORIGINS } from '../origins';
+import type { OccupationId } from '../../../types/gameState';
+import type { SceneNode } from '../../../types/scene';
+import { POWER_ORIGINS } from '../../origins';
 import {
-  addAlignmentScore,
   addAttribute,
   addSkill,
+  commitInitialMotivation,
   fairAdd,
   getDeceasedFamilyMembers,
   getLivingFamilyMembers,
-} from '../../engine/stats';
+  recordAlignmentAction,
+} from '../../../engine/stats';
 
 const OCCUPATIONS: Record<
   OccupationId,
@@ -97,6 +98,7 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
   // ── BEAT 1: CHILDHOOD MEMORY (13 YEARS AGO) ────────────────────────────────
   prologue_childhood_sky: {
     id: 'prologue_childhood_sky',
+    actNumber: 1,
     chapterNumber: 0,
     chapterTitle: 'Prologue: Fragments',
     heading: 'Thirteen Years Ago: The Night the Sky Cracked',
@@ -148,6 +150,7 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
   // ── BEAT 2: FAMILY STATUS (JOSHUA, AMANDA, BRIAN, ROSEMARY) ────────────────
   prologue_family_joshua: {
     id: 'prologue_family_joshua',
+    actNumber: 1,
     chapterNumber: 0,
     chapterTitle: 'Prologue: Fragments',
     heading: 'Those Who Remained: Joshua',
@@ -195,6 +198,7 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
 
   prologue_family_amanda: {
     id: 'prologue_family_amanda',
+    actNumber: 1,
     chapterNumber: 0,
     chapterTitle: 'Prologue: Fragments',
     heading: 'Those Who Remained: Amanda',
@@ -242,6 +246,7 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
 
   prologue_family_brian: {
     id: 'prologue_family_brian',
+    actNumber: 1,
     chapterNumber: 0,
     chapterTitle: 'Prologue: Fragments',
     heading: 'Those Who Remained: Brian',
@@ -289,6 +294,7 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
 
   prologue_family_rosemary: {
     id: 'prologue_family_rosemary',
+    actNumber: 1,
     chapterNumber: 0,
     chapterTitle: 'Prologue: Fragments',
     heading: 'Those Who Remained: Rosemary',
@@ -337,6 +343,7 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
   // ── BEAT 3: CIVILIAN LIFE & WORLDVIEW ──────────────────────────────────────
   prologue_civilian_life: {
     id: 'prologue_civilian_life',
+    actNumber: 1,
     chapterNumber: 0,
     chapterTitle: 'Prologue: Fragments',
     heading: 'Making a Living in Fairfield City',
@@ -377,21 +384,27 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
 
   prologue_worldview: {
     id: 'prologue_worldview',
+    actNumber: 1,
     chapterNumber: 0,
     chapterTitle: 'Prologue: Fragments',
     heading: 'Thirteen Years of Powers, Seven Years of Silence',
     paragraphs: (s) => [
       `On the television mounted above the break-room sink at your job as a ${s.civilian.occupationLabel}, footage plays of the United Heroes Alliance—the UHA—clearing debris after a crisis overseas. Backed by the UN and free to operate on American soil without federal registration lists, the UHA is the closest thing this century has to living legends.`,
       'Yet whenever the anchors run an anniversary piece, another name always surfaces in lowered voices: Knightmare. Seven years ago, the strongest villain the world had ever seen vanished overnight. No body, no final broadcast, no verified explanation of what Knightmare could truly do—only an uneasy stillness that never quite feels permanent.',
-      'Watching the broadcast before clocking out, where do your sympathies quietly sit?',
+      'Watching the broadcast before clocking out, where do your private thoughts quietly sit?',
     ],
     choices: [
       {
         id: 'worldview_trust_uha',
         label: '“The UHA holds the line when regular systems fail. If anyone carries that much power, they owe the world accountability.”',
-        hint: { kind: 'path', label: 'Heroic leaning, UHA Standing +8, Public Trust +6' },
+        hint: { kind: 'path', label: 'Private Heroic leaning, UHA Standing +8, Public Trust +6' },
         effect: (s) => {
-          addAlignmentScore(s, 'hero', 4);
+          recordAlignmentAction(s, {
+            axis: 'hero',
+            amount: 3,
+            visibility: 'secret',
+            sceneId: 'prologue_worldview',
+          });
           s.factions.uhaStanding = fairAdd(s.factions.uhaStanding, 8);
           s.factions.publicTrust = fairAdd(s.factions.publicTrust, 6);
           s.personality.kind = fairAdd(s.personality.kind, 8);
@@ -401,9 +414,14 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
       {
         id: 'worldview_skeptic',
         label: '“The UHA chases global headlines while Fairfield’s back alleys bleed. And seven years of silence from Knightmare feels like a held breath.”',
-        hint: { kind: 'path', label: 'Vigilante leaning, Cautious +10' },
+        hint: { kind: 'path', label: 'Private Vigilante leaning, Cautious +10' },
         effect: (s) => {
-          addAlignmentScore(s, 'vigilante', 4);
+          recordAlignmentAction(s, {
+            axis: 'vigilante',
+            amount: 3,
+            visibility: 'secret',
+            sceneId: 'prologue_worldview',
+          });
           s.personality.cautious = fairAdd(s.personality.cautious, 10);
           s.personality.moralAxis = fairAdd(s.personality.moralAxis, -6);
         },
@@ -412,9 +430,14 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
       {
         id: 'worldview_ambition',
         label: '“Heroes write speeches; power writes reality. If Knightmare walked away from the top of the food chain, someone else will eventually climb up.”',
-        hint: { kind: 'path', label: 'Villainous leaning, Underworld Infamy +6, Aggressive +10' },
+        hint: { kind: 'path', label: 'Private Villainous leaning, Underworld Infamy +6, Aggressive +10' },
         effect: (s) => {
-          addAlignmentScore(s, 'villain', 4);
+          recordAlignmentAction(s, {
+            axis: 'villain',
+            amount: 3,
+            visibility: 'secret',
+            sceneId: 'prologue_worldview',
+          });
           s.factions.underworldInfamy = fairAdd(s.factions.underworldInfamy, 6);
           s.personality.aggressive = fairAdd(s.personality.aggressive, 10);
           s.personality.moralAxis = fairAdd(s.personality.moralAxis, -10);
@@ -427,6 +450,7 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
   // ── BEAT 4: DISCOVERING MAGLIBLIRIUM ("PHILOSOPHER STONE") ─────────────────
   prologue_magliblirium: {
     id: 'prologue_magliblirium',
+    actNumber: 1,
     chapterNumber: 0,
     chapterTitle: 'Prologue: Fragments',
     heading: 'The Philosopher Stone',
@@ -455,10 +479,11 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
     })),
   },
 
-  // ── BEAT 5: POWER FORGE, ALIAS, COSTUME & 3-MONTH TIME SKIP ────────────────
+  // ── BEAT 5: POWER FORGE, ALIAS, COSTUME & 3-MONTH TIME SKIP (INITIAL MOTIVATION)
   prologue_power_forge: {
     id: 'prologue_power_forge',
     mode: 'power_forge',
+    actNumber: 1,
     chapterNumber: 0,
     chapterTitle: 'Prologue: Power Forge',
     heading: 'Shape Your Awakening',
@@ -476,6 +501,7 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
   prologue_alias: {
     id: 'prologue_alias',
     mode: 'input',
+    actNumber: 1,
     chapterNumber: 0,
     chapterTitle: 'Prologue: Fragments',
     heading: 'A Name for the Dark',
@@ -500,6 +526,7 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
 
   prologue_costume: {
     id: 'prologue_costume',
+    actNumber: 1,
     chapterNumber: 0,
     chapterTitle: 'Prologue: Fragments',
     heading: 'Mask and Silhouette',
@@ -556,6 +583,7 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
 
   prologue_timeskip: {
     id: 'prologue_timeskip',
+    actNumber: 1,
     chapterNumber: 0,
     chapterTitle: 'Prologue: Three Months Later',
     heading: 'Three Months in the Quiet',
@@ -568,48 +596,57 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
       return [
         'Three months slip past. Twelve weeks of testing your reach in deserted rail yards at 3:00 a.m., measuring how hard you can hit concrete before it cracks, and learning not to panic when adrenaline spikes.',
         coverLine,
-        'You are still a rookie—untested against anyone who fights back with real intent—but you can finally trust your own hands. As autumn rain settles over Fairfield City, how did you focus those three months of preparation?',
+        'You are still a rookie—and Fairfield City does not know your mask exists yet. Before you step out into the rain for the first time, what true motivation anchors your start? (Your choices over coming chapters can eventually pull you onto another path, but convictions do not break overnight.)',
       ];
     },
     choices: [
       {
         id: 'timeskip_protect',
-        label: 'Drilling restraint, listening to Fairfield PD dispatch frequencies, and making sure bystanders never pay for your mistakes.',
-        hint: { kind: 'path', label: 'Hero +5, First Aid +5, Public Trust +5' },
+        label: '“Ordinary people in Fairfield have nobody standing between them and the dark. I will protect them—and hold myself to a line I won’t cross.”',
+        hint: { kind: 'path', label: 'Starting Path: Hero · First Aid +5, Public Trust +5' },
         effect: (s) => {
-          addAlignmentScore(s, 'hero', 5);
+          commitInitialMotivation(s, 'protect_fairfield', 'hero');
           addSkill(s, 'firstAid', 5);
           s.factions.publicTrust = fairAdd(s.factions.publicTrust, 5);
           s.personality.kind = fairAdd(s.personality.kind, 6);
           s.personality.moralAxis = fairAdd(s.personality.moralAxis, 8);
           s.flags['completed_prologue'] = true;
+          if (!s.completedChapters.includes('act1_prologue')) {
+            s.completedChapters.push('act1_prologue');
+          }
         },
         nextSceneId: 'ch1_start',
       },
       {
         id: 'timeskip_hunt',
-        label: 'Mapping street-gang territory in East Rail, studying blind spots, and sharpening your combat instincts where the law rarely looks.',
-        hint: { kind: 'path', label: 'Vigilante +5, Fighting +5, Cautious +8' },
+        label: '“The police are stretched thin and the UHA only shows up for headlines. I will answer to my own conscience—no badges, no permission.”',
+        hint: { kind: 'path', label: 'Starting Path: Vigilante · Fighting +5, Cautious +8' },
         effect: (s) => {
-          addAlignmentScore(s, 'vigilante', 5);
+          commitInitialMotivation(s, 'own_justice', 'vigilante');
           addSkill(s, 'fighting', 5);
           s.personality.cautious = fairAdd(s.personality.cautious, 8);
           s.personality.moralAxis = fairAdd(s.personality.moralAxis, -8);
           s.flags['completed_prologue'] = true;
+          if (!s.completedChapters.includes('act1_prologue')) {
+            s.completedChapters.push('act1_prologue');
+          }
         },
         nextSceneId: 'ch1_start',
       },
       {
         id: 'timeskip_leverage',
-        label: 'Learning who moves dirty money through Fairfield, practicing intimidation in the dark, and preparing to take your cut.',
-        hint: { kind: 'path', label: 'Villain +5, Marksmanship +5, Underworld Infamy +6' },
+        label: '“This city never gave me anything for playing by its rules. Now I have real power—and I am going to take control of my own fate, whatever it costs.”',
+        hint: { kind: 'path', label: 'Starting Path: Villain · Marksmanship +5, Underworld Infamy +6' },
         effect: (s) => {
-          addAlignmentScore(s, 'villain', 5);
+          commitInitialMotivation(s, 'seize_control', 'villain');
           addSkill(s, 'marksmanship', 5);
           s.factions.underworldInfamy = fairAdd(s.factions.underworldInfamy, 6);
           s.personality.aggressive = fairAdd(s.personality.aggressive, 8);
           s.personality.moralAxis = fairAdd(s.personality.moralAxis, -10);
           s.flags['completed_prologue'] = true;
+          if (!s.completedChapters.includes('act1_prologue')) {
+            s.completedChapters.push('act1_prologue');
+          }
         },
         nextSceneId: 'ch1_start',
       },

@@ -55,11 +55,12 @@ export interface CombatSceneConfig {
   onStart?: (state: GameState) => void;
 }
 
-export type SceneMode = 'story' | 'input' | 'power_forge' | 'combat' | 'ending';
+export type SceneMode = 'story' | 'input' | 'power_forge' | 'combat' | 'checkpoint' | 'ending';
 
 export interface SceneNode {
   id: string;
   mode?: SceneMode;
+  actNumber?: number;
   chapterNumber?: number;
   chapterTitle?: string;
   isCheckpoint?: boolean;

@@ -1,12 +1,29 @@
 import type {
+  ActionVisibility,
   AlignmentPath,
   AlignmentScores,
   Attributes,
+  CoreAlignment,
   FamilyMemberId,
   GameState,
   Pronouns,
   Skills,
 } from '../types/gameState';
+import {
+  commitInitialMotivation,
+  evaluateChapterCheckpoint,
+  getIdentityTensionProfile,
+  getInertiaDriftStatus,
+  recordAlignmentAction,
+} from './alignment';
+
+export {
+  commitInitialMotivation,
+  evaluateChapterCheckpoint,
+  getIdentityTensionProfile,
+  getInertiaDriftStatus,
+  recordAlignmentAction,
+};
 
 export interface FamilyMemberMeta {
   id: FamilyMemberId;
@@ -67,12 +84,13 @@ export function deriveAlignmentPath(scores: AlignmentScores): AlignmentPath {
 
 export function addAlignmentScore(
   state: GameState,
-  axis: keyof AlignmentScores,
+  axis: CoreAlignment,
   amount: number,
+  visibility: ActionVisibility = 'public',
+  sceneId?: string,
 ): AlignmentPath {
-  state.alignmentScores[axis] = Math.max(0, Math.round(state.alignmentScores[axis] + amount));
-  state.alignmentPath = deriveAlignmentPath(state.alignmentScores);
-  return state.alignmentPath;
+  recordAlignmentAction(state, { axis, amount, visibility, sceneId });
+  return state.alignment.trueAlignment;
 }
 
 export function clamp(value: number, min = 0, max = 100): number {

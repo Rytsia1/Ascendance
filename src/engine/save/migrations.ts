@@ -12,7 +12,7 @@ function isPlainRecord(value: unknown): value is Record<string, unknown> {
 }
 
 /**
- * Sequential schema migrations (v1 -> v2 -> v3).
+ * Sequential schema migrations (v1 -> v2 -> v3 -> v4).
  * Never fabricate missing core gameplay blocks (such as empty `attributes: {}`);
  * let Zod reject genuinely corrupted core payloads!
  */
@@ -94,6 +94,79 @@ const MIGRATIONS: Record<number, MigrationStep> = {
 
     next.version = 3;
     notes.push('Migrated save from v2 to v3 (Ascendance: Fairfield City, Family & Emergent Alignment).');
+    return { next, notes };
+  },
+
+  3: (raw) => {
+    const next: Record<string, unknown> = { ...raw };
+    const notes: string[] = [];
+
+    if (next.actNumber === undefined) {
+      next.actNumber = 1;
+    }
+
+    if (next.completedChapters === undefined) {
+      const flags = isPlainRecord(next.flags) ? next.flags : {};
+      const completed: string[] = [];
+      if (flags.completed_prologue) completed.push('act1_prologue');
+      if (flags.ch1_completed_patrol || flags.ch1_summary_reached) completed.push('act1_ch1');
+      next.completedChapters = completed;
+    }
+
+    if (next.alignment === undefined) {
+      const prevPath =
+        next.alignmentPath === 'hero' ||
+        next.alignmentPath === 'vigilante' ||
+        next.alignmentPath === 'villain'
+          ? next.alignmentPath
+          : 'undecided';
+      const rawScores = isPlainRecord(next.alignmentScores) ? next.alignmentScores : {};
+      const trueScores = {
+        hero: typeof rawScores.hero === 'number' ? rawScores.hero : prevPath === 'hero' ? 15 : 0,
+        vigilante:
+          typeof rawScores.vigilante === 'number'
+            ? rawScores.vigilante
+            : prevPath === 'vigilante'
+              ? 15
+              : 0,
+        villain:
+          typeof rawScores.villain === 'number'
+            ? rawScores.villain
+            : prevPath === 'villain'
+              ? 15
+              : 0,
+      };
+      const motivation =
+        prevPath === 'hero'
+          ? 'protect_fairfield'
+          : prevPath === 'vigilante'
+            ? 'own_justice'
+            : prevPath === 'villain'
+              ? 'seize_control'
+              : null;
+      const perceived = prevPath === 'undecided' ? 'unknown' : prevPath;
+
+      next.alignment = {
+        startingMotivation: motivation,
+        startingPath: prevPath === 'undecided' ? null : prevPath,
+        trueAlignment: prevPath,
+        trueScores,
+        driftScenes: { hero: [], vigilante: [], villain: [] },
+        publicPerception: perceived,
+        publicScores: { ...trueScores },
+        publicWitnessedScenes: { hero: [], vigilante: [], villain: [] },
+        uhaPerception: perceived,
+        uhaScores: { ...trueScores },
+        uhaWitnessedScenes: { hero: [], vigilante: [], villain: [] },
+        history: [],
+        lastCheckpointReport: null,
+      };
+    }
+
+    next.version = 4;
+    notes.push(
+      'Migrated save from v3 to v4 (3-Layer Alignment with Inertia & 4-Act Book Architecture).',
+    );
     return { next, notes };
   },
 };

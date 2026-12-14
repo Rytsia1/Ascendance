@@ -7,7 +7,7 @@ import { useActiveScene } from '../hooks/useActiveScene';
 import { useGameEngine } from '../hooks/useGameEngine';
 import { useSettings } from '../hooks/useSettings';
 
-export type ActivePanel = 'story' | 'stats' | 'achievements';
+export type ActivePanel = 'story' | 'stats' | 'book' | 'achievements';
 
 export interface GameContextValue {
   gameState: GameState;

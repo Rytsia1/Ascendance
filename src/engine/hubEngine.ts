@@ -1,6 +1,6 @@
 import type { GameState } from '../types/gameState';
 import { ARMORY_ITEMS, CRAFTING_RECIPES } from '../data/gear';
-import { addAlignmentScore, addSkill, fairAdd } from './stats';
+import { addSkill, fairAdd, recordAlignmentAction } from './stats';
 
 export function buyArmoryItem(state: GameState, itemId: string): { ok: boolean; message: string } {
   const item = ARMORY_ITEMS.find((i) => i.id === itemId);
@@ -88,8 +88,13 @@ export function establishSyndicateOrWatch(
     state.money += 1200;
     state.factions.underworldInfamy = fairAdd(state.factions.underworldInfamy, 25);
     state.factions.uhaStanding = fairAdd(state.factions.uhaStanding, -15);
-    addAlignmentScore(state, 'villain', 15);
-    return `Your ${operationType} is live! Six enforcers now answer to ${state.civilian.alias}, delivering an immediate $1,200 cut and backup across Fairfield City.`;
+    recordAlignmentAction(state, {
+      axis: 'villain',
+      amount: 15,
+      visibility: 'secret',
+      sceneId: 'hub_operations_syndicate',
+    });
+    return `Your ${operationType} is live! Six enforcers now answer to ${state.civilian.alias} in the shadows, delivering an immediate $1,200 cut without exposing your public cover.`;
   }
 
   state.syndicate.memberType = 'Neighborhood Spotters & Informants';
@@ -99,7 +104,17 @@ export function establishSyndicateOrWatch(
   state.syndicate.readinessBonus = 15;
   state.money += 400;
   state.factions.publicTrust = fairAdd(state.factions.publicTrust, 20);
-  addAlignmentScore(state, 'hero', 10);
-  addAlignmentScore(state, 'vigilante', 5);
+  recordAlignmentAction(state, {
+    axis: 'hero',
+    amount: 10,
+    visibility: 'public',
+    sceneId: 'hub_operations_watch',
+  });
+  recordAlignmentAction(state, {
+    axis: 'vigilante',
+    amount: 5,
+    visibility: 'witnessed_public',
+    sceneId: 'hub_operations_watch_street',
+  });
   return `Your ${operationType} is online! Eight locals across East Rail and South Docks now relay street intel to ${state.civilian.alias}, backed by $400 in community support.`;
 }

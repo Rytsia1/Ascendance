@@ -1,6 +1,14 @@
 import React from 'react';
 import type { GameState } from '../../types/gameState';
 import { ORIGIN_BY_ID } from '../../data/origins';
+import {
+  formatAlignmentName,
+  getIdentityTensionProfile,
+  getInertiaDriftStatus,
+  MOTIVATION_META,
+  TRUE_SHIFT_MIN_SCENES,
+  TRUE_SHIFT_SCORE_LEAD,
+} from '../../engine/alignment';
 import { PercentBar } from './StatBars';
 
 interface IdentityAndOpsSectionProps {
@@ -17,11 +25,19 @@ const CHILDHOOD_LABELS: Record<GameState['childhoodBackground'], string> = {
 export const IdentityAndOpsSection: React.FC<IdentityAndOpsSectionProps> = ({ state }) => {
   const hpPct = Math.round((state.hp / state.maxHp) * 100);
   const originName = state.powerOrigin ? ORIGIN_BY_ID[state.powerOrigin]?.name : 'Unawakened';
+  const al = state.alignment;
+  const drift = getInertiaDriftStatus(al);
+  const tension = getIdentityTensionProfile(al);
+  const motivationLabel = al.startingMotivation
+    ? `${MOTIVATION_META[al.startingMotivation].shortLabel} (${formatAlignmentName(
+        MOTIVATION_META[al.startingMotivation].path,
+      )})`
+    : 'Not yet chosen';
 
   return (
     <>
       <section className="stats-section">
-        <h3>Identity & Status</h3>
+        <h3>Identity &amp; Status</h3>
         <div className="stat-grid-kv">
           <span className="stat-k">Civilian Name</span>
           <span className="stat-v">
@@ -32,11 +48,6 @@ export const IdentityAndOpsSection: React.FC<IdentityAndOpsSectionProps> = ({ st
           <span className="stat-k">Classification</span>
           <span className="stat-v">
             {state.powerTierLabel} ({originName})
-          </span>
-          <span className="stat-k">Emergent Path</span>
-          <span className="stat-v" style={{ textTransform: 'capitalize' }}>
-            {state.alignmentPath} (Hero {state.alignmentScores.hero} · Vigilante{' '}
-            {state.alignmentScores.vigilante} · Villain {state.alignmentScores.villain})
           </span>
           <span className="stat-k">Occupation</span>
           <span className="stat-v">
@@ -53,11 +64,11 @@ export const IdentityAndOpsSection: React.FC<IdentityAndOpsSectionProps> = ({ st
           </span>
           <span className="stat-k">Costume</span>
           <span className="stat-v">{state.civilian.costumeSummary}</span>
-          <span className="stat-k">Funds & Parts</span>
+          <span className="stat-k">Funds &amp; Parts</span>
           <span className="stat-v">
             ${state.money.toLocaleString()} · {state.resourcePoints} Workshop Resource Points
           </span>
-          <span className="stat-k">Health & Armor</span>
+          <span className="stat-k">Health &amp; Armor</span>
           <span className="stat-v">
             {state.hp} / {state.maxHp} HP (END × 4) · Armor: {state.powers.armorStrength}
             {state.powers.armorDescription ? ` (${state.powers.armorDescription})` : ''}
@@ -65,6 +76,49 @@ export const IdentityAndOpsSection: React.FC<IdentityAndOpsSectionProps> = ({ st
         </div>
         <div style={{ marginTop: '0.75rem' }}>
           <PercentBar label="Current Health" value={hpPct} />
+        </div>
+      </section>
+
+      <section className="stats-section">
+        <h3>Alignment &amp; Double-Life Perception</h3>
+        <div className="stat-grid-kv" style={{ marginBottom: '0.65rem' }}>
+          <span className="stat-k">Opening Motivation</span>
+          <span className="stat-v">{motivationLabel}</span>
+          <span className="stat-k">True Self</span>
+          <span className="stat-v">
+            <strong>{formatAlignmentName(al.trueAlignment)}</strong>
+            <span style={{ color: 'var(--text-secondary)', marginLeft: '0.45rem' }}>
+              (Hero {al.trueScores.hero} · Vigilante {al.trueScores.vigilante} · Villain{' '}
+              {al.trueScores.villain})
+            </span>
+          </span>
+          <span className="stat-k">Inertia Drift</span>
+          <span className="stat-v">
+            {drift.leadingPath ? (
+              <>
+                Pulling toward <strong>{formatAlignmentName(drift.leadingPath)}</strong> (lead +
+                {drift.scoreLead}/{TRUE_SHIFT_SCORE_LEAD} pts · {drift.distinctScenes}/
+                {TRUE_SHIFT_MIN_SCENES} scenes
+                {drift.readyToShift ? ' — will shift at next Chapter Checkpoint' : ''})
+              </>
+            ) : (
+              'Steady — no active competing drift'
+            )}
+          </span>
+          <span className="stat-k">Fairfield Citizens</span>
+          <span className="stat-v">
+            <strong>{formatAlignmentName(al.publicPerception)}</strong> (local street &amp; press
+            view)
+          </span>
+          <span className="stat-k">UHA &amp; Fairfield PD</span>
+          <span className="stat-v">
+            <strong>{formatAlignmentName(al.uhaPerception)}</strong> (official dossier)
+          </span>
+        </div>
+
+        <div className={`tension-banner severity-${tension.severity}`}>
+          <strong>{tension.title}</strong>
+          <span>{tension.summary}</span>
         </div>
       </section>
 

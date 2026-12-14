@@ -1,13 +1,16 @@
 import type { GameState } from '../types/gameState';
+import { createInitialAlignmentState } from './alignment';
 
-export const GAME_STATE_VERSION = 3;
+export const GAME_STATE_VERSION = 4;
 
 export function createInitialGameState(): GameState {
   return {
     version: GAME_STATE_VERSION,
     currentSceneId: 'title_screen',
+    actNumber: 1,
     chapterNumber: 0,
-    chapterTitle: 'Setup & Origin',
+    chapterTitle: 'Prologue: Fragments',
+    completedChapters: [],
     difficulty: 'normal',
     difficultyLabel: 'Normal',
     powerTierLabel: 'Mid-Tier Powered',
@@ -30,6 +33,7 @@ export function createInitialGameState(): GameState {
       vigilante: 0,
       villain: 0,
     },
+    alignment: createInitialAlignmentState(),
     civilian: {
       firstName: 'Alex',
       surname: 'Carter',

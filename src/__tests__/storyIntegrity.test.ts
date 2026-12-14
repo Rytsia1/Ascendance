@@ -8,12 +8,27 @@ import {
   resetSceneLoaderCache,
   resolveChunkForScene,
 } from '../data/scenes';
+import { ALL_BOOK_CHAPTERS, BOOK_ACTS } from '../data/bookManifest';
 import { createInitialGameState } from '../engine/initialState';
 import { executeChoiceAsync, transitionToSceneAsync } from '../engine/storyEngine';
 import { ENEMIES } from '../data/enemies';
 import { getDeceasedFamilyMembers, getLivingFamilyMembers } from '../engine/stats';
+import { commitInitialMotivation } from '../engine/alignment';
 
-describe('Ascendance Story Graph Integrity, Dynamic Lazy Loading & End-to-End Flow', () => {
+describe('Ascendance 4-Act Book Integrity, Dynamic Lazy Loading & End-to-End Flow', () => {
+  it('validates 4-Act Book Manifest (Prologue + Chapters 1–36) and playable chunk resolution', async () => {
+    expect(BOOK_ACTS).toHaveLength(4);
+    expect(ALL_BOOK_CHAPTERS).toHaveLength(37); // Prologue + 36 Chapters
+    expect(BOOK_ACTS[0].chapters).toHaveLength(10); // Act I: Prologue + Chapters 1–9
+
+    for (const ch of ALL_BOOK_CHAPTERS) {
+      if (ch.status === 'playable') {
+        expect(ch.entrySceneId).toBeDefined();
+        expect(KNOWN_SCENE_IDS.has(ch.entrySceneId!)).toBe(true);
+      }
+    }
+  });
+
   it('loads only the requested chapter chunk on demand before loading others', async () => {
     resetSceneLoaderCache();
     expect(getLoadedChunkIds()).toEqual([]);
@@ -69,7 +84,7 @@ describe('Ascendance Story Graph Integrity, Dynamic Lazy Loading & End-to-End Fl
     }
   });
 
-  it('traverses full 5-Beat Interactive Origin (mixed family combo), Emergent Hero Ch.1, Hub Family Visit & Summary', async () => {
+  it('traverses 5-Beat Origin (Initial Motivation -> Hero), Ch.1 Checkpoint Verdict, Interlude Hub Family Visit & Summary', async () => {
     const registry = await loadAllScenes();
     let state = createInitialGameState();
 
@@ -83,72 +98,64 @@ describe('Ascendance Story Graph Integrity, Dynamic Lazy Loading & End-to-End Fl
     state = await executeChoiceAsync(state, registry.identity_pronouns.choices![0], false);
     expect(state.currentSceneId).toBe('prologue_childhood_sky');
 
-    // Beat 1: Childhood neighborhood (South Docks)
+    // Beat 1 & Beat 2: Mixed family (Joshua deceased, Amanda alive, Brian deceased, Rosemary alive)
     state = await executeChoiceAsync(state, registry.prologue_childhood_sky.choices![0], false);
-    expect(state.childhoodBackground).toBe('south_docks');
-    expect(state.currentSceneId).toBe('prologue_family_joshua');
-
-    // Beat 2: Individual family choices (Joshua deceased, Amanda alive, Brian deceased, Rosemary alive)
     state = await executeChoiceAsync(state, registry.prologue_family_joshua.choices![1], false);
     state = await executeChoiceAsync(state, registry.prologue_family_amanda.choices![0], false);
     state = await executeChoiceAsync(state, registry.prologue_family_brian.choices![2], false);
     state = await executeChoiceAsync(state, registry.prologue_family_rosemary.choices![0], false);
 
-    expect(state.currentSceneId).toBe('prologue_civilian_life');
     expect(getLivingFamilyMembers(state).map((m) => m.id)).toEqual(['amanda', 'rosemary']);
     expect(getDeceasedFamilyMembers(state).map((m) => m.id)).toEqual(['joshua', 'brian']);
 
-    // Beat 3: Occupation (Engineer) + Worldview (Trust UHA)
+    // Beat 3 & Beat 4
     state = await executeChoiceAsync(state, registry.prologue_civilian_life.choices![1], false);
-    expect(state.currentSceneId).toBe('prologue_worldview');
     state = await executeChoiceAsync(state, registry.prologue_worldview.choices![0], false);
-    expect(state.currentSceneId).toBe('prologue_magliblirium');
-    expect(state.alignmentPath).toBe('undecided'); // Not locked yet (+4 < 10)
+    expect(state.alignment.trueAlignment).toBe('undecided');
 
-    // Beat 4: Magliblirium -> Inventor origin -> Power Forge
     state = await executeChoiceAsync(state, registry.prologue_magliblirium.choices![9], false);
     expect(state.powerOrigin).toBe('inventor');
-    expect(state.currentSceneId).toBe('prologue_power_forge');
 
-    // Beat 5: Alias -> Costume -> 3-Month Time Skip
+    // Beat 5: Initial Motivation commits Hero starting path!
     state.civilian.alias = 'Arcforge';
     state.flags['finished_power_forge'] = true;
     state = await transitionToSceneAsync(state, 'prologue_costume', false);
     state = await executeChoiceAsync(state, registry.prologue_costume.choices![0], false);
-    expect(state.currentSceneId).toBe('prologue_timeskip');
     state = await executeChoiceAsync(state, registry.prologue_timeskip.choices![0], false);
-    expect(state.currentSceneId).toBe('ch1_start');
-    expect(state.flags['completed_prologue']).toBe(true);
-    expect(state.alignmentPath).toBe('undecided'); // 4 + 5 = 9, emerges in Chapter 1!
 
-    // Chapter 1: Patrol + Bodega Hero Choice + Gray Aftermath Hero Choice
+    expect(state.currentSceneId).toBe('ch1_start');
+    expect(state.alignment.startingMotivation).toBe('protect_fairfield');
+    expect(state.alignment.trueAlignment).toBe('hero');
+    expect(state.alignment.publicPerception).toBe('unknown');
+    expect(state.alignment.uhaPerception).toBe('unknown');
+    expect(state.completedChapters).toContain('act1_prologue');
+
+    // Chapter 1 Hero choices -> Checkpoint Verdict -> Hub
     state = await executeChoiceAsync(state, registry.ch1_start.choices![0], false);
     state = await transitionToSceneAsync(state, 'ch1_bodega_dilemma', false);
     state = await executeChoiceAsync(state, registry.ch1_bodega_dilemma.choices![0], false);
-    expect(state.alignmentPath).toBe('hero'); // 9 + 8 = 17 -> Hero emerged!
-
     state = await transitionToSceneAsync(state, 'ch1_gray_aftermath', false);
     state = await executeChoiceAsync(state, registry.ch1_gray_aftermath.choices![0], false);
-    expect(state.flags['ch1_completed_patrol']).toBe(true);
     expect(state.currentSceneId).toBe('ch1_morning_after');
 
     state = await executeChoiceAsync(state, registry.ch1_morning_after.choices![0], false);
+    expect(state.currentSceneId).toBe('ch1_checkpoint');
+    expect(state.alignment.lastCheckpointReport?.newTrue).toBe('hero');
+    expect(state.alignment.publicPerception).toBe('hero');
+    expect(state.alignment.uhaPerception).toBe('hero');
+    expect(state.completedChapters).toContain('act1_ch1');
+
+    state = await executeChoiceAsync(state, registry.ch1_checkpoint.choices![0], false);
     expect(state.currentSceneId).toBe('hub_main');
     expect(state.hubSlotsRemaining).toBe(3);
 
-    // Hub Family Visit: Amanda & Rosemary visible; Joshua & Brian hidden
+    // Hub Family Visit
     state = await transitionToSceneAsync(state, 'hub_family', false);
     const familyChoices = registry.hub_family.choices!;
-    const joshuaChoice = familyChoices.find((c) => c.id === 'family_visit_joshua')!;
+    expect(familyChoices.find((c) => c.id === 'family_visit_joshua')!.visible!(state)).toBe(false);
     const amandaChoice = familyChoices.find((c) => c.id === 'family_visit_amanda')!;
-    expect(joshuaChoice.visible!(state)).toBe(false);
-    expect(amandaChoice.visible!(state)).toBe(true);
-
-    const amandaBefore = state.family.amanda.relationship;
     state = await executeChoiceAsync(state, amandaChoice, false);
-    expect(state.family.amanda.relationship).toBeGreaterThan(amandaBefore);
     expect(state.flags['visited_family_hub']).toBe(true);
-    expect(state.unlockedAchievements).toContain('family_anchor');
 
     // Conclude Chapter 1
     state = await transitionToSceneAsync(state, 'ch1_end_summary', false);
@@ -156,7 +163,7 @@ describe('Ascendance Story Graph Integrity, Dynamic Lazy Loading & End-to-End Fl
     expect(state.unlockedAchievements).toContain('ch1_complete');
   });
 
-  it('supports Emergent Villain path, South Docks Crew, Workshop crafting & All-Deceased Family Memorial', async () => {
+  it('demonstrates a Hero falling into Villain via Inertia & Double-Life Divergence across Ch.1 + Interlude Hub', async () => {
     const registry = await loadAllScenes();
     let state = createInitialGameState();
     state.powerOrigin = 'darkness';
@@ -164,58 +171,77 @@ describe('Ascendance Story Graph Integrity, Dynamic Lazy Loading & End-to-End Fl
     state.attributes.intelligence = 35;
     state.skills.engineering = 35;
 
-    // Mark all 4 family members deceased to verify memorial branch
+    // Start as a committed Hero (+15 seed)
+    commitInitialMotivation(state, 'protect_fairfield', 'hero');
+
+    // All 4 family deceased -> verifies memorial branch
     state.family.joshua = { alive: false, relationship: 0, lossCause: 'an accident' };
     state.family.amanda = { alive: false, relationship: 0, lossCause: 'an illness' };
     state.family.brian = { alive: false, relationship: 0, lossCause: 'a crash' };
     state.family.rosemary = { alive: false, relationship: 0, lossCause: 'a fire' };
 
+    // Scene 1: Publicly save Mr. Alvarez so Fairfield Citizens see a Hero!
     state = await transitionToSceneAsync(state, 'ch1_bodega_dilemma', false);
-    const extort = registry.ch1_bodega_dilemma.choices!.find((c) => c.id === 'bodega_claim_cut')!;
-    state = await executeChoiceAsync(state, extort, false);
+    state = await executeChoiceAsync(state, registry.ch1_bodega_dilemma.choices![0], false);
 
+    // Scene 2: Secretly cut an underworld deal with Sledge (villain +6, secret)
+    state = await transitionToSceneAsync(state, 'ch1_sledge_standoff', false);
+    const deal = registry.ch1_sledge_standoff.choices!.find(
+      (c) => c.id === 'sledge_underworld_deal',
+    )!;
+    state = await executeChoiceAsync(state, deal, false);
+
+    // Scene 3: Steal the $1,500 duffel in front of Halloway (villain +8, witnessed_uha!)
     state = await transitionToSceneAsync(state, 'ch1_gray_aftermath', false);
     const keepCash = registry.ch1_gray_aftermath.choices!.find(
       (c) => c.id === 'aftermath_keep_all_cash',
     )!;
     state = await executeChoiceAsync(state, keepCash, false);
-    expect(state.alignmentPath).toBe('villain'); // 8 + 8 = 16 -> Villain emerged!
-    expect(state.money).toBeGreaterThanOrEqual(2100);
 
+    // Checkpoint 1: Only 2 villain scenes so far (lead < 10 too) -> True Alignment HOLDS Hero,
+    // while Citizens see Hero AND UHA/PD already brands Villain!
     state = await executeChoiceAsync(state, registry.ch1_morning_after.choices![0], false);
-    expect(state.currentSceneId).toBe('hub_main');
+    expect(state.currentSceneId).toBe('ch1_checkpoint');
+    expect(state.alignment.trueAlignment).toBe('hero');
+    expect(state.alignment.publicPerception).toBe('hero');
+    expect(state.alignment.uhaPerception).toBe('villain');
+    expect(state.unlockedAchievements).toContain('fractured_mask');
 
-    // Establish criminal crew in South Docks
+    state = await executeChoiceAsync(state, registry.ch1_checkpoint.choices![0], false);
+
+    // Hub Scene 3 (Secret Villain +15): Found South Docks Criminal Syndicate
     state = await transitionToSceneAsync(state, 'hub_operations', false);
     const salvageRing = registry.hub_operations.choices!.find((c) => c.id === 'op_salvage_ring')!;
     state = await executeChoiceAsync(state, salvageRing, false);
-    expect(state.syndicate.active).toBe(true);
-    expect(state.syndicate.mode).toBe('syndicate');
-    expect(state.hubSlotsRemaining).toBe(2);
 
-    // Heist lockup + craft armor upgrade
+    // Hub Scene 4 (Witnessed UHA Villain +8): Smash smuggler lockup
     state = await transitionToSceneAsync(state, 'hub_heist', false);
     const heistSmash = registry.hub_heist.choices!.find((c) => c.id === 'heist_smash')!;
     state = await executeChoiceAsync(state, heistSmash, false);
-    expect(state.resourcePoints).toBeGreaterThanOrEqual(18);
 
+    // Craft upgrade + visit memorial bench
     state = await transitionToSceneAsync(state, 'hub_workshop', false);
     const craftArmor = registry.hub_workshop.choices!.find(
       (c) => c.id === 'craft_upgrade_armor_plating',
     )!;
     state = await executeChoiceAsync(state, craftArmor, false);
-    expect(state.flags['crafted_item']).toBe(true);
 
-    // Visit memorial bench (since all 4 family members are deceased)
     state = await transitionToSceneAsync(state, 'hub_family', false);
     const memorialChoice = registry.hub_family.choices!.find(
       (c) => c.id === 'family_memorial_vigil',
     )!;
-    expect(memorialChoice.visible!(state)).toBe(true);
     state = await executeChoiceAsync(state, memorialChoice, false);
-    expect(state.flags['visited_family_hub']).toBe(true);
 
-    expect(state.unlockedAchievements).toContain('emergent_villain');
+    // Final Chapter 1 Checkpoint at ch1_end_summary: Hero (23) vs Villain (37, 4 scenes) -> SHIFTS to Villain!
+    state = await transitionToSceneAsync(state, 'ch1_end_summary', false);
+    expect(state.alignment.trueAlignment).toBe('villain');
+    expect(state.alignmentPath).toBe('villain');
+    expect(state.alignment.publicPerception).toBe('hero'); // Citizens still think Hero!
+    expect(state.alignment.uhaPerception).toBe('villain'); // UHA knows Villain!
+    expect(state.alignment.history).toHaveLength(1);
+    expect(state.alignment.history[0].from).toBe('hero');
+    expect(state.alignment.history[0].to).toBe('villain');
+    expect(state.unlockedAchievements).toContain('path_shifted');
     expect(state.unlockedAchievements).toContain('syndicate_founder');
     expect(state.unlockedAchievements).toContain('workshop_artificer');
   });

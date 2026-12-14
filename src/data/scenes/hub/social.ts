@@ -1,10 +1,10 @@
 import type { SceneNode } from '../../../types/scene';
 import {
-  addAlignmentScore,
   fairAdd,
   getDeceasedFamilyMembers,
   getLivingFamilyMembers,
   healHp,
+  recordAlignmentAction,
 } from '../../../engine/stats';
 import { spendHubSlot } from './helpers';
 
@@ -172,10 +172,15 @@ export const HUB_SOCIAL_SCENES: Record<string, SceneNode> = {
         id: 'social_halloway',
         label: 'Meet Detective Claire Halloway behind Precinct 4 to share notes on Ironjacks suppliers.',
         visible: (s) => s.alignmentPath !== 'villain',
-        hint: { kind: 'relationship', label: '1 Slot · Hero +4 · Halloway +18, Public Trust +8' },
+        hint: { kind: 'relationship', label: '1 Slot · PD/UHA · Hero +4 · Halloway +18, Public Trust +8' },
         effect: (s) => {
           spendHubSlot(s, 'social_halloway');
-          addAlignmentScore(s, 'hero', 4);
+          recordAlignmentAction(s, {
+            axis: 'hero',
+            amount: 4,
+            visibility: 'witnessed_uha',
+            sceneId: 'hub_social_halloway',
+          });
           s.relationships.detectiveHalloway = fairAdd(s.relationships.detectiveHalloway, 18);
           s.factions.publicTrust = fairAdd(s.factions.publicTrust, 8);
           s.narrativeFeed.push(
@@ -187,10 +192,15 @@ export const HUB_SOCIAL_SCENES: Record<string, SceneNode> = {
       {
         id: 'social_sal_broker',
         label: 'Rendezvous with South Docks broker Sal at the Half-Anchor lounge for street intel and gray-market leads.',
-        hint: { kind: 'relationship', label: '1 Slot · Vigilante/Villain +4 · Sal +18, +$300 Tip' },
+        hint: { kind: 'relationship', label: '1 Slot · Secret · Vigilante/Villain +4 · Sal +18, +$300' },
         effect: (s) => {
           spendHubSlot(s, 'social_sal');
-          addAlignmentScore(s, s.alignmentPath === 'villain' ? 'villain' : 'vigilante', 4);
+          recordAlignmentAction(s, {
+            axis: s.alignment.trueAlignment === 'villain' ? 'villain' : 'vigilante',
+            amount: 4,
+            visibility: 'secret',
+            sceneId: 'hub_social_sal',
+          });
           s.relationships.docksBroker = fairAdd(s.relationships.docksBroker, 18);
           s.money += 300;
           s.factions.underworldInfamy = fairAdd(s.factions.underworldInfamy, 6);
@@ -204,10 +214,15 @@ export const HUB_SOCIAL_SCENES: Record<string, SceneNode> = {
         id: 'social_uha_liaison',
         label: 'Attend an informal rooftop check-in with a United Heroes Alliance (UHA) Midwest liaison passing through from Chicago.',
         visible: (s) => s.alignmentPath !== 'villain',
-        hint: { kind: 'relationship', label: '1 Slot · Hero +5 · UHA Contact +20, UHA Standing +12' },
+        hint: { kind: 'relationship', label: '1 Slot · UHA Desk · Hero +5 · UHA Contact +20, Standing +12' },
         effect: (s) => {
           spendHubSlot(s, 'social_uha');
-          addAlignmentScore(s, 'hero', 5);
+          recordAlignmentAction(s, {
+            axis: 'hero',
+            amount: 5,
+            visibility: 'witnessed_uha',
+            sceneId: 'hub_social_uha',
+          });
           s.relationships.uhaContact = fairAdd(s.relationships.uhaContact, 20);
           s.factions.uhaStanding = fairAdd(s.factions.uhaStanding, 12);
           s.narrativeFeed.push(

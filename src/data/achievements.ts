@@ -103,6 +103,25 @@ export const ACHIEVEMENTS: AchievementDefinition[] = [
     check: (s) => Boolean(s.flags['ch1_summary_reached']),
   },
   {
+    id: 'path_shifted',
+    title: 'The Price of Becoming',
+    description: 'Shift your True Alignment at a Chapter Checkpoint through sustained choices.',
+    points: 15,
+    check: (s) => s.alignment.history.length > 0,
+  },
+  {
+    id: 'fractured_mask',
+    title: 'Fractured Mask',
+    description: 'Hold a True Alignment that conflicts with Fairfield’s public view or the UHA dossier.',
+    points: 10,
+    check: (s) =>
+      s.alignment.trueAlignment !== 'undecided' &&
+      ((s.alignment.publicPerception !== 'unknown' &&
+        s.alignment.publicPerception !== s.alignment.trueAlignment) ||
+        (s.alignment.uhaPerception !== 'unknown' &&
+          s.alignment.uhaPerception !== s.alignment.trueAlignment)),
+  },
+  {
     id: 'titan_stat',
     title: 'Beyond Mortal Limits',
     description: 'Reach 60 or higher in any core Attribute.',

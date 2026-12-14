@@ -1,4 +1,5 @@
 import React from 'react';
+import { formatActChapterKicker } from '../data/bookManifest';
 import { useGame, useGameUi, type ActivePanel } from '../store/GameContext';
 
 export type { ActivePanel };
@@ -14,7 +15,7 @@ export const TopBar: React.FC = () => {
         <div className="topbar-brand">
           <span className="topbar-title">Ascendance</span>
           <span className="topbar-subtitle">
-            {gameState.chapterTitle}
+            {formatActChapterKicker(gameState.actNumber, gameState.chapterNumber)}
             {alias !== 'Unmasked' ? ` · ${alias}` : ''}
           </span>
         </div>
@@ -26,6 +27,13 @@ export const TopBar: React.FC = () => {
             onClick={() => setActivePanel(activePanel === 'stats' ? 'story' : 'stats')}
           >
             {activePanel === 'stats' ? 'Return to Game' : 'Show Stats'}
+          </button>
+          <button
+            type="button"
+            className={`btn ${activePanel === 'book' ? 'btn-active' : ''}`}
+            onClick={() => setActivePanel(activePanel === 'book' ? 'story' : 'book')}
+          >
+            {activePanel === 'book' ? 'Return to Game' : 'Book'}
           </button>
           <button
             type="button"

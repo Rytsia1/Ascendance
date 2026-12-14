@@ -1,6 +1,7 @@
 import React from 'react';
 import type { GameState } from '../types/gameState';
 import type { ChoiceOption, SceneNode } from '../types/scene';
+import { formatActChapterKicker } from '../data/bookManifest';
 import { getVisibleChoices, resolveChoiceHint } from '../engine/storyEngine';
 
 interface StoryViewProps {
@@ -25,8 +26,13 @@ export const StoryView: React.FC<StoryViewProps> = ({
 
   return (
     <article>
-      {state.chapterNumber > 0 && (
-        <div className="chapter-banner">{state.chapterTitle}</div>
+      {state.currentSceneId !== 'title_screen' && (
+        <div className="chapter-banner">
+          <span className="act-kicker-inline">
+            {formatActChapterKicker(state.actNumber, state.chapterNumber)}
+          </span>
+          {state.chapterTitle ? ` — ${state.chapterTitle}` : ''}
+        </div>
       )}
       {heading && <h1 className="scene-heading">{heading}</h1>}
 

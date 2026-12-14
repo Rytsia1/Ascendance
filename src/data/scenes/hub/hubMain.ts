@@ -4,8 +4,9 @@ import { getLivingFamilyMembers } from '../../../engine/stats';
 export const HUB_MAIN_SCENES: Record<string, SceneNode> = {
   hub_main: {
     id: 'hub_main',
+    actNumber: 1,
     chapterNumber: 1,
-    chapterTitle: 'Fairfield City Hub',
+    chapterTitle: 'Act I Interlude: Fairfield City Hub',
     isCheckpoint: true,
     heading: (s) =>
       `Fairfield City — Between Nights (${s.hubSlotsRemaining} ${s.hubSlotsRemaining === 1 ? 'Action Slot' : 'Action Slots'} Remaining)`,

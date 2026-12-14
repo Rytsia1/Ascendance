@@ -13,12 +13,66 @@ export const DifficultySchema = z.enum([
   'impossible',
 ]);
 
+export const CoreAlignmentSchema = z.enum(['hero', 'vigilante', 'villain']);
 export const AlignmentPathSchema = z.enum(['undecided', 'hero', 'vigilante', 'villain']);
+export const PerceivedAlignmentSchema = z.enum(['unknown', 'hero', 'vigilante', 'villain']);
+export const StartingMotivationSchema = z.enum([
+  'protect_fairfield',
+  'own_justice',
+  'seize_control',
+]);
 
 export const AlignmentScoresSchema = z.object({
   hero: finiteNumber,
   vigilante: finiteNumber,
   villain: finiteNumber,
+});
+
+export const AlignmentSceneBucketsSchema = z.object({
+  hero: z.array(z.string()),
+  vigilante: z.array(z.string()),
+  villain: z.array(z.string()),
+});
+
+export const AlignmentHistoryEntrySchema = z.object({
+  actNumber: z.number().int().min(1),
+  chapterNumber: z.number().int().min(0),
+  chapterTitle: z.string(),
+  from: AlignmentPathSchema,
+  to: CoreAlignmentSchema,
+  reason: z.string(),
+});
+
+export const ChapterCheckpointReportSchema = z.object({
+  actNumber: z.number().int().min(1),
+  chapterNumber: z.number().int().min(0),
+  chapterTitle: z.string(),
+  previousTrue: AlignmentPathSchema,
+  newTrue: AlignmentPathSchema,
+  shifted: z.boolean(),
+  leadingDriftPath: CoreAlignmentSchema.nullable(),
+  leadingDriftLead: finiteNumber,
+  leadingDriftScenes: z.number().int().min(0),
+  publicPerception: PerceivedAlignmentSchema,
+  uhaPerception: PerceivedAlignmentSchema,
+  tensionTitle: z.string(),
+  tensionSummary: z.string(),
+});
+
+export const AlignmentStateSchema = z.object({
+  startingMotivation: StartingMotivationSchema.nullable(),
+  startingPath: CoreAlignmentSchema.nullable(),
+  trueAlignment: AlignmentPathSchema,
+  trueScores: AlignmentScoresSchema,
+  driftScenes: AlignmentSceneBucketsSchema,
+  publicPerception: PerceivedAlignmentSchema,
+  publicScores: AlignmentScoresSchema,
+  publicWitnessedScenes: AlignmentSceneBucketsSchema,
+  uhaPerception: PerceivedAlignmentSchema,
+  uhaScores: AlignmentScoresSchema,
+  uhaWitnessedScenes: AlignmentSceneBucketsSchema,
+  history: z.array(AlignmentHistoryEntrySchema),
+  lastCheckpointReport: ChapterCheckpointReportSchema.nullable(),
 });
 
 export const ChildhoodBackgroundSchema = z.enum([
@@ -218,8 +272,10 @@ export const ActiveCombatSchema = z.object({
 export const GameStateSchema = z.object({
   version: z.number().int().min(1),
   currentSceneId: z.string().min(1),
+  actNumber: z.number().int().min(1).max(4),
   chapterNumber: z.number().int().min(0),
   chapterTitle: z.string(),
+  completedChapters: z.array(z.string()).default([]),
   difficulty: DifficultySchema,
   difficultyLabel: z.string(),
   powerTierLabel: z.string(),
@@ -233,6 +289,7 @@ export const GameStateSchema = z.object({
   powerOrigin: z.string().nullable(),
   alignmentPath: AlignmentPathSchema,
   alignmentScores: AlignmentScoresSchema,
+  alignment: AlignmentStateSchema,
   civilian: CivilianSchema,
   attributes: AttributesSchema,
   skills: SkillsSchema,

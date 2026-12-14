@@ -1,6 +1,6 @@
 import type { SceneNode } from '../../../types/scene';
 import { establishSyndicateOrWatch } from '../../../engine/hubEngine';
-import { addAlignmentScore, addSkill, fairAdd } from '../../../engine/stats';
+import { addSkill, fairAdd, recordAlignmentAction } from '../../../engine/stats';
 import { spendHubSlot } from './helpers';
 
 export const HUB_STREET_OPS_SCENES: Record<string, SceneNode> = {
@@ -31,10 +31,15 @@ export const HUB_STREET_OPS_SCENES: Record<string, SceneNode> = {
           s.powers.hasTelepathy ||
           s.powers.hasMindControl ||
           Boolean(s.powers.stunName),
-        hint: { kind: 'power', label: 'Clean Takedown · Hero +5 · +$350, Public Trust +12' },
+        hint: { kind: 'power', label: 'Witnessed · Hero +5 · +$350, Public Trust +12' },
         effect: (s) => {
           spendHubSlot(s, 'patrol');
-          addAlignmentScore(s, 'hero', 5);
+          recordAlignmentAction(s, {
+            axis: 'hero',
+            amount: 5,
+            visibility: 'witnessed_public',
+            sceneId: 'hub_patrol_stealth',
+          });
           s.money += 350;
           s.factions.publicTrust = fairAdd(s.factions.publicTrust, 12);
           s.relationships.detectiveHalloway = fairAdd(s.relationships.detectiveHalloway, 8);
@@ -47,10 +52,15 @@ export const HUB_STREET_OPS_SCENES: Record<string, SceneNode> = {
       {
         id: 'patrol_vigilante_message',
         label: 'Break his weapon, drag him under a precinct camera, and take his $300 street roll as a tax for bothering working people.',
-        hint: { kind: 'path', label: 'Vigilante +6 · +$300, Underworld Infamy +8' },
+        hint: { kind: 'path', label: 'PD/Street · Vigilante +6 · +$300, Infamy +8' },
         effect: (s) => {
           spendHubSlot(s, 'patrol');
-          addAlignmentScore(s, 'vigilante', 6);
+          recordAlignmentAction(s, {
+            axis: 'vigilante',
+            amount: 6,
+            visibility: 'public',
+            sceneId: 'hub_patrol_vigilante',
+          });
           s.money += 300;
           s.factions.underworldInfamy = fairAdd(s.factions.underworldInfamy, 8);
           s.factions.publicTrust = fairAdd(s.factions.publicTrust, 5);
@@ -89,7 +99,12 @@ export const HUB_STREET_OPS_SCENES: Record<string, SceneNode> = {
     chapterTitle: 'Fairfield City: Night Patrol',
     heading: 'One Block Quieter',
     onEnter: (s) => {
-      addAlignmentScore(s, 'hero', 5);
+      recordAlignmentAction(s, {
+        axis: 'hero',
+        amount: 5,
+        visibility: 'public',
+        sceneId: 'hub_patrol_win',
+      });
       s.money += 450;
       addSkill(s, 'fighting', 5);
       s.factions.publicTrust = fairAdd(s.factions.publicTrust, 15);
@@ -135,10 +150,15 @@ export const HUB_STREET_OPS_SCENES: Record<string, SceneNode> = {
           s.powers.hasMindControl ||
           s.powers.hasFlight ||
           s.skills.engineering >= 30,
-        hint: { kind: 'power', label: 'Clean Score · Villain +6 · +$1,600 & +15 Resource Points' },
+        hint: { kind: 'power', label: 'Secret Score · Villain +6 (Hidden) · +$1,600 & +15 RP' },
         effect: (s) => {
           spendHubSlot(s, 'heist');
-          addAlignmentScore(s, 'villain', 6);
+          recordAlignmentAction(s, {
+            axis: 'villain',
+            amount: 6,
+            visibility: 'secret',
+            sceneId: 'hub_heist_stealth',
+          });
           s.money += 1600;
           s.resourcePoints += 15;
           s.factions.underworldInfamy = fairAdd(s.factions.underworldInfamy, 14);
@@ -151,10 +171,15 @@ export const HUB_STREET_OPS_SCENES: Record<string, SceneNode> = {
       {
         id: 'heist_vigilante_burn',
         label: 'Trash their weapon crates, keep $650 and 10 Resource Points for your own work, and tip off Fairfield PD anonymously.',
-        hint: { kind: 'path', label: 'Vigilante +6 · +$650 & +10 Resource Points' },
+        hint: { kind: 'path', label: 'PD Sees Trail · Vigilante +6 · +$650 & +10 RP' },
         effect: (s) => {
           spendHubSlot(s, 'heist');
-          addAlignmentScore(s, 'vigilante', 6);
+          recordAlignmentAction(s, {
+            axis: 'vigilante',
+            amount: 6,
+            visibility: 'witnessed_uha',
+            sceneId: 'hub_heist_vigilante',
+          });
           s.money += 650;
           s.resourcePoints += 10;
           s.factions.underworldInfamy = fairAdd(s.factions.underworldInfamy, 8);
@@ -167,10 +192,15 @@ export const HUB_STREET_OPS_SCENES: Record<string, SceneNode> = {
       {
         id: 'heist_smash',
         label: 'Rip the roll-up door off its tracks, intimidate the watchmen, and claim every dollar inside!',
-        hint: { kind: 'stat', label: 'Villain +8 · +$1,200 & +10 Resource Points · Halloway -10' },
+        hint: { kind: 'stat', label: 'PD Dossier · Villain +8 · +$1,200 & +10 RP · Halloway -10' },
         effect: (s) => {
           spendHubSlot(s, 'heist');
-          addAlignmentScore(s, 'villain', 8);
+          recordAlignmentAction(s, {
+            axis: 'villain',
+            amount: 8,
+            visibility: 'witnessed_uha',
+            sceneId: 'hub_heist_smash',
+          });
           s.money += 1200;
           s.resourcePoints += 10;
           s.personality.aggressive = fairAdd(s.personality.aggressive, 12);
@@ -242,7 +272,12 @@ export const HUB_STREET_OPS_SCENES: Record<string, SceneNode> = {
         hint: { kind: 'path', label: '1 Slot · Vigilante +6 · +$400 Support & Public Trust +15' },
         effect: (s) => {
           spendHubSlot(s, 'operations');
-          addAlignmentScore(s, 'vigilante', 6);
+          recordAlignmentAction(s, {
+            axis: 'vigilante',
+            amount: 6,
+            visibility: 'witnessed_public',
+            sceneId: 'hub_operations_recon',
+          });
           s.narrativeFeed.push(
             establishSyndicateOrWatch(s, 'watch_network', 'Fairfield Street Recon Collective'),
           );

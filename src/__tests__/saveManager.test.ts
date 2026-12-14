@@ -38,7 +38,7 @@ function createMemoryStorage(): Storage {
   };
 }
 
-describe('Resilient Save System (Zod v3, Migrations, Sanitization, Recovery & Quarantine)', () => {
+describe('Resilient Save System (Zod v4, Migrations, Sanitization, Recovery & Quarantine)', () => {
   const originalStorageDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
 
   beforeEach(() => {
@@ -55,7 +55,7 @@ describe('Resilient Save System (Zod v3, Migrations, Sanitization, Recovery & Qu
     }
   });
 
-  it('round-trips full v3 GameState (including family & alignmentScores) cleanly via JSON export/import', () => {
+  it('round-trips full v4 GameState (including family, 3-layer alignment & book progress) cleanly via JSON export/import', () => {
     const state = createInitialGameState();
     state.civilian.alias = 'Ashfall';
     state.money = 4500;
@@ -66,6 +66,7 @@ describe('Resilient Save System (Zod v3, Migrations, Sanitization, Recovery & Qu
     state.childhoodBackground = 'east_rail';
     state.family.joshua = { alive: false, relationship: 0, lossCause: 'an industrial accident' };
     state.family.rosemary = { alive: true, relationship: 78 };
+    state.completedChapters = ['act1_prologue'];
 
     expect(buyArmoryItem(state, 'heavy_handgun').ok).toBe(true);
     expect(craftRecipe(state, 'upgrade_armor_plating').ok).toBe(true);
@@ -83,6 +84,7 @@ describe('Resilient Save System (Zod v3, Migrations, Sanitization, Recovery & Qu
       expect(imported.state.childhoodBackground).toBe('east_rail');
       expect(imported.state.family.joshua.alive).toBe(false);
       expect(imported.state.family.rosemary.relationship).toBe(78);
+      expect(imported.state.completedChapters).toEqual(['act1_prologue']);
       expect(imported.state.rangedWeapon?.id).toBe('heavy_handgun');
       expect(imported.state.powers.armorStrength).toBe(8);
       expect(imported.state.syndicate.active).toBe(true);
@@ -138,7 +140,7 @@ describe('Resilient Save System (Zod v3, Migrations, Sanitization, Recovery & Qu
     }
   });
 
-  it('migrates legacy v1 and v2 saves sequentially to v3 while mapping Fairfield contacts and family', () => {
+  it('migrates legacy v1 saves sequentially to v4 while mapping Fairfield contacts, family & 3-layer alignment', () => {
     const base = createInitialGameState();
     const legacyV1: Record<string, unknown> = {
       ...base,
@@ -163,13 +165,17 @@ describe('Resilient Save System (Zod v3, Migrations, Sanitization, Recovery & Qu
     delete legacyV1.narrativeFeed;
     delete legacyV1.family;
     delete legacyV1.alignmentScores;
+    delete legacyV1.alignment;
+    delete legacyV1.actNumber;
+    delete legacyV1.completedChapters;
     delete legacyV1.childhoodBackground;
 
     const res = parseAndRecoverSave(legacyV1);
     expect(res.ok).toBe(true);
     if (res.ok) {
       expect(res.migratedFrom).toBe(1);
-      expect(res.state.version).toBe(3);
+      expect(res.state.version).toBe(4);
+      expect(res.state.actNumber).toBe(1);
       expect(res.state.money).toBe(2450);
       expect(res.state.civilian.alias).toBe('LegacySpark');
       expect(res.state.relationships.detectiveHalloway).toBe(72);
@@ -177,14 +183,17 @@ describe('Resilient Save System (Zod v3, Migrations, Sanitization, Recovery & Qu
       expect(res.state.factions.uhaStanding).toBe(68);
       expect(res.state.family.joshua.alive).toBe(true);
       expect(res.state.family.rosemary.alive).toBe(true);
-      expect(res.state.alignmentScores.hero).toBeGreaterThanOrEqual(10);
+      expect(res.state.alignment.trueAlignment).toBe('hero');
+      expect(res.state.alignment.publicPerception).toBe('hero');
+      expect(res.state.alignment.uhaPerception).toBe('hero');
       expect(res.state.alignmentPath).toBe('hero');
       expect(res.warnings.some((w) => w.includes('v1 to v2'))).toBe(true);
       expect(res.warnings.some((w) => w.includes('v2 to v3'))).toBe(true);
+      expect(res.warnings.some((w) => w.includes('v3 to v4'))).toBe(true);
     }
   });
 
-  it('clamps out-of-range numbers, syncs maxHp/hp, and re-derives alignmentPath from scores', () => {
+  it('clamps out-of-range numbers, syncs maxHp/hp, and preserves trueAlignment inertia while syncing mirrors', () => {
     const state = createInitialGameState();
     state.attributes.strength = 250;
     state.attributes.endurance = 20; // expects maxHp = 80
@@ -192,8 +201,9 @@ describe('Resilient Save System (Zod v3, Migrations, Sanitization, Recovery & Qu
     state.hp = 500;
     state.money = -300;
     state.family.amanda.relationship = 140;
-    state.alignmentScores = { hero: 4, vigilante: 16, villain: 2 };
-    state.alignmentPath = 'hero'; // stale vs scores
+    state.alignment.trueAlignment = 'hero';
+    state.alignment.trueScores = { hero: 15, vigilante: 22, villain: -4 };
+    state.alignmentPath = 'vigilante'; // stale mirror vs trueAlignment
 
     const res = parseAndRecoverSave(state);
     expect(res.ok).toBe(true);
@@ -203,7 +213,10 @@ describe('Resilient Save System (Zod v3, Migrations, Sanitization, Recovery & Qu
       expect(res.state.hp).toBe(80);
       expect(res.state.money).toBe(0);
       expect(res.state.family.amanda.relationship).toBe(100);
-      expect(res.state.alignmentPath).toBe('vigilante');
+      expect(res.state.alignment.trueScores.villain).toBe(0);
+      // Preserves inertia (stays hero until Chapter Checkpoint!) and syncs mirror
+      expect(res.state.alignment.trueAlignment).toBe('hero');
+      expect(res.state.alignmentPath).toBe('hero');
       expect(res.warnings.length).toBeGreaterThanOrEqual(5);
     }
   });

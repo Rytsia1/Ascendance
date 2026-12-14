@@ -1,6 +1,7 @@
 import type {
   AlignmentScores,
   Attributes,
+  CoreAlignment,
   Factions,
   FamilyMemberId,
   GameState,
@@ -14,7 +15,7 @@ import { ENEMIES } from '../../data/enemies';
 import { ORIGIN_BY_ID } from '../../data/origins';
 import { POWER_BY_ID } from '../../data/powers';
 import { KNOWN_SCENE_IDS } from '../../data/scenes';
-import { deriveAlignmentPath } from '../stats';
+import { syncAlignmentMirrors } from '../alignment';
 
 export interface SaveReferenceContext {
   sceneIds: Set<string>;
@@ -118,17 +119,38 @@ export function sanitizeAndRecoverGameState(
     );
   }
 
-  // 4. Sanitize alignment scores & re-derive emergent alignmentPath
-  for (const axis of ['hero', 'vigilante', 'villain'] as Array<keyof AlignmentScores>) {
-    if (state.alignmentScores[axis] < 0) {
-      warnings.push(`Adjusted negative alignmentScores.${axis} to 0.`);
-      state.alignmentScores[axis] = 0;
+  // 4. Sanitize 3-layer alignment scores & synchronize mirrors (preserving inertia!)
+  state.actNumber = clampAndWarn(state.actNumber, 1, 4, 'actNumber', warnings);
+  state.completedChapters = Array.from(new Set(state.completedChapters));
+
+  const scoreBuckets: Array<{ label: string; scores: AlignmentScores }> = [
+    { label: 'alignment.trueScores', scores: state.alignment.trueScores },
+    { label: 'alignment.publicScores', scores: state.alignment.publicScores },
+    { label: 'alignment.uhaScores', scores: state.alignment.uhaScores },
+  ];
+  for (const bucket of scoreBuckets) {
+    for (const axis of ['hero', 'vigilante', 'villain'] as CoreAlignment[]) {
+      if (bucket.scores[axis] < 0) {
+        warnings.push(`Adjusted negative ${bucket.label}.${axis} to 0.`);
+        bucket.scores[axis] = 0;
+      }
     }
   }
-  const derivedPath = deriveAlignmentPath(state.alignmentScores);
-  if (state.alignmentPath !== derivedPath) {
-    state.alignmentPath = derivedPath;
+  for (const axis of ['hero', 'vigilante', 'villain'] as CoreAlignment[]) {
+    state.alignment.driftScenes[axis] = Array.from(new Set(state.alignment.driftScenes[axis]));
+    state.alignment.publicWitnessedScenes[axis] = Array.from(
+      new Set(state.alignment.publicWitnessedScenes[axis]),
+    );
+    state.alignment.uhaWitnessedScenes[axis] = Array.from(
+      new Set(state.alignment.uhaWitnessedScenes[axis]),
+    );
   }
+  if (state.alignmentPath !== state.alignment.trueAlignment) {
+    warnings.push(
+      `Synchronized alignmentPath mirror from "${state.alignmentPath}" to "${state.alignment.trueAlignment}".`,
+    );
+  }
+  syncAlignmentMirrors(state);
 
   // 5. Sync HP invariant (maxHp = END * 4, hp in 0..maxHp)
   const expectedMaxHp = Math.max(4, state.attributes.endurance * 4);
