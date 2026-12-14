@@ -210,6 +210,10 @@ export interface PowerLoadout {
   hasPrecognition: boolean;
   hasEnhancedLearning: boolean;
   hasNightVision: boolean;
+  hasMaterialsMastery: boolean;
+  hasInnateBiology: boolean;
+  hasInnateEngineering: boolean;
+  hasPhotoMemory: boolean;
 }
 
 export interface SyndicateState {
@@ -248,6 +252,15 @@ export interface CombatRoundSnapshot {
   enemyWeakPointFound: boolean;
   enemyStunnedRounds: number;
   enemySlowedRounds: number;
+  enemyEmotionDisruptedRounds: number;
+  enemyDrowsyRounds: number;
+  enemyGearJammedRounds: number;
+  enemyExposed: boolean;
+  telepathyReadActive: boolean;
+  mindControlUsed: boolean;
+  wakingHazeUsed: boolean;
+  materialsSabotageUsed: boolean;
+  revealedIntelFlag?: string;
   berserkActive: boolean;
   invisibleActive: boolean;
   superRayCharged: boolean;
@@ -265,12 +278,23 @@ export interface ActiveCombatState {
   enemyStrength: number;
   enemyAgility: number;
   enemyFighting: number;
+  enemyPsyche: number;
   enemyRangedDamage: number;
   enemyDamageType: 'physical' | 'electricity' | 'plasma' | 'acid' | 'fire';
   enemyImmunities: string[];
+  isDarkEncounter: boolean;
   enemyWeakPointFound: boolean;
   enemyStunnedRounds: number;
   enemySlowedRounds: number;
+  enemyEmotionDisruptedRounds: number;
+  enemyDrowsyRounds: number;
+  enemyGearJammedRounds: number;
+  enemyExposed: boolean;
+  telepathyReadActive: boolean;
+  mindControlUsed: boolean;
+  wakingHazeUsed: boolean;
+  materialsSabotageUsed: boolean;
+  revealedIntelFlag?: string;
   round: number;
   berserkActive: boolean;
   invisibleActive: boolean;

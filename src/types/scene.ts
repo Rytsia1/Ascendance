@@ -27,6 +27,11 @@ export interface TextInputConfig {
   onSubmit: (state: GameState, value: string) => string; // returns nextSceneId
 }
 
+export interface EnemyTelepathyIntel {
+  flag: string;
+  revealLog: string;
+}
+
 export interface EnemyDefinition {
   id: string;
   name: string;
@@ -38,9 +43,12 @@ export interface EnemyDefinition {
   strength: number;
   agility: number;
   fighting: number;
+  psyche: number;
   rangedDamage: number;
   damageType: 'physical' | 'electricity' | 'plasma' | 'acid' | 'fire';
   immunities: string[];
+  isDarkEncounter?: boolean;
+  telepathyIntel?: EnemyTelepathyIntel;
   openingLine: string;
   attackDescriptions: string[];
   rangedDescriptions: string[];

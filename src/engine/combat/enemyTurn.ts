@@ -22,7 +22,7 @@ export function resolveEnemyTurn(
   if (c.enemyStunnedRounds > 0) {
     c.enemyStunnedRounds -= 1;
     log.push(
-      `${c.enemyName} struggles against your restraint and cannot mount an attack this round!`,
+      `${c.enemyName} struggles against your disruption and cannot mount an attack this round!`,
     );
     return;
   }
@@ -32,10 +32,22 @@ export function resolveEnemyTurn(
     ? enemy.rangedDescriptions[c.round % enemy.rangedDescriptions.length]
     : enemy.attackDescriptions[c.round % enemy.attackDescriptions.length];
   const dmgType = useRanged ? c.enemyDamageType : 'physical';
-  const rawEnemyDmg = useRanged ? c.enemyRangedDamage : c.enemyStrength + 6;
+
+  let rawEnemyDmg = useRanged ? c.enemyRangedDamage : c.enemyStrength + 6;
+  if (c.enemyEmotionDisruptedRounds > 0) {
+    rawEnemyDmg = Math.max(2, Math.round(rawEnemyDmg * 0.75));
+  }
+  if (useRanged && c.enemyGearJammedRounds > 0) {
+    rawEnemyDmg = Math.max(2, Math.round(rawEnemyDmg * 0.6));
+  }
 
   const playerDodge = getPlayerDodgeScore(state, c);
-  const enemyAccuracy = c.enemyFighting - (c.enemySlowedRounds > 0 ? 10 : 0);
+  const enemyAccuracy =
+    c.enemyFighting -
+    (c.enemySlowedRounds > 0 ? 10 : 0) -
+    (c.enemyEmotionDisruptedRounds > 0 ? 12 : 0) -
+    (c.enemyDrowsyRounds > 0 ? 10 : 0) -
+    (useRanged && c.enemyGearJammedRounds > 0 ? 8 : 0);
 
   if (p.immunities.includes(dmgType)) {
     log.push(
@@ -64,6 +76,21 @@ export function applyCombatEndOfRoundTicks(state: GameState, log: string[]): voi
 
   if (c.enemySlowedRounds > 0) {
     c.enemySlowedRounds -= 1;
+  }
+  if (c.enemyEmotionDisruptedRounds > 0) {
+    c.enemyEmotionDisruptedRounds -= 1;
+  }
+  if (c.enemyDrowsyRounds > 0) {
+    c.enemyDrowsyRounds -= 1;
+  }
+  if (c.enemyGearJammedRounds > 0) {
+    c.enemyGearJammedRounds -= 1;
+  }
+
+  if (c.round === 1 && p.hasPhotoMemory) {
+    log.push(
+      `Photographic Memory locks onto ${c.enemyName}’s footwork and tells (+10 Accuracy & +10 Dodge from Round 2 onward)!`,
+    );
   }
 
   if (state.hp > 0 && p.regenTier >= 2 && state.hp < state.maxHp) {

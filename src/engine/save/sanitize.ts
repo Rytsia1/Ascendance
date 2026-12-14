@@ -220,6 +220,11 @@ export function sanitizeAndRecoverGameState(
     state.powers.purchasedIds = validPowers;
     warnings.push(`Removed unrecognized power ID(s) from loadout: ${removedPowers.join(', ')}.`);
   }
+  // Auto-hydrate non-combat utility boolean flags from purchasedIds for backward-compatible v4 saves
+  if (state.powers.purchasedIds.includes('materials_mastery')) state.powers.hasMaterialsMastery = true;
+  if (state.powers.purchasedIds.includes('innate_biology')) state.powers.hasInnateBiology = true;
+  if (state.powers.purchasedIds.includes('innate_engineering')) state.powers.hasInnateEngineering = true;
+  if (state.powers.purchasedIds.includes('photo_memory')) state.powers.hasPhotoMemory = true;
 
   // 9. Referential integrity: Unlocked Achievements
   const removedAchs: string[] = [];

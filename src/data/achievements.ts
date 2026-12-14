@@ -122,6 +122,21 @@ export const ACHIEVEMENTS: AchievementDefinition[] = [
           s.alignment.uhaPerception !== s.alignment.trueAlignment)),
   },
   {
+    id: 'mind_reader',
+    title: 'Read Between the Blows',
+    description: 'Use Telepathy mid-combat to expose an enemy’s armor weakness and escape route.',
+    points: 10,
+    check: (s) =>
+      Boolean(s.flags['sledge_escape_route_known']) || Boolean(s.flags['ironjack_drop_known']),
+  },
+  {
+    id: 'dream_walker',
+    title: 'Architect of Sleep',
+    description: 'Infiltrate a sleeping mind during a Fairfield City nighttime investigation.',
+    points: 10,
+    check: (s) => Boolean(s.flags['dream_walked']),
+  },
+  {
     id: 'titan_stat',
     title: 'Beyond Mortal Limits',
     description: 'Reach 60 or higher in any core Attribute.',

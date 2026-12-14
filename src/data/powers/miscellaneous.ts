@@ -61,7 +61,7 @@ export const MISCELLANEOUS_POWERS: PowerDefinition[] = [
     name: 'Dream Manipulation',
     category: 'miscellaneous',
     cost: 40,
-    summary: 'Slip into sleeping minds to extract secrets or plant subtle suggestions.',
+    summary: 'Slip into sleeping minds during nighttime investigations—or cloud foes with a waking nightmare haze in combat.',
     apply: (s) => {
       s.powers.hasDreamManipulation = true;
     },
@@ -71,7 +71,7 @@ export const MISCELLANEOUS_POWERS: PowerDefinition[] = [
     name: 'Telepathy',
     category: 'miscellaneous',
     cost: 40,
-    summary: 'Read surface thoughts, detect lies, and anticipate hostile intentions.',
+    summary: 'Read surface thoughts mid-duel to expose armor seams & escape routes, detect lies, and investigate suspects.',
     apply: (s) => {
       s.powers.hasTelepathy = true;
     },
@@ -81,7 +81,7 @@ export const MISCELLANEOUS_POWERS: PowerDefinition[] = [
     name: 'Mind Control',
     category: 'miscellaneous',
     cost: 80,
-    summary: 'Override the willpower of weak-minded guards and adversaries.',
+    summary: 'Override willpower to force foes to drop guard, compel weakened targets to surrender, or coerce confessions.',
     apply: (s) => {
       s.powers.hasMindControl = true;
     },
@@ -91,7 +91,7 @@ export const MISCELLANEOUS_POWERS: PowerDefinition[] = [
     name: 'Emotion Manipulation',
     category: 'miscellaneous',
     cost: 50,
-    summary: 'Calm furious crowds, spark panic, or sway tense negotiations.',
+    summary: 'Disrupt enemy accuracy & damage with dread in combat, calm panicked witnesses, or sway tense negotiations.',
     apply: (s) => {
       s.powers.hasEmotionManipulation = true;
     },
@@ -133,8 +133,9 @@ export const MISCELLANEOUS_POWERS: PowerDefinition[] = [
     name: 'Innate Engineering (Engineering +30)',
     category: 'miscellaneous',
     cost: 30,
-    summary: 'Intuitively grasp circuits, weapons, and experimental machinery.',
+    summary: 'Intuitively grasp circuits, jam enemy weapons/gear in combat, and crack electronics in investigations.',
     apply: (s) => {
+      s.powers.hasInnateEngineering = true;
       addSkill(s, 'engineering', 30, false);
     },
   },
@@ -143,8 +144,9 @@ export const MISCELLANEOUS_POWERS: PowerDefinition[] = [
     name: 'Innate Biology (First Aid +30)',
     category: 'miscellaneous',
     cost: 30,
-    summary: 'Understand cellular structure, toxins, and emergency trauma care.',
+    summary: 'Target armor-bypassing nerve clusters in combat, boost field triage, and analyze forensic medical clues.',
     apply: (s) => {
+      s.powers.hasInnateBiology = true;
       addSkill(s, 'firstAid', 30, false);
     },
   },
@@ -153,8 +155,9 @@ export const MISCELLANEOUS_POWERS: PowerDefinition[] = [
     name: 'Materials Mastery (Engineering +20)',
     category: 'miscellaneous',
     cost: 20,
-    summary: 'Sense structural stress in metals, concrete, and polymers.',
+    summary: 'Sense structural stress to fracture enemy armor in combat and examine structural/alloy clues in investigations.',
     apply: (s) => {
+      s.powers.hasMaterialsMastery = true;
       addSkill(s, 'engineering', 20, false);
     },
   },
@@ -163,8 +166,9 @@ export const MISCELLANEOUS_POWERS: PowerDefinition[] = [
     name: 'Photographic Memory (Journalism +30)',
     category: 'miscellaneous',
     cost: 30,
-    summary: 'Recall blueprints, faces, and evidence files with total fidelity.',
+    summary: 'Lock onto enemy fighting patterns from Round 2+ in combat and cross-reference faces & manifests in investigations.',
     apply: (s) => {
+      s.powers.hasPhotoMemory = true;
       addSkill(s, 'journalism', 30, false);
     },
   },

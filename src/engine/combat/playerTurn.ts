@@ -1,9 +1,11 @@
 import type { GameState } from '../../types/gameState';
-import { damageHp, getPronouns, healHp } from '../stats';
+import { ENEMIES } from '../../data/enemies';
+import { damageHp, getPronouns, healHp, recordAlignmentAction } from '../stats';
 import {
   applyDamageToEnemy,
   evaluateHitQuality,
   getEffectiveEnemyAgility,
+  getPlayerAccuracyBonus,
 } from './formulas';
 import type { CombatActionId, PlayerActionResult } from './types';
 
@@ -20,7 +22,8 @@ export function resolvePlayerAction(
   const p = state.powers;
   const ep = getPronouns(c.enemyPronouns);
   const effEnemyAgi = getEffectiveEnemyAgility(c);
-  const ambushBonus = c.invisibleActive ? 25 : 0;
+  const accBonus = getPlayerAccuracyBonus(state, c);
+  const exposedMult = c.enemyExposed ? 1.25 : 1;
   const strMult = c.berserkActive ? 2 : 1;
 
   let skipEnemyAttackForInvis = false;
@@ -31,7 +34,7 @@ export function resolvePlayerAction(
     case 'attack_claws':
     case 'attack_melee_weapon':
     case 'attack_unarmed': {
-      const attackScore = state.skills.fighting + ambushBonus + (p.hasPrecognition ? 10 : 0);
+      const attackScore = state.skills.fighting + accBonus + (p.hasPrecognition ? 10 : 0);
       const quality = evaluateHitQuality(attackScore, effEnemyAgi, 1, 0.6);
 
       let rawDmg = state.attributes.strength * strMult;
@@ -47,6 +50,9 @@ export function resolvePlayerAction(
         label = state.meleeWeapon.name;
       }
 
+      rawDmg = Math.round(rawDmg * exposedMult);
+      c.enemyExposed = false;
+
       applyDamageToEnemy(
         c,
         rawDmg,
@@ -61,9 +67,12 @@ export function resolvePlayerAction(
     }
 
     case 'attack_speed_flurry': {
-      const attackScore = state.skills.fighting + p.speedMultiplier * 8 + ambushBonus;
+      const attackScore = state.skills.fighting + p.speedMultiplier * 8 + accBonus;
       const quality = evaluateHitQuality(attackScore, effEnemyAgi, 1, 0.5);
-      const rawDmg = Math.round(state.attributes.strength * 0.75 + p.speedMultiplier * 8);
+      const rawDmg = Math.round(
+        (state.attributes.strength * 0.75 + p.speedMultiplier * 8) * exposedMult,
+      );
+      c.enemyExposed = false;
       applyDamageToEnemy(
         c,
         rawDmg,
@@ -80,9 +89,13 @@ export function resolvePlayerAction(
     case 'attack_ranged_weapon': {
       const weapon = state.rangedWeapon;
       if (weapon) {
-        const score = state.skills.marksmanship + ambushBonus;
+        const score = state.skills.marksmanship + accBonus;
         const quality = evaluateHitQuality(score, effEnemyAgi, 1, 0.6);
-        const rawDmg = state.attributes.agility + weapon.damageBonus + (p.channelRanged ? 20 : 0);
+        const rawDmg = Math.round(
+          (state.attributes.agility + weapon.damageBonus + (p.channelRanged ? 20 : 0)) *
+            exposedMult,
+        );
+        c.enemyExposed = false;
         applyDamageToEnemy(
           c,
           rawDmg,
@@ -98,11 +111,13 @@ export function resolvePlayerAction(
     }
 
     case 'attack_ray': {
-      const score = state.skills.marksmanship + ambushBonus + 6;
+      const score = state.skills.marksmanship + accBonus + 6;
       const quality = evaluateHitQuality(score, effEnemyAgi, 1, 0.55);
+      const rawDmg = Math.round(p.rayDamage * exposedMult);
+      c.enemyExposed = false;
       applyDamageToEnemy(
         c,
-        p.rayDamage,
+        rawDmg,
         p.rayType ?? 'energy',
         quality,
         log,
@@ -128,11 +143,13 @@ export function resolvePlayerAction(
         damageHp(state, recoil);
         log.push(`The extreme energy discharge sears your own nerves (-${recoil} HP recoil).`);
       }
-      const score = state.skills.marksmanship + ambushBonus + 12;
+      const score = state.skills.marksmanship + accBonus + 12;
       const quality = evaluateHitQuality(score, effEnemyAgi, 0.9, 0.45);
+      const rawDmg = Math.round(p.superRayDamage * exposedMult);
+      c.enemyExposed = false;
       applyDamageToEnemy(
         c,
-        p.superRayDamage,
+        rawDmg,
         p.rayType ?? 'plasma',
         quality,
         log,
@@ -144,9 +161,10 @@ export function resolvePlayerAction(
     }
 
     case 'attack_tk_throw': {
-      const score = Math.round((state.skills.marksmanship + state.attributes.psyche) / 2) + ambushBonus;
+      const score = Math.round((state.skills.marksmanship + state.attributes.psyche) / 2) + accBonus;
       const quality = evaluateHitQuality(score, effEnemyAgi, 1, 0.6);
-      const rawDmg = Math.round(state.attributes.psyche * 0.7 + 12);
+      const rawDmg = Math.round((state.attributes.psyche * 0.7 + 12) * exposedMult);
+      c.enemyExposed = false;
       applyDamageToEnemy(
         c,
         rawDmg,
@@ -163,9 +181,12 @@ export function resolvePlayerAction(
     case 'attack_vampiric_touch':
     case 'attack_vampiric_ray': {
       const isTouch = actionId === 'attack_vampiric_touch';
-      const score = (isTouch ? state.skills.fighting : state.skills.marksmanship) + ambushBonus + 5;
+      const score = (isTouch ? state.skills.fighting : state.skills.marksmanship) + accBonus + 5;
       const quality = evaluateHitQuality(score, effEnemyAgi, 1, 0.55);
-      const rawDmg = isTouch ? p.vampiricTouchDamage : p.vampiricRayDamage;
+      const rawDmg = Math.round(
+        (isTouch ? p.vampiricTouchDamage : p.vampiricRayDamage) * exposedMult,
+      );
+      c.enemyExposed = false;
       const name = isTouch ? p.vampiricTouchName : p.vampiricRayName;
       const dealt = applyDamageToEnemy(
         c,
@@ -189,7 +210,7 @@ export function resolvePlayerAction(
     case 'use_stun': {
       const score =
         Math.max(state.skills.fighting, state.skills.marksmanship, state.attributes.psyche) +
-        ambushBonus +
+        accBonus +
         8;
       if (score >= effEnemyAgi * 0.75) {
         c.enemyStunnedRounds = 2;
@@ -206,6 +227,147 @@ export function resolvePlayerAction(
       c.enemySlowedRounds = 3;
       log.push(
         `Your ${p.slowName} settles over ${c.enemyName} like wet concrete—${ep.poss} movements drag to half speed!`,
+      );
+      break;
+    }
+
+    case 'use_telepathy_read': {
+      const readScore =
+        state.attributes.psyche +
+        10 +
+        (c.enemyEmotionDisruptedRounds > 0 ? 8 : 0) +
+        (c.enemyDrowsyRounds > 0 ? 6 : 0);
+      if (readScore >= c.enemyPsyche) {
+        c.telepathyReadActive = true;
+        c.enemyWeakPointFound = true;
+        log.push(
+          `You slip into ${c.enemyName}’s surface thoughts—telegraphing ${ep.poss} next strike (+12 Dodge, +10 Accuracy) and exposing vulnerabilities in ${ep.poss} ${c.enemyArmorDescription} (Armor halved)!`,
+        );
+        const intel = ENEMIES[c.enemyId]?.telepathyIntel;
+        if (intel) {
+          state.flags[intel.flag] = true;
+          c.revealedIntelFlag = intel.flag;
+          log.push(intel.revealLog);
+        }
+      } else {
+        log.push(
+          `You probe ${c.enemyName}’s mind, but ${ep.poss} fierce mental static pushes you back! (Try rattling ${ep.obj} with Emotion Manipulation or boosting PSY.)`,
+        );
+      }
+      break;
+    }
+
+    case 'use_emotion_disrupt': {
+      c.enemyEmotionDisruptedRounds = 3;
+      log.push(
+        `A sharp surge of engineered dread washes through ${c.enemyName}’s chest! ${ep.possCap} breathing hitches—accuracy drops and every swing loses conviction for 3 rounds.`,
+      );
+      break;
+    }
+
+    case 'use_mind_control': {
+      c.mindControlUsed = true;
+      recordAlignmentAction(state, {
+        axis: 'vigilante',
+        amount: 3,
+        visibility: 'secret',
+        sceneId: `combat_mind_control_${c.enemyId}`,
+      });
+
+      const mindPower =
+        state.attributes.psyche +
+        (c.enemyEmotionDisruptedRounds > 0 ? 10 : 0) +
+        (c.telepathyReadActive ? 8 : 0) +
+        (c.enemyDrowsyRounds > 0 ? 8 : 0);
+
+      if (mindPower >= c.enemyPsyche) {
+        const weakened = c.enemyHp <= c.enemyMaxHp * 0.5;
+        const overwhelmsThug =
+          c.enemyId !== 'sledge_kovac' && mindPower >= c.enemyPsyche + 25;
+
+        if (weakened || overwhelmsThug) {
+          if (c.parleySceneId) {
+            log.push(
+              `You drive an iron command straight into ${c.enemyName}’s exhausted mind—${ep.poss} fingers go limp and ${ep.subj} steps back in glazed obedience.`,
+            );
+            return {
+              skipEnemyAttackForInvis: false,
+              playerBrokeInvis: false,
+              parleySceneId: c.parleySceneId,
+            };
+          }
+          c.enemyHp = 0;
+          log.push(
+            `You override ${c.enemyName}’s failing willpower completely—compelling ${ep.obj} to drop ${ep.poss} weapon and sink to ${ep.poss} knees!`,
+          );
+        } else {
+          c.enemyStunnedRounds = Math.max(c.enemyStunnedRounds, 1);
+          c.enemyExposed = true;
+          log.push(
+            `You snap a psychic command into ${c.enemyName}’s motor cortex! ${ep.subjCap} locks up for a heartbeat—dropping ${ep.poss} guard completely wide open (Stunned 1r + Exposed next strike)!`,
+          );
+        }
+      } else {
+        log.push(
+          `${c.enemyName} clenches ${ep.poss} teeth and fights off your Mind Control override! (Weaken ${ep.obj} or combine with Emotion/Telepathy first.)`,
+        );
+      }
+      break;
+    }
+
+    case 'use_waking_haze': {
+      c.wakingHazeUsed = true;
+      c.enemyDrowsyRounds = 2;
+      log.push(
+        `Dream-static bleeds across the edges of ${c.enemyName}’s vision—${ep.poss} reflexes blur in a heavy waking nightmare haze for 2 rounds!`,
+      );
+      break;
+    }
+
+    case 'use_materials_sabotage': {
+      c.materialsSabotageUsed = true;
+      c.enemyWeakPointFound = true;
+      const dmg = Math.round((state.skills.engineering * 0.45 + 10) * exposedMult);
+      c.enemyExposed = false;
+      c.enemyHp = Math.max(0, c.enemyHp - dmg);
+      log.push(
+        `You feel the exact structural stress fault inside ${c.enemyName}’s ${c.enemyArmorDescription} and strike it cleanly—fracturing ${ep.poss} defenses (Armor halved) and dealing ${dmg} armor-piercing shock damage! (${c.enemyName} HP: ${c.enemyHp}/${c.enemyMaxHp})`,
+      );
+      break;
+    }
+
+    case 'use_nerve_strike': {
+      const score = Math.round((state.skills.fighting + state.skills.firstAid) / 2) + accBonus;
+      const quality = evaluateHitQuality(score, effEnemyAgi, 1, 0.55);
+      const baseDmg = Math.round(
+        (state.skills.firstAid * 0.45 + state.attributes.agility * 0.5 + 8) * exposedMult,
+      );
+      c.enemyExposed = false;
+      if (quality === 'miss') {
+        log.push(
+          `You dart in for a brachial nerve strike, but ${c.enemyName} twists out of reach.`,
+        );
+      } else {
+        const net = quality === 'full' ? baseDmg : Math.floor(baseDmg / 2);
+        c.enemyHp = Math.max(0, c.enemyHp - net);
+        if (quality === 'full') {
+          c.enemyExposed = true;
+          log.push(
+            `Using Innate Biology, you drive a surgical strike straight into ${c.enemyName}’s nerve cluster—bypassing armor for ${net} damage and leaving ${ep.poss} guard exposed! (${c.enemyName} HP: ${c.enemyHp}/${c.enemyMaxHp})`,
+          );
+        } else {
+          log.push(
+            `You clip a secondary nerve line along ${c.enemyName}’s shoulder, bypassing armor for ${net} damage. (${c.enemyName} HP: ${c.enemyHp}/${c.enemyMaxHp})`,
+          );
+        }
+      }
+      break;
+    }
+
+    case 'use_gear_jam': {
+      c.enemyGearJammedRounds = 3;
+      log.push(
+        `Reading the mechanical leverage in ${c.enemyName}’s gear, you warp ${ep.poss} firing mechanism and balance—crippling ${ep.poss} ranged attacks for 3 rounds!`,
       );
       break;
     }
@@ -237,19 +399,25 @@ export function resolvePlayerAction(
     }
 
     case 'use_first_aid': {
+      const bioMult = p.hasInnateBiology ? 1.25 : 1;
       const nanoIdx = state.inventory.indexOf('Bio-Repair Nano-Stim');
       const medIdx = state.inventory.indexOf('Trauma Med-Stim Pack');
       if (nanoIdx >= 0) {
         state.inventory.splice(nanoIdx, 1);
-        const healed = healHp(state, 40);
+        const healed = healHp(state, Math.round(40 * bioMult));
         log.push(`You slam a Bio-Repair Nano-Stim into your shoulder (+${healed} HP).`);
       } else if (medIdx >= 0) {
         state.inventory.splice(medIdx, 1);
-        const healed = healHp(state, 28);
+        const healed = healHp(state, Math.round(28 * bioMult));
         log.push(`You trigger a Trauma Med-Stim Pack behind cover (+${healed} HP).`);
       } else {
-        const healed = healHp(state, Math.max(10, Math.round(state.skills.firstAid * 0.45)));
-        log.push(`You duck behind cover and apply rapid field triage (+${healed} HP).`);
+        const healed = healHp(
+          state,
+          Math.max(10, Math.round(state.skills.firstAid * 0.45 * bioMult)),
+        );
+        log.push(
+          `You duck behind cover and apply ${p.hasInnateBiology ? 'anatomically precise' : 'rapid'} field triage (+${healed} HP).`,
+        );
       }
       break;
     }
@@ -260,6 +428,8 @@ export function resolvePlayerAction(
         state.attributes.psyche +
         (p.hasEmotionManipulation ? 25 : 0) +
         (p.hasMindControl ? 30 : 0) +
+        (c.enemyEmotionDisruptedRounds > 0 ? 20 : 0) +
+        (c.telepathyReadActive ? 15 : 0) +
         (c.enemyHp <= c.enemyMaxHp * 0.55 ? 25 : 0);
       if (persuasionScore >= 95 && c.parleySceneId) {
         return {
@@ -269,7 +439,7 @@ export function resolvePlayerAction(
         };
       }
       log.push(
-        `You call out to ${c.enemyName}, trying to talk ${ep.obj} down—but ${ep.subj} sneers and keeps pressing the attack! (Weaken ${ep.obj} further or boost PSY/Charisma.)`,
+        `You call out to ${c.enemyName}, trying to talk ${ep.obj} down—but ${ep.subj} sneers and keeps pressing the attack! (Weaken ${ep.obj} further or use Emotion Manipulation / Telepathy.)`,
       );
       break;
     }

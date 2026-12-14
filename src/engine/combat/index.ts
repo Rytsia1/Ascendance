@@ -23,6 +23,7 @@ export {
   getEffectiveEnemyArmor,
   evaluateHitQuality,
   getPlayerDodgeScore,
+  getPlayerAccuracyBonus,
 } from './formulas';
 
 export function resolveCombatTurn(

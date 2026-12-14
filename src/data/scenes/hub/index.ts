@@ -4,6 +4,7 @@ import { HUB_STREET_OPS_SCENES } from './streetOps';
 import { HUB_CIVILIAN_TRAINING_SCENES } from './civilianAndTraining';
 import { HUB_COMMERCE_SCENES } from './commerce';
 import { HUB_SOCIAL_SCENES } from './social';
+import { HUB_INVESTIGATION_SCENES } from './investigation';
 
 export {
   HUB_MAIN_SCENES,
@@ -11,6 +12,7 @@ export {
   HUB_CIVILIAN_TRAINING_SCENES,
   HUB_COMMERCE_SCENES,
   HUB_SOCIAL_SCENES,
+  HUB_INVESTIGATION_SCENES,
 };
 
 export const HUB_SCENES: Record<string, SceneNode> = {
@@ -19,4 +21,5 @@ export const HUB_SCENES: Record<string, SceneNode> = {
   ...HUB_CIVILIAN_TRAINING_SCENES,
   ...HUB_COMMERCE_SCENES,
   ...HUB_SOCIAL_SCENES,
+  ...HUB_INVESTIGATION_SCENES,
 };

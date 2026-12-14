@@ -16,6 +16,7 @@ export function getEffectiveEnemyAgility(combat: ActiveCombatState): number {
   let agi = combat.enemyAgility;
   if (combat.enemyStunnedRounds > 0) agi = Math.floor(agi * 0.25);
   else if (combat.enemySlowedRounds > 0) agi = Math.floor(agi * 0.5);
+  else if (combat.enemyDrowsyRounds > 0) agi = Math.floor(agi * 0.65);
   return Math.max(2, agi);
 }
 
@@ -40,7 +41,21 @@ export function getPlayerDodgeScore(state: GameState, combat: ActiveCombatState)
     Math.max(5, state.attributes.agility - (combat.berserkActive ? 8 : 0)) +
     (p.speedMultiplier > 1 ? p.speedMultiplier * 3 : 0) +
     (p.hasPrecognition ? 12 : 0) +
-    (p.sixthSenseName ? 6 : 0)
+    (p.sixthSenseName ? 6 : 0) +
+    (combat.telepathyReadActive ? 12 : 0) +
+    (p.hasPhotoMemory && combat.round >= 2 ? 10 : 0) +
+    (p.hasNightVision && combat.isDarkEncounter ? 6 : 0)
+  );
+}
+
+export function getPlayerAccuracyBonus(state: GameState, combat: ActiveCombatState): number {
+  const p = state.powers;
+  return (
+    (combat.invisibleActive ? 25 : 0) +
+    (combat.enemyExposed ? 20 : 0) +
+    (combat.telepathyReadActive ? 10 : 0) +
+    (p.hasPhotoMemory && combat.round >= 2 ? 10 : 0) +
+    (p.hasNightVision && combat.isDarkEncounter ? 8 : 0)
   );
 }
 

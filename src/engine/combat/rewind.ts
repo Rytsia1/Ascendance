@@ -14,6 +14,15 @@ export function captureCombatRoundSnapshot(state: GameState): CombatRoundSnapsho
     enemyWeakPointFound: c.enemyWeakPointFound,
     enemyStunnedRounds: c.enemyStunnedRounds,
     enemySlowedRounds: c.enemySlowedRounds,
+    enemyEmotionDisruptedRounds: c.enemyEmotionDisruptedRounds,
+    enemyDrowsyRounds: c.enemyDrowsyRounds,
+    enemyGearJammedRounds: c.enemyGearJammedRounds,
+    enemyExposed: c.enemyExposed,
+    telepathyReadActive: c.telepathyReadActive,
+    mindControlUsed: c.mindControlUsed,
+    wakingHazeUsed: c.wakingHazeUsed,
+    materialsSabotageUsed: c.materialsSabotageUsed,
+    revealedIntelFlag: c.revealedIntelFlag,
     berserkActive: c.berserkActive,
     invisibleActive: c.invisibleActive,
     superRayCharged: c.superRayCharged,
@@ -27,6 +36,11 @@ export function applyTimeRewind(state: GameState): boolean {
   }
 
   const snap = c.previousRoundSnapshot;
+  // Roll back any combat intel flag unlocked during the rewound round
+  if (c.revealedIntelFlag && c.revealedIntelFlag !== snap.revealedIntelFlag) {
+    delete state.flags[c.revealedIntelFlag];
+  }
+
   state.hp = snap.playerHp;
   if (snap.playerInventory) {
     state.inventory = [...snap.playerInventory];
@@ -36,6 +50,15 @@ export function applyTimeRewind(state: GameState): boolean {
   c.enemyWeakPointFound = snap.enemyWeakPointFound;
   c.enemyStunnedRounds = snap.enemyStunnedRounds;
   c.enemySlowedRounds = snap.enemySlowedRounds;
+  c.enemyEmotionDisruptedRounds = snap.enemyEmotionDisruptedRounds;
+  c.enemyDrowsyRounds = snap.enemyDrowsyRounds;
+  c.enemyGearJammedRounds = snap.enemyGearJammedRounds;
+  c.enemyExposed = snap.enemyExposed;
+  c.telepathyReadActive = snap.telepathyReadActive;
+  c.mindControlUsed = snap.mindControlUsed;
+  c.wakingHazeUsed = snap.wakingHazeUsed;
+  c.materialsSabotageUsed = snap.materialsSabotageUsed;
+  c.revealedIntelFlag = snap.revealedIntelFlag;
   c.berserkActive = snap.berserkActive;
   c.invisibleActive = snap.invisibleActive;
   c.superRayCharged = snap.superRayCharged;

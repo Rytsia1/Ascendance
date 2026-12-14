@@ -243,12 +243,22 @@ describe('Resilient Save System (Zod v4, Migrations, Sanitization, Recovery & Qu
       enemyStrength: 10,
       enemyAgility: 10,
       enemyFighting: 10,
+      enemyPsyche: 12,
       enemyRangedDamage: 10,
       enemyDamageType: 'physical',
       enemyImmunities: [],
+      isDarkEncounter: false,
       enemyWeakPointFound: false,
       enemyStunnedRounds: 0,
       enemySlowedRounds: 0,
+      enemyEmotionDisruptedRounds: 0,
+      enemyDrowsyRounds: 0,
+      enemyGearJammedRounds: 0,
+      enemyExposed: false,
+      telepathyReadActive: false,
+      mindControlUsed: false,
+      wakingHazeUsed: false,
+      materialsSabotageUsed: false,
       round: 1,
       berserkActive: false,
       invisibleActive: false,
@@ -303,6 +313,25 @@ describe('Resilient Save System (Zod v4, Migrations, Sanitization, Recovery & Qu
     expect(entries[1].status).toBe('valid');
     if (entries[0].status === 'corrupted') {
       expect(entries[0].issues.some((i) => i.startsWith('attributes.strength:'))).toBe(true);
+    }
+  });
+
+  it('auto-hydrates new non-combat PowerLoadout flags from purchasedIds on existing v4 saves', () => {
+    const rawState = structuredClone(createInitialGameState()) as unknown as Record<string, unknown>;
+    const powers = rawState.powers as Record<string, unknown>;
+    powers.purchasedIds = ['materials_mastery', 'innate_biology', 'innate_engineering', 'photo_memory'];
+    delete powers.hasMaterialsMastery;
+    delete powers.hasInnateBiology;
+    delete powers.hasInnateEngineering;
+    delete powers.hasPhotoMemory;
+
+    const res = parseAndRecoverSave(rawState);
+    expect(res.ok).toBe(true);
+    if (res.ok) {
+      expect(res.state.powers.hasMaterialsMastery).toBe(true);
+      expect(res.state.powers.hasInnateBiology).toBe(true);
+      expect(res.state.powers.hasInnateEngineering).toBe(true);
+      expect(res.state.powers.hasPhotoMemory).toBe(true);
     }
   });
 });

@@ -55,6 +55,15 @@ export const CombatView: React.FC<CombatViewProps> = ({
             {combat.berserkActive && <span className="tag-pill">Berserk (2x STR)</span>}
             {combat.invisibleActive && <span className="tag-pill">Unseen (+Ambush)</span>}
             {combat.superRayCharged && <span className="tag-pill">Super Ray Charged!</span>}
+            {combat.telepathyReadActive && (
+              <span className="tag-pill">Mind Read (+Dodge/Acc)</span>
+            )}
+            {state.powers.hasPhotoMemory && combat.round >= 2 && (
+              <span className="tag-pill">Pattern Locked (+10)</span>
+            )}
+            {state.powers.hasNightVision && combat.isDarkEncounter && (
+              <span className="tag-pill">Night Vision</span>
+            )}
             {state.powers.regenTier >= 2 && <span className="tag-pill">Regenerating</span>}
           </div>
         </div>
@@ -65,7 +74,8 @@ export const CombatView: React.FC<CombatViewProps> = ({
             HP: {combat.enemyHp}/{combat.enemyMaxHp} · Armor:{' '}
             {combat.enemyWeakPointFound
               ? `${Math.floor(combat.enemyArmor / 2)} (Weak Point!)`
-              : combat.enemyArmor}
+              : combat.enemyArmor}{' '}
+            · PSY: {combat.enemyPsyche}
           </div>
           <div className="hp-bar-track" aria-label={`${combat.enemyName} health ${enemyPct}%`}>
             <div className="hp-bar-fill enemy" style={{ width: `${enemyPct}%` }} />
@@ -78,6 +88,18 @@ export const CombatView: React.FC<CombatViewProps> = ({
             {combat.enemySlowedRounds > 0 && (
               <span className="tag-pill">Slowed ({combat.enemySlowedRounds}r)</span>
             )}
+            {combat.enemyEmotionDisruptedRounds > 0 && (
+              <span className="tag-pill">
+                Emotion Rattled ({combat.enemyEmotionDisruptedRounds}r)
+              </span>
+            )}
+            {combat.enemyDrowsyRounds > 0 && (
+              <span className="tag-pill">Waking Haze ({combat.enemyDrowsyRounds}r)</span>
+            )}
+            {combat.enemyGearJammedRounds > 0 && (
+              <span className="tag-pill">Gear Jammed ({combat.enemyGearJammedRounds}r)</span>
+            )}
+            {combat.enemyExposed && <span className="tag-pill">Guard Exposed (+25% Dmg)</span>}
           </div>
         </div>
       </div>

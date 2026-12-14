@@ -6,6 +6,8 @@ import {
   getAvailableCombatActions,
   getEffectiveEnemyAgility,
   getEffectiveEnemyArmor,
+  getPlayerAccuracyBonus,
+  getPlayerDodgeScore,
   resolveCombatTurn,
   startCombatEncounter,
   validateCombatAction,
@@ -267,5 +269,145 @@ describe('Turn-Based Tactical Combat Engine', () => {
     expect(evaluateHitQuality(24, 20)).toBe('full');
     expect(evaluateHitQuality(14, 20)).toBe('partial');
     expect(evaluateHitQuality(4, 20)).toBe('miss');
+  });
+
+  it('supports Telepathy, Emotion, Waking Haze, Materials, Biology, Engineering & Photo Memory in combat', () => {
+    const state = createInitialGameState();
+    state.allForOneUnlocked = true;
+    state.heroPointsRemaining = 1000;
+    state.startingHeroPoints = 1000;
+    state.attributes.psyche = 30;
+    state.attributes.endurance = 35;
+    state.maxHp = 140;
+    state.hp = 140;
+
+    purchasePower(state, 'telepathy');
+    purchasePower(state, 'emotion_manipulation');
+    purchasePower(state, 'dream_manipulation');
+    purchasePower(state, 'materials_mastery');
+    purchasePower(state, 'innate_biology');
+    purchasePower(state, 'innate_engineering');
+    purchasePower(state, 'photo_memory');
+    purchasePower(state, 'night_vision');
+
+    startCombatEncounter(state, {
+      enemyId: 'sledge_kovac',
+      canSurrenderOrParley: true,
+      victorySceneId: 'ch1_sledge_victory',
+      defeatSceneId: 'ch1_sledge_defeat',
+      parleySceneId: 'ch1_sledge_parley',
+    });
+
+    const dodgeBefore = getPlayerDodgeScore(state, state.activeCombat!);
+    const accBefore = getPlayerAccuracyBonus(state, state.activeCombat!);
+
+    // 1. Telepathy read halves armor, activates telegraph bonus, and unlocks escape-route intel flag
+    expect(resolveCombatTurn(state, 'use_telepathy_read').status).toBe('ongoing');
+    expect(state.activeCombat?.telepathyReadActive).toBe(true);
+    expect(state.activeCombat?.enemyWeakPointFound).toBe(true);
+    expect(state.flags['sledge_escape_route_known']).toBe(true);
+    // Round is now 2, so Photo Memory (+10/+10) AND Telepathy (+12/+10) are both active!
+    expect(getPlayerDodgeScore(state, state.activeCombat!)).toBe(dodgeBefore + 22);
+    expect(getPlayerAccuracyBonus(state, state.activeCombat!)).toBe(accBefore + 20);
+
+    // Duplicate Telepathy read rejected
+    expect(resolveCombatTurn(state, 'use_telepathy_read').status).toBe('rejected');
+
+    // 2. Emotion Manipulation, Waking Haze, Gear Jam, Materials Sabotage, Nerve Strike
+    expect(resolveCombatTurn(state, 'use_emotion_disrupt').status).toBe('ongoing');
+    expect(state.activeCombat?.enemyEmotionDisruptedRounds).toBe(2); // 3 set, 1 ticked
+
+    expect(resolveCombatTurn(state, 'use_waking_haze').status).toBe('ongoing');
+    expect(state.activeCombat?.enemyDrowsyRounds).toBe(1); // 2 set, 1 ticked
+    expect(state.activeCombat?.wakingHazeUsed).toBe(true);
+
+    expect(resolveCombatTurn(state, 'use_gear_jam').status).toBe('ongoing');
+    expect(state.activeCombat?.enemyGearJammedRounds).toBe(2);
+
+    const hpBeforeSabotage = state.activeCombat!.enemyHp;
+    expect(resolveCombatTurn(state, 'use_materials_sabotage').status).toBe('ongoing');
+    expect(state.activeCombat!.enemyHp).toBeLessThan(hpBeforeSabotage);
+    expect(state.activeCombat?.materialsSabotageUsed).toBe(true);
+
+    const hpBeforeNerve = state.activeCombat!.enemyHp;
+    const nerveRes = resolveCombatTurn(state, 'use_nerve_strike');
+    expect(['ongoing', 'victory']).toContain(nerveRes.status);
+    if (nerveRes.status === 'ongoing') {
+      expect(state.activeCombat!.enemyHp).toBeLessThan(hpBeforeNerve);
+    }
+  });
+
+  it('enforces 2-phase Mind Control (guard break at >50% HP, compelled parley at <=50% HP) with secret alignment cost', () => {
+    // Phase 1: > 50% HP -> Stun + Exposed, secret Vigilante +3
+    const state1 = createInitialGameState();
+    state1.allForOneUnlocked = true;
+    state1.heroPointsRemaining = 500;
+    state1.attributes.psyche = 30;
+    purchasePower(state1, 'mind_control');
+
+    startCombatEncounter(state1, {
+      enemyId: 'sledge_kovac',
+      canSurrenderOrParley: true,
+      victorySceneId: 'ch1_sledge_victory',
+      defeatSceneId: 'ch1_sledge_defeat',
+      parleySceneId: 'ch1_sledge_parley',
+    });
+
+    const phase1 = resolveCombatTurn(state1, 'use_mind_control');
+    expect(phase1.status).toBe('ongoing');
+    expect(state1.activeCombat?.mindControlUsed).toBe(true);
+    expect(state1.activeCombat?.enemyExposed).toBe(true);
+    expect(state1.alignment.trueScores.vigilante).toBe(3);
+    expect(state1.alignment.publicScores.vigilante).toBe(0); // secret!
+
+    // Phase 2: <= 50% HP -> Compels immediate parley stand-down!
+    const state2 = createInitialGameState();
+    state2.allForOneUnlocked = true;
+    state2.heroPointsRemaining = 500;
+    state2.attributes.psyche = 30;
+    purchasePower(state2, 'mind_control');
+
+    startCombatEncounter(state2, {
+      enemyId: 'sledge_kovac',
+      canSurrenderOrParley: true,
+      victorySceneId: 'ch1_sledge_victory',
+      defeatSceneId: 'ch1_sledge_defeat',
+      parleySceneId: 'ch1_sledge_parley',
+    });
+    state2.activeCombat!.enemyHp = Math.floor(state2.activeCombat!.enemyMaxHp * 0.4);
+
+    const phase2 = resolveCombatTurn(state2, 'use_mind_control');
+    expect(phase2.status).toBe('parley');
+    if (phase2.status === 'parley') {
+      expect(phase2.nextSceneId).toBe('ch1_sledge_parley');
+    }
+  });
+
+  it('rolls back new mental/utility statuses AND mid-round revealed intel flags on Time Rewind', () => {
+    const state = createInitialGameState();
+    state.allForOneUnlocked = true;
+    state.heroPointsRemaining = 1000;
+    state.attributes.psyche = 30;
+    state.attributes.endurance = 30;
+    state.maxHp = 120;
+    state.hp = 120;
+
+    purchasePower(state, 'telepathy');
+    purchasePower(state, 'time_rewind');
+
+    startCombatEncounter(state, {
+      enemyId: 'sledge_kovac',
+      victorySceneId: 'win',
+      defeatSceneId: 'loss',
+    });
+
+    expect(resolveCombatTurn(state, 'use_telepathy_read').status).toBe('ongoing');
+    expect(state.activeCombat?.telepathyReadActive).toBe(true);
+    expect(state.flags['sledge_escape_route_known']).toBe(true);
+
+    expect(resolveCombatTurn(state, 'use_time_rewind').status).toBe('ongoing');
+    expect(state.activeCombat?.telepathyReadActive).toBe(false);
+    expect(state.activeCombat?.enemyWeakPointFound).toBe(false);
+    expect(state.flags['sledge_escape_route_known']).toBeUndefined();
   });
 });

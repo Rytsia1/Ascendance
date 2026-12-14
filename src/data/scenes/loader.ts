@@ -78,6 +78,8 @@ export const CHAPTER_CHUNKS: Record<SceneChunkId, SceneChunkManifestEntry> = {
       'hub_workshop',
       'hub_family',
       'hub_social',
+      'hub_investigate',
+      'hub_dream_walk',
     ],
     prefetchNext: ['chapter1'],
     load: () => import('./hub').then((m) => m.HUB_SCENES),

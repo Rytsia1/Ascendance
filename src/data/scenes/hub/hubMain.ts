@@ -73,6 +73,16 @@ export const HUB_MAIN_SCENES: Record<string, SceneNode> = {
         nextSceneId: 'hub_family',
       },
       {
+        id: 'hub_opt_investigate',
+        label: (s) =>
+          s.powers.hasDreamManipulation
+            ? 'Investigate East Rail leads & infiltrate sleeping minds (Dream-Walk, Telepathy, Forensics).'
+            : 'Investigate East Rail leads (Telepathy, Mind Control, Emotion, Forensic & Technical Sweep).',
+        visible: (s) => s.hubSlotsRemaining > 0,
+        hint: { kind: 'power', label: '1 Slot · Non-Combat Powers, Intel, Cash & Resource Points' },
+        nextSceneId: 'hub_investigate',
+      },
+      {
         id: 'hub_opt_patrol',
         label: 'Patrol East Rail & South Docks after dark to curb Ironjacks street crews.',
         visible: (s) => s.hubSlotsRemaining > 0,

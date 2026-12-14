@@ -245,4 +245,41 @@ describe('Ascendance 4-Act Book Integrity, Dynamic Lazy Loading & End-to-End Flo
     expect(state.unlockedAchievements).toContain('syndicate_founder');
     expect(state.unlockedAchievements).toContain('workshop_artificer');
   });
+
+  it('connects mid-duel Telepathy intel to Sledge victory payoff and Hub Dream-Walking investigation', async () => {
+    const registry = await loadAllScenes();
+    let state = createInitialGameState();
+    state.powerOrigin = 'mental';
+    state.powers.hasTelepathy = true;
+    state.powers.hasDreamManipulation = true;
+    state.flags['sledge_escape_route_known'] = true;
+    commitInitialMotivation(state, 'protect_fairfield', 'hero');
+
+    const moneyBefore = state.money;
+    state = await transitionToSceneAsync(state, 'ch1_sledge_victory', false);
+    expect(state.flags['ironjacks_ledger_found']).toBe(true);
+    expect(state.money).toBe(moneyBefore + 300);
+    expect(state.unlockedAchievements).toContain('mind_reader');
+
+    // Enter Hub Investigation -> Nighttime Dream-Walk -> Plant Suggestion (secret villain +5)
+    state.hubSlotsRemaining = 3;
+    state = await transitionToSceneAsync(state, 'hub_investigate', false);
+    const dreamOpt = registry.hub_investigate.choices!.find((c) => c.id === 'inv_dream_walk')!;
+    expect(dreamOpt.visible!(state)).toBe(true);
+    state = await executeChoiceAsync(state, dreamOpt, false);
+    expect(state.currentSceneId).toBe('hub_dream_walk');
+
+    const moneyBeforeDream = state.money;
+    const suggestOpt = registry.hub_dream_walk.choices!.find(
+      (c) => c.id === 'dream_plant_suggestion',
+    )!;
+    state = await executeChoiceAsync(state, suggestOpt, false);
+    expect(state.currentSceneId).toBe('hub_main');
+    expect(state.flags['dream_walked']).toBe(true);
+    expect(state.money).toBe(moneyBeforeDream + 1050); // $900 + $150 ledger bonus!
+    expect(state.alignment.trueScores.villain).toBe(5);
+    expect(state.alignment.publicScores.villain).toBe(0); // zero physical/public trace!
+    expect(state.alignment.uhaScores.villain).toBe(0);
+    expect(state.unlockedAchievements).toContain('dream_walker');
+  });
 });

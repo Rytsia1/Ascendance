@@ -139,6 +139,62 @@ export function getAvailableCombatActions(state: GameState): CombatActionOption[
     });
   }
 
+  // 8b. Non-Combat Mental & Technical/Biological Tactical Powers
+  if (p.hasTelepathy && !c.telepathyReadActive) {
+    actions.push({
+      id: 'use_telepathy_read',
+      label: `Read ${c.enemyName}’s surface thoughts mid-duel to expose armor seams and escape plans.`,
+      hint: `Telepathy · PSY vs ${c.enemyPsyche} · Halves Armor, +Dodge/Acc & Unlocks Intel`,
+    });
+  }
+  if (p.hasEmotionManipulation && c.enemyEmotionDisruptedRounds === 0) {
+    actions.push({
+      id: 'use_emotion_disrupt',
+      label: `Flood ${c.enemyName}’s nerves with dread and hesitation using Emotion Manipulation.`,
+      hint: 'Mental · 3 rounds (-12 enemy Acc, -25% enemy Dmg, +Parley/Mind Control)',
+    });
+  }
+  if (p.hasMindControl && !c.mindControlUsed) {
+    const weakened = c.enemyHp <= c.enemyMaxHp * 0.5;
+    actions.push({
+      id: 'use_mind_control',
+      label: weakened
+        ? `Seize ${c.enemyName}’s weakened willpower with Mind Control and compel ${ep.obj} to stand down!`
+        : `Strike ${c.enemyName}’s mind with a sharp Mind Control command to break ${ep.poss} guard.`,
+      hint: weakened
+        ? `Mind Control (1/fight) · PSY vs ${c.enemyPsyche} · Compels Surrender/Parley (Secret Vigilante +3)`
+        : `Mind Control (1/fight) · PSY vs ${c.enemyPsyche} · Stun 1r + Expose Guard (Secret Vigilante +3)`,
+    });
+  }
+  if (p.hasDreamManipulation && !c.wakingHazeUsed) {
+    actions.push({
+      id: 'use_waking_haze',
+      label: `Project a disorienting waking nightmare haze across ${c.enemyName}’s senses.`,
+      hint: 'Dream (1/fight) · Drowsy 2 rounds (Slows AGI, -10 enemy Acc, +Mind Control)',
+    });
+  }
+  if (p.hasMaterialsMastery && !c.materialsSabotageUsed) {
+    actions.push({
+      id: 'use_materials_sabotage',
+      label: `Strike the hidden stress line in ${c.enemyName}’s ${c.enemyArmorDescription} using Materials Mastery.`,
+      hint: `Materials (1/fight) · Armor-piercing structural hit & halves enemy Armor`,
+    });
+  }
+  if (p.hasInnateBiology) {
+    actions.push({
+      id: 'use_nerve_strike',
+      label: `Target exposed peripheral nerve clusters on ${c.enemyName} using Innate Biology.`,
+      hint: `Biology · Armor-bypassing precision strike (Fighting+First Aid)/2 + Expose on full hit`,
+    });
+  }
+  if (p.hasInnateEngineering && c.enemyGearJammedRounds === 0) {
+    actions.push({
+      id: 'use_gear_jam',
+      label: `Exploit mechanical flaws to jam ${c.enemyName}’s weapons and ranged gear.`,
+      hint: 'Engineering · 3 rounds (-40% enemy ranged Dmg, -8 ranged Acc)',
+    });
+  }
+
   // 9. Tactical Buffs & Utility
   if (p.berserkName && !c.berserkActive) {
     actions.push({
@@ -237,6 +293,32 @@ function getUnavailableReason(state: GameState, actionId: CombatActionId): strin
       return !p.slowName
         ? 'You do not possess a slow power.'
         : `${c.enemyName} is already slowed.`;
+    case 'use_telepathy_read':
+      return !p.hasTelepathy
+        ? 'Requires Telepathy power.'
+        : `You have already read ${c.enemyName}’s mind in this encounter.`;
+    case 'use_emotion_disrupt':
+      return !p.hasEmotionManipulation
+        ? 'Requires Emotion Manipulation power.'
+        : `${c.enemyName} is already emotionally rattled.`;
+    case 'use_mind_control':
+      return !p.hasMindControl
+        ? 'Requires Mind Control power.'
+        : 'You have already attempted Mind Control in this battle.';
+    case 'use_waking_haze':
+      return !p.hasDreamManipulation
+        ? 'Requires Dream Manipulation power.'
+        : 'You have already projected a waking dream haze in this battle.';
+    case 'use_materials_sabotage':
+      return !p.hasMaterialsMastery
+        ? 'Requires Materials Mastery power.'
+        : `You have already fractured ${c.enemyName}’s armor stress lines.`;
+    case 'use_nerve_strike':
+      return 'Requires Innate Biology power.';
+    case 'use_gear_jam':
+      return !p.hasInnateEngineering
+        ? 'Requires Innate Engineering power.'
+        : `${c.enemyName}’s gear is already jammed.`;
     case 'activate_berserk':
       return !p.berserkName
         ? 'You do not possess a Berserk power.'

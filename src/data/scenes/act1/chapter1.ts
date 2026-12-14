@@ -130,6 +130,48 @@ export const CHAPTER1_SCENES: Record<string, SceneNode> = {
     ],
     choices: [
       {
+        id: 'bodega_empathic_defuse',
+        label: 'Use Telepathy or Emotion Manipulation to calm Toby’s panic and rattle the veteran’s nerve before a single blow lands.',
+        visible: (s) => s.powers.hasEmotionManipulation || s.powers.hasTelepathy,
+        hint: { kind: 'power', label: 'Mental Non-Combat · Witnessed · Hero +8, Kind +12' },
+        effect: (s) => {
+          recordAlignmentAction(s, {
+            axis: 'hero',
+            amount: 8,
+            visibility: 'witnessed_public',
+            sceneId: 'ch1_bodega_dilemma',
+          });
+          s.factions.publicTrust = fairAdd(s.factions.publicTrust, 12);
+          s.personality.kind = fairAdd(s.personality.kind, 12);
+          s.personality.moralAxis = fairAdd(s.personality.moralAxis, 10);
+          s.flags['ch1_spared_toby'] = true;
+          s.narrativeFeed.push(
+            'You steady Toby’s racing pulse and cut straight through the veteran’s bluster. Both drop their weapons in stunned silence while Mr. Alvarez exhales in relief.',
+          );
+        },
+        nextSceneId: 'ch1_sledge_standoff',
+      },
+      {
+        id: 'bodega_mind_override',
+        label: 'Seize both Ironjacks’ minds with Mind Control and order them to drop their weapons and walk away without looking back.',
+        visible: (s) => s.powers.hasMindControl,
+        hint: { kind: 'power', label: 'Mind Control · Secret Vigilante +5 · Clean Disarm' },
+        effect: (s) => {
+          recordAlignmentAction(s, {
+            axis: 'vigilante',
+            amount: 5,
+            visibility: 'secret',
+            sceneId: 'ch1_bodega_dilemma',
+          });
+          s.personality.cautious = fairAdd(s.personality.cautious, 6);
+          s.flags['ch1_spared_toby'] = true;
+          s.narrativeFeed.push(
+            'Both men go glassy-eyed, set the tire iron and revolver gently on the wet concrete, and march silently down the alley. Mr. Alvarez watches you with gratitude—and a faint shiver.',
+          );
+        },
+        nextSceneId: 'ch1_sledge_standoff',
+      },
+      {
         id: 'bodega_protect_restraint',
         label: 'Intervene cleanly—knock the veteran out cold, take Toby’s gun without breaking his arm, and tell the kid to get out while he still has a life.',
         hint: { kind: 'path', label: 'Witnessed by Citizens · Hero +8, Public Trust +10, Kind +10' },
@@ -289,12 +331,28 @@ export const CHAPTER1_SCENES: Record<string, SceneNode> = {
     onEnter: (s) => {
       s.flags['sledge_defeated'] = true;
       addSkill(s, 'fighting', 6);
+      if (s.flags['sledge_escape_route_known'] && !s.flags['sledge_culvert_claimed']) {
+        s.flags['sledge_culvert_claimed'] = true;
+        s.flags['ironjacks_ledger_found'] = true;
+        s.money += 300;
+        addSkill(s, 'journalism', 5);
+      }
     },
-    paragraphs: (s) => [
-      'Sledge hits the wet asphalt hard enough to crack the curb, his hardened skin flickering back to bruised, ordinary flesh as his breath leaves him in a ragged wheeze.',
-      `For a heartbeat, the only sound in East Rail is the hiss of rain and distant sirens climbing up from 9th Street. You did it, ${s.civilian.alias}—your first real fight against another powered opponent, and you are the one still standing.`,
-      'Atop the steel drum sits Sledge’s soaked canvas duffel—zipped half-open, overflowing with banded bills extorted from half the blocks in East Rail.',
-    ],
+    paragraphs: (s) => {
+      const lines = [
+        'Sledge hits the wet asphalt hard enough to crack the curb, his hardened skin flickering back to bruised, ordinary flesh as his breath leaves him in a ragged wheeze.',
+        `For a heartbeat, the only sound in East Rail is the hiss of rain and distant sirens climbing up from 9th Street. You did it, ${s.civilian.alias}—your first real fight against another powered opponent, and you are the one still standing.`,
+      ];
+      if (s.flags['sledge_escape_route_known']) {
+        lines.push(
+          'Remembering the bolt-hole you plucked straight from Sledge’s mind mid-fight, you duck beneath the Track 4 storm culvert before sirens arrive—recovering his hidden backup drop ($300) and a water-stained Ironjacks collection ledger!',
+        );
+      }
+      lines.push(
+        'Atop the steel drum sits Sledge’s soaked canvas duffel—zipped half-open, overflowing with banded bills extorted from half the blocks in East Rail.',
+      );
+      return lines;
+    },
     choices: [
       {
         id: 'victory_to_aftermath',
@@ -336,11 +394,26 @@ export const CHAPTER1_SCENES: Record<string, SceneNode> = {
     heading: 'Cost of a Rookie Mistake',
     onEnter: (s) => {
       s.hp = Math.max(8, Math.round(s.maxHp * 0.25));
+      if (s.flags['sledge_escape_route_known'] && !s.flags['ironjacks_ledger_found']) {
+        s.flags['ironjacks_ledger_found'] = true;
+        addSkill(s, 'journalism', 5);
+      }
     },
-    paragraphs: () => [
-      'A brutal shoulder check from Sledge sends you skidding across gravel into a stack of wet pallets. Your ears ring as he steps in to finish it—only to freeze when police sirens erupt from the corner of 9th Street.',
-      '"Lucky break, rookie," Sledge growls, vaulting the chain-link fence into the rail yard dark. In his haste, he leaves the torn canvas duffel of Ironjacks extortion cash spilled across the mud beside you.',
-    ],
+    paragraphs: (s) => {
+      const lines = [
+        'A brutal shoulder check from Sledge sends you skidding across gravel into a stack of wet pallets. Your ears ring as he steps in to finish it—only to freeze when police sirens erupt from the corner of 9th Street.',
+      ];
+      if (s.flags['sledge_escape_route_known']) {
+        lines.push(
+          'Even bruised, you already read his exit route in his mind—you hurl debris across the Track 4 storm culvert, forcing Sledge to drop his burner phone and Ironjacks ledger as he scrambles over the fence instead!',
+        );
+      } else {
+        lines.push(
+          '"Lucky break, rookie," Sledge growls, vaulting the chain-link fence into the rail yard dark. In his haste, he leaves the torn canvas duffel of Ironjacks extortion cash spilled across the mud beside you.',
+        );
+      }
+      return lines;
+    },
     choices: [
       {
         id: 'defeat_to_aftermath',
@@ -359,11 +432,21 @@ export const CHAPTER1_SCENES: Record<string, SceneNode> = {
     onEnter: (s) => {
       s.flags['ch1_completed_patrol'] = true;
     },
-    paragraphs: (s) => [
-      'An unmarked sedan skids to a halt across the alley mouth. Detective Claire Halloway—Fairfield PD Major Crimes, rain streaming off a worn wool coat—steps out with one hand resting near her holster, scanning the wreckage.',
-      `"Hold right there!" Halloway calls out, her eyes flicking from you to the spilled Ironjacks cash duffel—at least $1,500 in dirty bills—and back to Mr. Alvarez peering from his doorway. "No registration laws doesn't mean no laws at all, ${s.civilian.alias}. Tell me what I'm looking at."`,
-      'There are no spotless answers in Fairfield City. If the cash goes into precinct evidence, Mr. Alvarez and six other shops will wait a year in bureaucracy while rent comes due Monday. If you take it, Detective Halloway—and the UHA desk she files powered reports with—will remember.',
-    ],
+    paragraphs: (s) => {
+      const lines = [
+        'An unmarked sedan skids to a halt across the alley mouth. Detective Claire Halloway—Fairfield PD Major Crimes, rain streaming off a worn wool coat—steps out with one hand resting near her holster, scanning the wreckage.',
+        `"Hold right there!" Halloway calls out, her eyes flicking from you to the spilled Ironjacks cash duffel—at least $1,500 in dirty bills—and back to Mr. Alvarez peering from his doorway. "No registration laws doesn't mean no laws at all, ${s.civilian.alias}. Tell me what I'm looking at."`,
+      ];
+      if (s.powers.hasTelepathy || s.powers.hasEmotionManipulation) {
+        lines.push(
+          'Beneath Halloway’s steady voice, your mental senses catch bone-deep exhaustion—and quiet relief. She is terrified Chicago spillover crews are going to swallow East Rail whole, and part of her desperately hopes you aren’t just another predator in a mask.',
+        );
+      }
+      lines.push(
+        'There are no spotless answers in Fairfield City. If the cash goes into precinct evidence, Mr. Alvarez and six other shops will wait a year in bureaucracy while rent comes due Monday. If you take it, Detective Halloway—and the UHA desk she files powered reports with—will remember.',
+      );
+      return lines;
+    },
     choices: [
       {
         id: 'aftermath_hand_to_pd',
@@ -434,6 +517,27 @@ export const CHAPTER1_SCENES: Record<string, SceneNode> = {
           s.personality.moralAxis = fairAdd(s.personality.moralAxis, -12);
           s.narrativeFeed.push(
             'You vanish into the storm with $1,500 in untraceable cash—leaving Halloway to open a hostile felony dossier under your alias.',
+          );
+        },
+        nextSceneId: 'ch1_morning_after',
+      },
+      {
+        id: 'aftermath_mind_control_coverup',
+        label: 'Use Mind Control to fog Detective Halloway’s short-term memory—slipping away with $800 while she logs only an unidentifiable blur.',
+        visible: (s) => s.powers.hasMindControl,
+        hint: { kind: 'power', label: 'Mind Control · Secret Villain +6 · +$800 (Hides from UHA Dossier)' },
+        effect: (s) => {
+          recordAlignmentAction(s, {
+            axis: 'villain',
+            amount: 6,
+            visibility: 'secret',
+            sceneId: 'ch1_gray_aftermath',
+          });
+          s.money += 800;
+          s.personality.kind = fairAdd(s.personality.kind, -10);
+          s.personality.moralAxis = fairAdd(s.personality.moralAxis, -10);
+          s.narrativeFeed.push(
+            'Halloway blinks twice in the rain, her eyes unfocusing for three silent seconds as you pocket $800 and vanish cleanly off her official report—though crossing that line sits cold in your stomach.',
           );
         },
         nextSceneId: 'ch1_morning_after',

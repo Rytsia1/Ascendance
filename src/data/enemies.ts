@@ -12,9 +12,16 @@ export const ENEMIES: Record<string, EnemyDefinition> = {
     strength: 20,
     agility: 20,
     fighting: 24,
+    psyche: 24,
     rangedDamage: 20,
     damageType: 'physical',
     immunities: [],
+    isDarkEncounter: true,
+    telepathyIntel: {
+      flag: 'sledge_escape_route_known',
+      revealLog:
+        'Surface thoughts flash across Sledge’s mind: a stress seam along his hardened left collarbone—and his planned bolt-hole through the rusted Track 4 storm culvert if sirens close in!',
+    },
     openingLine:
       'Rusk "Sledge" Kovac rolls his thick shoulders beneath the buzzing rail-yard floodlight and hefted a bent steel crowbar. "Another masked amateur playing UHA in East Rail? You picked the wrong alley, kid."',
     attackDescriptions: [
@@ -37,9 +44,16 @@ export const ENEMIES: Record<string, EnemyDefinition> = {
     strength: 15,
     agility: 14,
     fighting: 18,
+    psyche: 14,
     rangedDamage: 16,
     damageType: 'physical',
     immunities: [],
+    isDarkEncounter: true,
+    telepathyIntel: {
+      flag: 'ironjack_drop_known',
+      revealLog:
+        'You pull a panicked flash straight out of the bruiser’s head: weak Velcro straps on his surplus Kevlar vest and a hidden Ironjacks stash locker behind the 11th Street laundry!',
+    },
     openingLine:
       'The Ironjacks bruiser racks a compact pistol beneath the flickering streetlamp and spits into the gutter. "Walk away, freak—this block pays us."',
     attackDescriptions: [
