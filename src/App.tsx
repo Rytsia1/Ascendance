@@ -6,7 +6,7 @@ import { SCENE_REGISTRY, getScene } from './data/scenes';
 import { cloneGameState, createInitialGameState } from './engine/initialState';
 import { executeChoice, transitionToScene } from './engine/storyEngine';
 import { purchasePower } from './engine/powerSystem';
-import { resolveCombatTurn } from './engine/combatEngine';
+import { resolveCombatTurn } from './engine/combat';
 import {
   clearAutoSave,
   loadAutoSave,

@@ -9,9 +9,15 @@ import {
   purchasePower,
 } from '../engine/powerSystem';
 import { POWER_ORIGINS } from '../data/origins';
-import { POWER_BY_ID } from '../data/powers';
+import { POWER_BY_ID, POWER_CATALOG } from '../data/powers';
 
 describe('Power System, Origins & Cheat Codes', () => {
+  it('ensures modular power catalog has unique IDs and matches POWER_BY_ID', () => {
+    const ids = POWER_CATALOG.map((p) => p.id);
+    expect(new Set(ids).size).toBe(POWER_CATALOG.length);
+    expect(Object.keys(POWER_BY_ID).length).toBe(POWER_CATALOG.length);
+  });
+
   it('validates every origin allowlist references valid power IDs', () => {
     expect(POWER_ORIGINS.length).toBe(10);
     for (const origin of POWER_ORIGINS) {

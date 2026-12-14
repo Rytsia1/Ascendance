@@ -1,7 +1,7 @@
 import type { GameState } from '../types/gameState';
 import type { ChoiceOption, SceneNode } from '../types/scene';
 import { cloneGameState } from './initialState';
-import { startCombatEncounter } from './combatEngine';
+import { startCombatEncounter } from './combat';
 import { evaluateAchievements } from './achievements';
 import { saveAutoSave, saveChapterCheckpoint } from './saveManager';
 

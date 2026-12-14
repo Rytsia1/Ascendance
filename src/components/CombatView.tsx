@@ -1,7 +1,7 @@
 import React from 'react';
 import type { GameState } from '../types/gameState';
 import type { SceneNode } from '../types/scene';
-import { getAvailableCombatActions } from '../engine/combatEngine';
+import { getAvailableCombatActions } from '../engine/combat';
 
 interface CombatViewProps {
   scene: SceneNode;

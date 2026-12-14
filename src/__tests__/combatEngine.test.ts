@@ -2,10 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { createInitialGameState } from '../engine/initialState';
 import { purchasePower } from '../engine/powerSystem';
 import {
+  evaluateHitQuality,
   getAvailableCombatActions,
+  getEffectiveEnemyAgility,
+  getEffectiveEnemyArmor,
   resolveCombatTurn,
   startCombatEncounter,
-} from '../engine/combatEngine';
+} from '../engine/combat';
 
 describe('Turn-Based Tactical Combat Engine', () => {
   it('generates dynamic power actions and resolves melee/berserk/weak-point victory', () => {
@@ -114,5 +117,28 @@ describe('Turn-Based Tactical Combat Engine', () => {
     const initialHp = state.activeCombat!.enemyHp;
     resolveCombatTurn(state, 'attack_ray');
     expect(state.activeCombat?.enemyHp).toBe(initialHp);
+  });
+
+  it('verifies extracted combat formula helpers (agility, armor, hit quality)', () => {
+    const state = createInitialGameState();
+    const combat = startCombatEncounter(state, {
+      enemyId: 'aegis_null',
+      victorySceneId: 'win',
+      defeatSceneId: 'loss',
+    });
+
+    expect(getEffectiveEnemyAgility(combat)).toBe(28);
+    combat.enemySlowedRounds = 2;
+    expect(getEffectiveEnemyAgility(combat)).toBe(14);
+    combat.enemyStunnedRounds = 1;
+    expect(getEffectiveEnemyAgility(combat)).toBe(7);
+
+    expect(getEffectiveEnemyArmor(combat)).toBe(18);
+    combat.enemyWeakPointFound = true;
+    expect(getEffectiveEnemyArmor(combat)).toBe(9);
+
+    expect(evaluateHitQuality(30, 28)).toBe('full');
+    expect(evaluateHitQuality(20, 28)).toBe('partial');
+    expect(evaluateHitQuality(10, 28)).toBe('miss');
   });
 });

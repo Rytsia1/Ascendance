@@ -1,0 +1,78 @@
+import type { GameState } from '../../types/gameState';
+import type { EnemyDefinition } from '../../types/scene';
+import { damageHp, healHp } from '../stats';
+import { getPlayerDodgeScore } from './formulas';
+
+export function resolveEnemyTurn(
+  state: GameState,
+  enemy: EnemyDefinition,
+  skipEnemyAttackForInvis: boolean,
+  log: string[],
+): void {
+  const c = state.activeCombat!;
+  const p = state.powers;
+
+  if (skipEnemyAttackForInvis) {
+    log.push(
+      `${c.enemyName} lashes out blindly at where you were standing a second ago, hitting nothing.`,
+    );
+    return;
+  }
+
+  if (c.enemyStunnedRounds > 0) {
+    c.enemyStunnedRounds -= 1;
+    log.push(
+      `${c.enemyName} struggles against your restraint and cannot mount an attack this round!`,
+    );
+    return;
+  }
+
+  const useRanged = c.round % 2 === 0;
+  const attackDesc = useRanged
+    ? enemy.rangedDescriptions[c.round % enemy.rangedDescriptions.length]
+    : enemy.attackDescriptions[c.round % enemy.attackDescriptions.length];
+  const dmgType = useRanged ? c.enemyDamageType : 'physical';
+  const rawEnemyDmg = useRanged ? c.enemyRangedDamage : c.enemyStrength + 6;
+
+  const playerDodge = getPlayerDodgeScore(state, c);
+  const enemyAccuracy = c.enemyFighting - (c.enemySlowedRounds > 0 ? 10 : 0);
+
+  if (p.immunities.includes(dmgType)) {
+    log.push(
+      `${attackDesc} You walk right through it—your immunity to ${dmgType} nullifies every bit of damage!`,
+    );
+  } else if (playerDodge >= enemyAccuracy * 1.45) {
+    log.push(`${attackDesc} You read the motion cleanly and evade without a scratch.`);
+  } else {
+    const glancing = playerDodge >= enemyAccuracy * 0.95;
+    const incoming = glancing ? Math.floor(rawEnemyDmg * 0.55) : rawEnemyDmg;
+    const net = Math.max(0, incoming - p.armorStrength);
+    if (net <= 0) {
+      log.push(`${attackDesc} Your ${p.armorDescription || 'defenses'} absorbs the entire blow!`);
+    } else {
+      damageHp(state, net);
+      log.push(
+        `${attackDesc} ${glancing ? 'You partially deflect it, taking' : 'It connects solidly for'} ${net} damage! (Your HP: ${state.hp}/${state.maxHp})`,
+      );
+    }
+  }
+}
+
+export function applyCombatEndOfRoundTicks(state: GameState, log: string[]): void {
+  const c = state.activeCombat!;
+  const p = state.powers;
+
+  if (c.enemySlowedRounds > 0) {
+    c.enemySlowedRounds -= 1;
+  }
+
+  if (state.hp > 0 && p.regenTier >= 2 && state.hp < state.maxHp) {
+    const regenFrac = p.regenTier === 4 ? 0.2 : p.regenTier === 3 ? 0.1 : 0.05;
+    const healed = healHp(state, Math.max(2, Math.round(state.maxHp * regenFrac)));
+    if (healed > 0) {
+      log.push(
+        `Your cellular regeneration knits bruised tissue (+${healed} HP; now ${state.hp}/${state.maxHp}).`,
+      );
+    }
+  }
+}

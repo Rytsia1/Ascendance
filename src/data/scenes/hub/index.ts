@@ -1,0 +1,22 @@
+import type { SceneNode } from '../../../types/scene';
+import { HUB_MAIN_SCENES } from './hubMain';
+import { HUB_STREET_OPS_SCENES } from './streetOps';
+import { HUB_CIVILIAN_TRAINING_SCENES } from './civilianAndTraining';
+import { HUB_COMMERCE_SCENES } from './commerce';
+import { HUB_SOCIAL_SCENES } from './social';
+
+export {
+  HUB_MAIN_SCENES,
+  HUB_STREET_OPS_SCENES,
+  HUB_CIVILIAN_TRAINING_SCENES,
+  HUB_COMMERCE_SCENES,
+  HUB_SOCIAL_SCENES,
+};
+
+export const HUB_SCENES: Record<string, SceneNode> = {
+  ...HUB_MAIN_SCENES,
+  ...HUB_STREET_OPS_SCENES,
+  ...HUB_CIVILIAN_TRAINING_SCENES,
+  ...HUB_COMMERCE_SCENES,
+  ...HUB_SOCIAL_SCENES,
+};
