@@ -1,6 +1,8 @@
 import type {
+  AlignmentScores,
   Attributes,
   Factions,
+  FamilyMemberId,
   GameState,
   Personality,
   PowerOriginId,
@@ -12,6 +14,7 @@ import { ENEMIES } from '../../data/enemies';
 import { ORIGIN_BY_ID } from '../../data/origins';
 import { POWER_BY_ID } from '../../data/powers';
 import { KNOWN_SCENE_IDS } from '../../data/scenes';
+import { deriveAlignmentPath } from '../stats';
 
 export interface SaveReferenceContext {
   sceneIds: Set<string>;
@@ -47,7 +50,7 @@ function clampAndWarn(
 }
 
 function chooseSafeFallbackScene(state: GameState, sceneIds: Set<string>): string {
-  if (state.chapterNumber >= 1 && state.alignmentPath !== 'undecided' && sceneIds.has('hub_main')) {
+  if (state.chapterNumber >= 1 && state.flags['ch1_completed_patrol'] && sceneIds.has('hub_main')) {
     return 'hub_main';
   }
   if (state.powerOrigin && sceneIds.has('ch1_start')) {
@@ -83,7 +86,7 @@ export function sanitizeAndRecoverGameState(
     state.skills[key] = clampAndWarn(state.skills[key], 0, 100, `skills.${key}`, warnings);
   }
 
-  // 3. Clamp personality, relationships, factions (0..100)
+  // 3. Clamp personality, relationships, factions, family relationships (0..100)
   for (const key of Object.keys(state.personality) as Array<keyof Personality>) {
     state.personality[key] = clampAndWarn(
       state.personality[key],
@@ -105,8 +108,29 @@ export function sanitizeAndRecoverGameState(
   for (const key of Object.keys(state.factions) as Array<keyof Factions>) {
     state.factions[key] = clampAndWarn(state.factions[key], 0, 100, `factions.${key}`, warnings);
   }
+  for (const memberId of ['joshua', 'amanda', 'brian', 'rosemary'] as FamilyMemberId[]) {
+    state.family[memberId].relationship = clampAndWarn(
+      state.family[memberId].relationship,
+      0,
+      100,
+      `family.${memberId}.relationship`,
+      warnings,
+    );
+  }
 
-  // 4. Sync HP invariant (maxHp = END * 4, hp in 0..maxHp)
+  // 4. Sanitize alignment scores & re-derive emergent alignmentPath
+  for (const axis of ['hero', 'vigilante', 'villain'] as Array<keyof AlignmentScores>) {
+    if (state.alignmentScores[axis] < 0) {
+      warnings.push(`Adjusted negative alignmentScores.${axis} to 0.`);
+      state.alignmentScores[axis] = 0;
+    }
+  }
+  const derivedPath = deriveAlignmentPath(state.alignmentScores);
+  if (state.alignmentPath !== derivedPath) {
+    state.alignmentPath = derivedPath;
+  }
+
+  // 5. Sync HP invariant (maxHp = END * 4, hp in 0..maxHp)
   const expectedMaxHp = Math.max(4, state.attributes.endurance * 4);
   if (state.maxHp !== expectedMaxHp) {
     warnings.push(
@@ -120,7 +144,7 @@ export function sanitizeAndRecoverGameState(
     state.hp = clampedHp;
   }
 
-  // 5. Clamp civilian work progress, economy, points, hub slots
+  // 6. Clamp civilian work progress, economy, points, hub slots
   state.civilian.workProgress = clampAndWarn(
     state.civilian.workProgress,
     0,
@@ -149,7 +173,7 @@ export function sanitizeAndRecoverGameState(
     state.powers.armorStrength = 0;
   }
 
-  // 6. Referential integrity: Power Origin
+  // 7. Referential integrity: Power Origin
   if (state.powerOrigin !== null && !refs.originIds.has(state.powerOrigin)) {
     warnings.push(
       `Power origin "${state.powerOrigin}" no longer exists in this version; cleared origin safely.`,
@@ -159,7 +183,7 @@ export function sanitizeAndRecoverGameState(
     state.powerOrigin = state.powerOrigin as PowerOriginId;
   }
 
-  // 7. Referential integrity: Purchased Power IDs
+  // 8. Referential integrity: Purchased Power IDs
   const removedPowers: string[] = [];
   const validPowers = Array.from(
     new Set(
@@ -172,12 +196,10 @@ export function sanitizeAndRecoverGameState(
   );
   if (removedPowers.length > 0) {
     state.powers.purchasedIds = validPowers;
-    warnings.push(
-      `Removed unrecognized power ID(s) from loadout: ${removedPowers.join(', ')}.`,
-    );
+    warnings.push(`Removed unrecognized power ID(s) from loadout: ${removedPowers.join(', ')}.`);
   }
 
-  // 8. Referential integrity: Unlocked Achievements
+  // 9. Referential integrity: Unlocked Achievements
   const removedAchs: string[] = [];
   const validAchs = Array.from(
     new Set(
@@ -193,7 +215,7 @@ export function sanitizeAndRecoverGameState(
     warnings.push(`Skipped unrecognized achievement ID(s): ${removedAchs.join(', ')}.`);
   }
 
-  // 9. Referential integrity: Active Combat
+  // 10. Referential integrity: Active Combat
   if (state.activeCombat) {
     const c = state.activeCombat;
     const combatBroken =
@@ -215,7 +237,7 @@ export function sanitizeAndRecoverGameState(
     }
   }
 
-  // 10. Referential integrity: Current Scene ID
+  // 11. Referential integrity: Current Scene ID
   if (!refs.sceneIds.has(state.currentSceneId)) {
     const oldScene = state.currentSceneId;
     const fallback = chooseSafeFallbackScene(state, refs.sceneIds);

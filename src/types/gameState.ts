@@ -29,6 +29,29 @@ export type DifficultyId =
 
 export type AlignmentPath = 'undecided' | 'hero' | 'vigilante' | 'villain';
 
+export interface AlignmentScores {
+  hero: number;
+  vigilante: number;
+  villain: number;
+}
+
+export type ChildhoodBackground = 'undecided' | 'south_docks' | 'east_rail' | 'oakridge';
+
+export type FamilyMemberId = 'joshua' | 'amanda' | 'brian' | 'rosemary';
+
+export interface FamilyMemberState {
+  alive: boolean;
+  relationship: number;
+  lossCause?: string;
+}
+
+export interface FamilyState {
+  joshua: FamilyMemberState;   // Father
+  amanda: FamilyMemberState;   // Mother
+  brian: FamilyMemberState;    // Older Brother
+  rosemary: FamilyMemberState; // Younger Sister
+}
+
 export type Pronouns = 'he' | 'she' | 'they';
 
 export type OccupationId =
@@ -61,20 +84,19 @@ export interface Personality {
   charismatic: number;  // vs Awkward
   kind: number;         // vs Harsh
   cautious: number;     // vs Impulsive
-  moralAxis: number;    // For Hero/Vigilante: Paladin (100) vs Vigilante (0); For Villain: Pragmatic (100) vs Ruthless (0)
+  moralAxis: number;    // Paladin/Pragmatic (100) vs Vigilante/Ruthless (0)
 }
 
 export interface Relationships {
-  elenaVance: number;     // Metro Special Crimes Captain
-  marcusChen: number;     // Civilian Coworker / Best Friend
-  nyx: number;            // Underground Metahuman Fixer
-  armoryDealer: number;   // Ironworks Armory Attendant
-  arisThorne: number;     // OmniCorp Resonance Scientist
+  detectiveHalloway: number; // Fairfield PD Major Crimes
+  armoryDealer: number;      // Ironworks Surplus & Armory
+  docksBroker: number;       // Sal — South Docks underworld broker
+  uhaContact: number;        // United Heroes Alliance Midwest Desk
 }
 
 export interface Factions {
   publicTrust: number;
-  vanguardStanding: number;
+  uhaStanding: number;
   underworldInfamy: number;
 }
 
@@ -100,7 +122,7 @@ export interface PowerLoadout {
   armorStrength: number;
   armorDescription: string;
   hasArmorSuit: boolean; // Inventor full suit
-  regenTier: 0 | 1 | 2 | 3 | 4; // weekly, daily, hourly, combat-fast
+  regenTier: 0 | 1 | 2 | 3 | 4;
   immunities: string[]; // 'fire' | 'acid' | 'electricity' | 'ultrasound' | 'water'
   // Offensive
   elementalWeaponName: string | null;
@@ -221,8 +243,11 @@ export interface GameState {
   cheatsUsed: string[];
   allForOneUnlocked: boolean;
   cheatAutoFinishWork: boolean;
+  childhoodBackground: ChildhoodBackground;
+  family: FamilyState;
   powerOrigin: PowerOriginId | null;
   alignmentPath: AlignmentPath;
+  alignmentScores: AlignmentScores;
   civilian: CivilianState;
   attributes: Attributes;
   skills: Skills;
@@ -247,5 +272,5 @@ export interface GameState {
   flags: Record<string, boolean | number | string>;
   unlockedAchievements: string[];
   activeCombat: ActiveCombatState | null;
-  narrativeFeed: string[]; // Recent transition/feedback notices shown at top of scene
+  narrativeFeed: string[];
 }

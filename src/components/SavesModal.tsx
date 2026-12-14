@@ -10,6 +10,7 @@ import {
   loadChapterCheckpointResult,
   writeSaveSlot,
 } from '../engine/saveManager';
+import { GAME_STATE_VERSION } from '../engine/initialState';
 import { useGame, useGameUi } from '../store/GameContext';
 
 function downloadJsonBlob(content: string, filename: string): void {
@@ -96,7 +97,7 @@ export const SavesModal: React.FC = () => {
   const handleExportDownload = () => {
     const json = exportSaveToJson(state);
     const slug = state.civilian.alias.toLowerCase().replace(/\s+/g, '-') || 'run';
-    downloadJsonBlob(json, `ascendant-save-${slug}.json`);
+    downloadJsonBlob(json, `ascendance-save-${slug}.json`);
     setStatusMsg('Exported current run as JSON file.');
     setErrorIssues([]);
   };
@@ -181,7 +182,7 @@ export const SavesModal: React.FC = () => {
               onClick={() =>
                 downloadJsonBlob(
                   corruptBackup.rawPayload,
-                  `ascendant-quarantined-${corruptBackup.source}.json`,
+                  `ascendance-quarantined-${corruptBackup.source}.json`,
                 )
               }
             >
@@ -254,7 +255,7 @@ export const SavesModal: React.FC = () => {
                     onClick={() =>
                       downloadJsonBlob(
                         entry.rawPayload,
-                        `ascendant-corrupted-slot-${entry.slotIndex + 1}.json`,
+                        `ascendance-corrupted-slot-${entry.slotIndex + 1}.json`,
                       )
                     }
                   >
@@ -282,7 +283,9 @@ export const SavesModal: React.FC = () => {
                 <span className="slot-sub">
                   {entry.status === 'valid'
                     ? `Saved ${new Date(entry.slot.savedAt).toLocaleString()} · Path: ${entry.slot.alignmentPath}${
-                        entry.migratedFrom ? ` · Will migrate v${entry.migratedFrom}→v2` : ''
+                        entry.migratedFrom
+                          ? ` · Will migrate v${entry.migratedFrom}→v${GAME_STATE_VERSION}`
+                          : ''
                       }`
                     : 'Click Save to store your current progress here.'}
                 </span>

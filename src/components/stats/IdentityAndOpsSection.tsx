@@ -7,6 +7,13 @@ interface IdentityAndOpsSectionProps {
   state: GameState;
 }
 
+const CHILDHOOD_LABELS: Record<GameState['childhoodBackground'], string> = {
+  undecided: 'Fairfield City',
+  south_docks: 'South Docks, Fairfield City',
+  east_rail: 'East Rail, Fairfield City',
+  oakridge: 'Oakridge, Fairfield City',
+};
+
 export const IdentityAndOpsSection: React.FC<IdentityAndOpsSectionProps> = ({ state }) => {
   const hpPct = Math.round((state.hp / state.maxHp) * 100);
   const originName = state.powerOrigin ? ORIGIN_BY_ID[state.powerOrigin]?.name : 'Unawakened';
@@ -20,13 +27,16 @@ export const IdentityAndOpsSection: React.FC<IdentityAndOpsSectionProps> = ({ st
           <span className="stat-v">
             {state.civilian.firstName} {state.civilian.surname}
           </span>
+          <span className="stat-k">Hometown Roots</span>
+          <span className="stat-v">{CHILDHOOD_LABELS[state.childhoodBackground]}</span>
           <span className="stat-k">Classification</span>
           <span className="stat-v">
             {state.powerTierLabel} ({originName})
           </span>
-          <span className="stat-k">Path</span>
+          <span className="stat-k">Emergent Path</span>
           <span className="stat-v" style={{ textTransform: 'capitalize' }}>
-            {state.alignmentPath}
+            {state.alignmentPath} (Hero {state.alignmentScores.hero} · Vigilante{' '}
+            {state.alignmentScores.vigilante} · Villain {state.alignmentScores.villain})
           </span>
           <span className="stat-k">Occupation</span>
           <span className="stat-v">

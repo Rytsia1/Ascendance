@@ -1,408 +1,484 @@
 import type { SceneNode } from '../../types/scene';
-import { addSkill, fairAdd, healHp } from '../../engine/stats';
+import {
+  addAlignmentScore,
+  addSkill,
+  fairAdd,
+  getDeceasedFamilyMembers,
+  getLivingFamilyMembers,
+} from '../../engine/stats';
+
+function formatAlignmentLabel(path: string): string {
+  if (path === 'hero') return 'Hero';
+  if (path === 'vigilante') return 'Vigilante';
+  if (path === 'villain') return 'Villain';
+  return 'Unaligned';
+}
 
 export const CHAPTER1_SCENES: Record<string, SceneNode> = {
   ch1_start: {
     id: 'ch1_start',
     chapterNumber: 1,
-    chapterTitle: 'Chapter 1: First Night in the Neon',
+    chapterTitle: 'Chapter 1: Cold Rain Over East Rail',
     isCheckpoint: true,
-    heading: 'Chapter 1 — First Night in the Neon',
-    paragraphs: (s) => [
-      `Rain streaks the tall glass windows outside your desk as you stare at your half-finished ${s.civilian.workProjectName}. Across the aisle, your closest friend and coworker Marcus Chen slides a steaming paper coffee cup beside your keyboard.`,
-      `"You look like you wrestled a subway train last night, ${s.civilian.firstName}," Marcus murmurs with a wry smile. "Try not to fall asleep before Friday’s review—boss is already breathing down our necks. Oh, and did you see the news feed? Another armored OmniCorp convoy is crossing Meridian Plaza right now."`,
-      'As if on cue, every phone in the office buzzes simultaneously with a red emergency alert. Out the window, six blocks south, a pillar of electric-blue lightning splits the twilight sky above Meridian Plaza.',
-    ],
-    choices: [
-      {
-        id: 'ch1_marcus_reassure',
-        label: '"Thanks for the coffee, Marcus. Stay inside and keep away from the windows—I have to check on something!"',
-        hint: { kind: 'relationship', label: 'Marcus +10, Kind +8' },
-        effect: (s) => {
-          s.relationships.marcusChen = fairAdd(s.relationships.marcusChen, 10);
-          s.personality.kind = fairAdd(s.personality.kind, 8);
-        },
-        nextSceneId: 'ch1_meridian_approach',
-      },
-      {
-        id: 'ch1_marcus_intel',
-        label: 'Scan the breaking feed first—what is OmniCorp hauling through downtown during rush hour?',
-        hint: { kind: 'skill', label: 'Journalism / INT check' },
-        effect: (s) => {
-          if (s.skills.journalism >= 25 || s.attributes.intelligence >= 20) {
-            s.flags['knows_convoy_cargo'] = true;
-            s.narrativeFeed.push(
-              'You spot a leaked shipping manifest before OmniCorp scrubs it: the convoy carries a stabilized Resonance Core worth millions!',
-            );
-          } else {
-            s.narrativeFeed.push(
-              'Corporate censors scrub the stream before you can read the cargo manifest, though eyewitnesses mention a glowing violet canister.',
-            );
-          }
-          s.personality.cautious = fairAdd(s.personality.cautious, 10);
-        },
-        nextSceneId: 'ch1_meridian_approach',
-      },
-      {
-        id: 'ch1_marcus_bolt',
-        label: 'Don’t waste a second—slip straight into the stairwell, change into your gear, and head for Meridian Plaza.',
-        hint: { kind: 'stat', label: 'Impulsive +10' },
-        effect: (s) => {
-          s.personality.cautious = fairAdd(s.personality.cautious, -10);
-        },
-        nextSceneId: 'ch1_meridian_approach',
-      },
-    ],
-  },
-
-  ch1_meridian_approach: {
-    id: 'ch1_meridian_approach',
-    chapterNumber: 1,
-    chapterTitle: 'Chapter 1: First Night in the Neon',
-    heading: 'Chaos at Meridian Plaza',
-    paragraphs: (s) => [
-      `Minutes later you emerge from a shadowed service alley clad as ${s.civilian.alias}. You ${s.powers.propulsionVerb} toward the howling sirens of Meridian Plaza.`,
-      'An overturned OmniCorp armored truck lies smoking beside the sunken fountain. Three patrol cars form a shattered barricade where Captain Elena Vance of the Metro Special Crimes Unit shouts into a static-choked radio while shielding two terrified civilians.',
-      'Standing atop the wrecked transport is a man in a scorched copper-lined trenchcoat—Volt-Jack, a notorious electrokinetic mercenary. Between his crackling gloves hovers a heavy titanium case pulsing with violet Resonance light.',
-      s.powers.sixthSenseName
-        ? `Suddenly, your ${s.powers.sixthSenseName} spikes violently—Volt-Jack has rigged two overhead tram cables to drop on the police barricade the instant anyone rushes him head-on!`
-        : 'Overhead, severed tram cables spark erratically above the wet plaza tiles.',
-    ],
-    choices: [
-      {
-        id: 'approach_flight_or_web',
-        label: (s) =>
-          s.powers.hasFlight
-            ? 'Swoop in from above the tram wires and strike Volt-Jack before he can cut the cables!'
-            : 'Swing overhead on silk lines to sever his trap and drop straight onto the armored truck!',
-        visible: (s) => s.powers.hasFlight || s.powers.hasWebSling,
-        hint: { kind: 'power', label: 'Aerial Advantage (+10 opening edge)' },
-        effect: (s) => {
-          s.flags['meridian_advantage'] = 'aerial';
-          s.factions.publicTrust = fairAdd(s.factions.publicTrust, 10);
-          s.narrativeFeed.push('Your aerial entry dazzles onlookers and throws Volt-Jack off his rhythm!');
-        },
-        nextSceneId: 'ch1_volt_jack_standoff',
-      },
-      {
-        id: 'approach_teleport_or_speed',
-        label: (s) =>
-          s.powers.hasTeleport
-            ? 'Blink straight past the electric arcs to pull the civilians clear and flank Volt-Jack.'
-            : 'Blur across the plaza at super speed, snatching the civilians to safety before Volt-Jack reacts.',
-        visible: (s) => s.powers.hasTeleport || s.powers.speedMultiplier > 1,
-        hint: { kind: 'power', label: 'Speed/Teleport Rescue (Elena +12, Public +12)' },
-        effect: (s) => {
-          s.flags['meridian_advantage'] = 'speed_rescue';
-          s.relationships.elenaVance = fairAdd(s.relationships.elenaVance, 12);
-          s.factions.publicTrust = fairAdd(s.factions.publicTrust, 12);
-          s.narrativeFeed.push('Civilians gasp as you whisk them out of danger in the blink of an eye!');
-        },
-        nextSceneId: 'ch1_volt_jack_standoff',
-      },
-      {
-        id: 'approach_invis_or_telepathy',
-        label: (s) =>
-          s.powers.invisibilityName
-            ? `Slip into ${s.powers.invisibilityName} and stalk up behind Volt-Jack unseen.`
-            : 'Probe Volt-Jack’s surface thoughts with Telepathy to read his next move and uncover his employer.',
-        visible: (s) => Boolean(s.powers.invisibilityName) || s.powers.hasTelepathy,
-        hint: { kind: 'power', label: 'Stealth / Psychic Intel' },
-        effect: (s) => {
-          s.flags['meridian_advantage'] = 'stealth_intel';
-          if (s.powers.hasTelepathy) {
-            s.flags['heard_pier9_hint'] = true;
-            s.narrativeFeed.push(
-              'You skim Volt-Jack’s frantic thoughts: a buyer named "Thorne" at Harbor Pier 9 paid him to steal the Core—no, wait, OmniCorp staged this?!',
-            );
-          } else {
-            s.narrativeFeed.push('Completely unseen, you close to striking distance behind the smoking transport.');
-          }
-        },
-        nextSceneId: 'ch1_volt_jack_standoff',
-      },
-      {
-        id: 'approach_inventor_or_eng',
-        label: 'Short out the sparking tram junction box with quick engineering so the trap fizzles harmlessly.',
-        visible: (s) => s.attributes.intelligence >= 20 || s.skills.engineering >= 25,
-        hint: { kind: 'skill', label: 'INT 20+ / Engineering 25+ (Elena +10)' },
-        effect: (s) => {
-          s.flags['meridian_advantage'] = 'tech_disarm';
-          s.relationships.elenaVance = fairAdd(s.relationships.elenaVance, 10);
-          addSkill(s, 'engineering', 5);
-          s.narrativeFeed.push('You ground the junction relay—Volt-Jack’s overhead cable trap dies with a dull pop!');
-        },
-        nextSceneId: 'ch1_volt_jack_standoff',
-      },
-      {
-        id: 'approach_direct',
-        label: 'Step out into the neon glare in front of the barricade and challenge Volt-Jack directly.',
-        hint: { kind: 'stat', label: 'Arrogant +8, Aggressive +8' },
-        effect: (s) => {
-          s.personality.arrogant = fairAdd(s.personality.arrogant, 8);
-          s.personality.aggressive = fairAdd(s.personality.aggressive, 8);
-        },
-        nextSceneId: 'ch1_volt_jack_standoff',
-      },
-    ],
-  },
-
-  ch1_volt_jack_standoff: {
-    id: 'ch1_volt_jack_standoff',
-    chapterNumber: 1,
-    chapterTitle: 'Chapter 1: First Night in the Neon',
-    heading: 'Face-Off with Volt-Jack',
-    paragraphs: (s) => [
-      `Volt-Jack drops from the armored truck roof, boots hissing on the wet stone. Police spotlights swing onto you as Captain Elena Vance calls out, "Unknown Ascendant—stay back unless you’re here to help!"`,
-      `Volt-Jack’s helmet speaker crackles with static laughter. "Look at this, a brand-new costume playing big leagues! Listen up, ${s.civilian.alias}—walk away right now and you keep your pulse. Or better yet, help me clear these cops and I’ll split the finder’s fee."`,
-      s.flags['meridian_advantage']
-        ? 'Your opening maneuver has already rattled him—his guard is slightly wide and his breathing is uneven.'
-        : 'Arcs of blue voltage coil around his shoulders, ready to strike.',
-    ],
-    choices: [
-      {
-        id: 'standoff_fight_heroic',
-        label: '"Drop the Resonance Core, Volt-Jack. Nobody else gets hurt tonight." [Engage in Combat]',
-        hint: { kind: 'path', label: 'Kind +8, Paladin +8 → Combat' },
-        effect: (s) => {
-          s.personality.kind = fairAdd(s.personality.kind, 8);
-          s.personality.moralAxis = fairAdd(s.personality.moralAxis, 8);
-        },
-        nextSceneId: 'ch1_volt_jack_combat',
-      },
-      {
-        id: 'standoff_fight_ruthless',
-        label: '"Split the fee? Why share when I can take the Core off your unconscious body?" [Engage in Combat]',
-        hint: { kind: 'path', label: 'Aggressive +12, Arrogant +10 → Combat' },
-        effect: (s) => {
-          s.personality.aggressive = fairAdd(s.personality.aggressive, 12);
-          s.personality.arrogant = fairAdd(s.personality.arrogant, 10);
-        },
-        nextSceneId: 'ch1_volt_jack_combat',
-      },
-      {
-        id: 'standoff_mind_or_emotion',
-        label: 'Reach straight into his mind with your psychic powers and compel him to drop the case!',
-        visible: (s) => s.powers.hasMindControl || s.powers.hasEmotionManipulation,
-        hint: { kind: 'power', label: 'Mind Control / Emotion Manipulation (Bypass Combat)' },
-        effect: (s) => {
-          s.flags['volt_jack_parleyed'] = true;
-          s.personality.cautious = fairAdd(s.personality.cautious, 8);
-          s.narrativeFeed.push(
-            'A wave of psychic pressure crashes over Volt-Jack—his knees buckle and the titanium case clatters onto the pavement!',
-          );
-        },
-        nextSceneId: 'ch1_volt_jack_parley',
-      },
-      {
-        id: 'standoff_parley_deal',
-        label: 'Play along momentarily—"Alright, sparky. Tell me who hired you and maybe we talk business."',
-        hint: { kind: 'stat', label: 'Charismatic / PSY check' },
-        effect: (s) => {
-          s.personality.charismatic = fairAdd(s.personality.charismatic, 8);
-        },
-        nextSceneId: (s) =>
-          s.personality.charismatic + s.attributes.psyche >= 85
-            ? 'ch1_volt_jack_parley'
-            : 'ch1_volt_jack_combat',
-      },
-    ],
-  },
-
-  ch1_volt_jack_combat: {
-    id: 'ch1_volt_jack_combat',
-    mode: 'combat',
-    chapterNumber: 1,
-    chapterTitle: 'Chapter 1: First Night in the Neon',
-    heading: 'Battle at Meridian Plaza — vs. Volt-Jack',
-    paragraphs: () => [
-      'Rain hisses into steam as the plaza becomes your first real proving ground.',
-    ],
-    combat: {
-      enemyId: 'volt_jack',
-      canSurrenderOrParley: true,
-      victorySceneId: 'ch1_volt_jack_victory',
-      defeatSceneId: 'ch1_volt_jack_defeat',
-      parleySceneId: 'ch1_volt_jack_parley',
-      onStart: (s) => {
-        if (s.flags['meridian_advantage']) {
-          s.narrativeFeed.push('Opening advantage applied: Volt-Jack enters the clash slightly rattled!');
-        }
-      },
-    },
-  },
-
-  ch1_volt_jack_victory: {
-    id: 'ch1_volt_jack_victory',
-    chapterNumber: 1,
-    chapterTitle: 'Chapter 1: First Night in the Neon',
-    heading: 'Voltage Grounded',
-    onEnter: (s) => {
-      s.flags['volt_jack_defeated'] = true;
-      addSkill(s, 'fighting', 5);
-    },
-    paragraphs: (s) => [
-      'Volt-Jack skids across the slick flagstones, his copper coat smoking and his gloves sputtering out in dying blue sparks. He groans, clutching his ribs, completely unable to rise.',
-      `Around the plaza, smartphones record every frame as ${s.civilian.alias} stands victorious over the wreckage. The titanium Resonance Core case rolls to a stop right at your boots, its violet indicator pulsing like a heartbeat.`,
-      'Captain Elena Vance lowers her weapon slowly, eyeing you with wary respect. "Nice work—though I’m going to need you to step away from that OmniCorp container."',
-      'At the exact same instant, an encrypted ping flashes across your burner commlink—or echoes from a shadowed rooftop doorway where a silver-masked figure watches. "Nyx here," a smooth voice says over the comm. "Walk out with that Core, rookie, and Neo-Metropolis’s underworld will put fifty grand and a throne at your feet."',
-    ],
-    choices: [
-      {
-        id: 'to_core_choice_from_vic',
-        label: 'Look down at the pulsing Resonance Core and decide who you are going to be.',
-        nextSceneId: 'ch1_core_choice',
-      },
-    ],
-  },
-
-  ch1_volt_jack_parley: {
-    id: 'ch1_volt_jack_parley',
-    chapterNumber: 1,
-    chapterTitle: 'Chapter 1: First Night in the Neon',
-    heading: 'Stand-Down in the Rain',
-    onEnter: (s) => {
-      s.flags['volt_jack_parleyed'] = true;
-      s.flags['heard_pier9_hint'] = true;
-    },
-    paragraphs: () => [
-      'Volt-Jack’s arcs gutter out. Shaken and realizing he is outmatched, he mutters a curse under his breath. "Fine! Take the damn thing—OmniCorp’s Dr. Thorne at Harbor Pier 9 wasn’t paying me enough to die for it anyway!"',
-      'He fires a blinding smoke flare at his feet and bolts into the subway stairwell before the squad can close in, leaving the humming titanium Resonance Core sitting right in front of you.',
-      'Captain Elena Vance advances cautiously with her officers, while from an alley overhang, a silver-masked underworld fixer named Nyx taps a gloved finger to an earpiece: "Smart move, rookie. Grab that Core and disappear with me—unless you’d rather fetch for the badge."',
-    ],
-    choices: [
-      {
-        id: 'to_core_choice_from_parley',
-        label: 'Reach for the Resonance Core and make your defining choice.',
-        nextSceneId: 'ch1_core_choice',
-      },
-    ],
-  },
-
-  ch1_volt_jack_defeat: {
-    id: 'ch1_volt_jack_defeat',
-    chapterNumber: 1,
-    chapterTitle: 'Chapter 1: First Night in the Neon',
-    heading: 'Knocked Down, Not Out',
-    onEnter: (s) => {
-      s.hp = Math.max(8, Math.round(s.maxHp * 0.35));
-      s.flags['volt_jack_escaped'] = true;
-    },
-    paragraphs: () => [
-      'A blistering surge of high-voltage plasma throws you backward into a stone planter, knocking the wind cleanly out of your lungs. Before Volt-Jack can finish you, Captain Elena Vance’s squad unleashes a hail of rubber suppression rounds, forcing him to drop the heavy Resonance Core and flee into the metro tunnels!',
-      'Bruised and breathless, you push yourself back to your knees beside the abandoned titanium case. Vance shouts for medics—while an underworld voice crackles over a dropped syndicate comm nearby: "Still breathing, rookie? The cops haven’t secured the Core yet. Choose your side."',
-    ],
-    choices: [
-      {
-        id: 'to_core_choice_from_defeat',
-        label: 'Stagger upright beside the Resonance Core and choose your path.',
-        nextSceneId: 'ch1_core_choice',
-      },
-    ],
-  },
-
-  ch1_core_choice: {
-    id: 'ch1_core_choice',
-    chapterNumber: 1,
-    chapterTitle: 'Chapter 1: First Night in the Neon',
-    heading: 'The Turning Point',
-    paragraphs: (s) => [
-      `This single choice will define how Neo-Metropolis—the public, the Vanguard Bureau, Captain Elena Vance, and the underworld—sees ${s.civilian.alias}.`,
-    ],
-    choices: [
-      {
-        id: 'choose_path_hero',
-        label: '[HERO PATH] Hand the Resonance Core cleanly to Captain Elena Vance and offer your help to protect Neo-Metropolis.',
-        hint: { kind: 'path', label: 'Hero Path · Elena +20, Public +18, Vanguard +15' },
-        effect: (s) => {
-          s.alignmentPath = 'hero';
-          s.relationships.elenaVance = fairAdd(s.relationships.elenaVance, 20);
-          s.factions.publicTrust = fairAdd(s.factions.publicTrust, 18);
-          s.factions.vanguardStanding = fairAdd(s.factions.vanguardStanding, 15);
-          s.personality.moralAxis = fairAdd(s.personality.moralAxis, 25);
-          s.personality.kind = fairAdd(s.personality.kind, 10);
-          s.money += 500;
-          s.narrativeFeed.push(
-            'Hero Path Chosen! Captain Vance secures the Core and slips you a private contact frequency—and the city grants a $500 Good Samaritan bounty.',
-          );
-        },
-        nextSceneId: 'ch1_aftermath',
-      },
-      {
-        id: 'choose_path_vigilante',
-        label: '[VIGILANTE PATH] Smash the Core’s OmniCorp tracker, hide the device off-grid, and vanish before Vanguard agents arrive.',
-        hint: { kind: 'path', label: 'Vigilante Path · Public +8, Nyx +10, Vigilante +20' },
-        effect: (s) => {
-          s.alignmentPath = 'vigilante';
-          s.relationships.nyx = fairAdd(s.relationships.nyx, 10);
-          s.relationships.elenaVance = fairAdd(s.relationships.elenaVance, -5);
-          s.factions.publicTrust = fairAdd(s.factions.publicTrust, 8);
-          s.factions.underworldInfamy = fairAdd(s.factions.underworldInfamy, 10);
-          s.personality.moralAxis = fairAdd(s.personality.moralAxis, -20);
-          s.resourcePoints += 10;
-          s.narrativeFeed.push(
-            'Vigilante Path Chosen! You salvage 10 Resonance Resource Points from the casing before vanishing across the rooftops.',
-          );
-        },
-        nextSceneId: 'ch1_aftermath',
-      },
-      {
-        id: 'choose_path_villain',
-        label: '[SUPERVILLAIN PATH] Blast a warning shot across the police barricade, seize the Resonance Core, and rendezvous with Nyx!',
-        hint: { kind: 'path', label: 'Villain Path · +$2,000, Nyx +22, Underworld +25, Elena -25' },
-        effect: (s) => {
-          s.alignmentPath = 'villain';
-          s.relationships.nyx = fairAdd(s.relationships.nyx, 22);
-          s.relationships.elenaVance = fairAdd(s.relationships.elenaVance, -25);
-          s.factions.underworldInfamy = fairAdd(s.factions.underworldInfamy, 25);
-          s.factions.publicTrust = fairAdd(s.factions.publicTrust, -20);
-          s.factions.vanguardStanding = fairAdd(s.factions.vanguardStanding, -22);
-          s.personality.moralAxis = fairAdd(s.personality.moralAxis, -25);
-          s.personality.aggressive = fairAdd(s.personality.aggressive, 15);
-          s.money += 2000;
-          s.narrativeFeed.push(
-            'Supervillain Path Chosen! Nyx pays you $2,000 up front for delivering a scan of the Core—and warns that OmniCorp’s Harbor Pier 9 lab is where the real prize waits.',
-          );
-        },
-        nextSceneId: 'ch1_aftermath',
-      },
-    ],
-  },
-
-  ch1_aftermath: {
-    id: 'ch1_aftermath',
-    chapterNumber: 1,
-    chapterTitle: 'Chapter 1: First Night in the Neon',
-    heading: 'Morning Headlines',
-    onEnter: (s) => {
-      if (s.powers.regenTier >= 2) {
-        const healed = healHp(s, Math.ceil(s.maxHp * 0.4));
-        if (healed > 0) {
-          s.narrativeFeed.push(`Overnight regeneration restored +${healed} HP.`);
-        }
-      }
-      s.hubSlotsRemaining = 3;
-      s.hubCompletedActivities = [];
-    },
+    heading: 'The First Real Night',
     paragraphs: (s) => {
-      const headline =
-        s.alignmentPath === 'hero'
-          ? `"NEW GUARDIAN RISES: '${s.civilian.alias.toUpperCase()}' SAVES MERIDIAN PLAZA!"`
-          : s.alignmentPath === 'vigilante'
-            ? `"MASKED ROGUE '${s.civilian.alias.toUpperCase()}' DEFIES BOTH POLICE AND MERCS AT PLAZA!"`
-            : `"NEW SUPERVILLAIN '${s.civilian.alias.toUpperCase()}' HIJACKS OMNICORP RESONANCE CORE!"`;
+      const living = getLivingFamilyMembers(s);
+      const deceased = getDeceasedFamilyMembers(s);
+
+      const morningLine =
+        living.length > 0
+          ? `Your phone buzzes beside your coffee mug—a morning text from ${living[0].firstName}: "Stay off East Rail after dark if you can. Word is the Ironjacks have a powered heavy leaning on the corner shops again. Text me when you get home." You type back a quick "I will" and lock the screen, glancing at your ${s.civilian.costumeSummary.toLowerCase()} stuffed inside the hall closet.`
+          : `Rain taps against the blinds of your ${s.civilian.apartment}. On the dresser sits a faded photograph of ${deceased.map((d) => d.firstName).join(', ')}—four faces that still make the room feel too wide. Beside the radio, your ${s.civilian.costumeSummary.toLowerCase()} lies folded and ready.`;
 
       return [
-        `By dawn, every holo-screen in Midtown flashes shaky cell-phone footage of your silhouette above the headline: ${headline}`,
-        'Beneath the surface noise, a deeper thread is pulling tight. Rumors from the docks—and whispered chatter about OmniCorp scientist Dr. Aris Thorne—point toward a black-site facility hidden inside Harbor Pier 9.',
-        'Before you make your move on Pier 9, you have a few precious evenings in Neo-Metropolis to prepare: train your skills, earn money or finish your work deadline, visit Ironworks Armory, craft workshop upgrades, mend your wounds, build alliances, or found your own operations network.',
+        morningLine,
+        'Fairfield City sits forty minutes outside Chicago—close enough to catch big-city freight and spillover gangs, far enough that the United Heroes Alliance rarely drops by unless a skyscraper is falling. Lately, a local crew called the Ironjacks has stopped using crowbars and started using an enforcer named Rusk "Sledge" Kovac, rumored to have found a scrap of Magliblirium years ago.',
+        'Three months of solitary practice are over. Tonight, the storm clouds roll in off Lake Michigan, and East Rail is waiting.',
       ];
     },
     choices: [
       {
-        id: 'enter_city_hub',
-        label: 'Enter Neo-Metropolis Downtime Hub (3 Action Slots before Chapter 2).',
+        id: 'ch1_head_out_careful',
+        label: 'Suit up as your alias, tune a pocket scanner to Fairfield PD, and scout East Rail methodically.',
+        hint: { kind: 'stat', label: 'Cautious +6, Journalism +4' },
+        effect: (s) => {
+          s.personality.cautious = fairAdd(s.personality.cautious, 6);
+          addSkill(s, 'journalism', 4);
+        },
+        nextSceneId: 'ch1_patrol_start',
+      },
+      {
+        id: 'ch1_head_out_direct',
+        label: 'Pull on your mask and head straight for East Rail—the Ironjacks only understand people who show up uninvited.',
+        hint: { kind: 'stat', label: 'Aggressive +6, Fighting +4' },
+        effect: (s) => {
+          s.personality.aggressive = fairAdd(s.personality.aggressive, 6);
+          addSkill(s, 'fighting', 4);
+        },
+        nextSceneId: 'ch1_patrol_start',
+      },
+    ],
+  },
+
+  ch1_patrol_start: {
+    id: 'ch1_patrol_start',
+    chapterNumber: 1,
+    chapterTitle: 'Chapter 1: Cold Rain Over East Rail',
+    heading: 'East Rail After Midnight',
+    paragraphs: (s) => [
+      `Cold rain beads across your ${s.civilian.costumeSummary.toLowerCase()} as you move along the rusted steel elevated tracks cutting through East Rail. Sodium streetlights buzz over shuttered storefronts and wet brick alleys.`,
+      'Two blocks ahead, shouting echoes from the delivery lane behind Alvarez’s Bodega—followed by the sharp crack of a crate splintering against concrete.',
+    ],
+    choices: [
+      {
+        id: 'patrol_aerial_or_speed',
+        label: 'Close the distance from above or in a blur of superhuman speed to survey the whole alley first.',
+        visible: (s) =>
+          s.powers.hasFlight ||
+          s.powers.hasWebSling ||
+          s.powers.hasWallClimb ||
+          s.powers.hasTeleport ||
+          s.powers.speedMultiplier >= 2,
+        hint: { kind: 'power', label: 'Mobility Advantage · Cautious +5' },
+        effect: (s) => {
+          s.personality.cautious = fairAdd(s.personality.cautious, 5);
+          s.flags['ch1_had_recon_edge'] = true;
+          s.narrativeFeed.push(
+            `You ${s.powers.propulsionVerb} into position above the delivery lane unseen.`,
+          );
+        },
+        nextSceneId: 'ch1_bodega_dilemma',
+      },
+      {
+        id: 'patrol_senses_or_stealth',
+        label: 'Use heightened senses, invisibility, or psychic awareness to read the threat before stepping into the light.',
+        visible: (s) =>
+          Boolean(s.powers.sixthSenseName) ||
+          s.powers.hasNightVision ||
+          s.powers.hasPrecognition ||
+          s.powers.hasTelepathy ||
+          Boolean(s.powers.invisibilityName),
+        hint: { kind: 'power', label: 'Perception Advantage · Cautious +5' },
+        effect: (s) => {
+          s.personality.cautious = fairAdd(s.personality.cautious, 5);
+          s.flags['ch1_had_recon_edge'] = true;
+          s.narrativeFeed.push(
+            'Before you even turn the corner, you count two nervous gunmen, one terrified grocer, and a much heavier footstep approaching from the rail embankment.',
+          );
+        },
+        nextSceneId: 'ch1_bodega_dilemma',
+      },
+      {
+        id: 'patrol_street_approach',
+        label: 'Step straight into the mouth of the alley so they have to look at you instead of the shopkeeper.',
+        hint: { kind: 'stat', label: 'Direct Entry · Aggressive +4' },
+        effect: (s) => {
+          s.personality.aggressive = fairAdd(s.personality.aggressive, 4);
+        },
+        nextSceneId: 'ch1_bodega_dilemma',
+      },
+    ],
+  },
+
+  ch1_bodega_dilemma: {
+    id: 'ch1_bodega_dilemma',
+    chapterNumber: 1,
+    chapterTitle: 'Chapter 1: Cold Rain Over East Rail',
+    heading: 'Alvarez’s Bodega',
+    paragraphs: (s) => [
+      'Behind the dumpsters, elderly grocer Mateo Alvarez clutches his ribs beside spilled produce crates. Two Ironjacks collectors stand over him: a scarred veteran waving a tire iron, and a kid barely out of high school holding a trembling .38 revolver.',
+      '"Toby, grab the register envelope!" the veteran barks. The kid—Toby—barely meets Mr. Alvarez’s eyes. "Mr. Alvarez, I’m sorry—my mom’s dialysis bill hit collections, they said one week of runs and I’m square—"',
+      `Before the veteran can swing again, both of them spot ${s.civilian.alias} stepping out of the rain. How do you handle them?`,
+    ],
+    choices: [
+      {
+        id: 'bodega_protect_restraint',
+        label: 'Intervene cleanly—knock the veteran out cold, take Toby’s gun without breaking his arm, and tell the kid to get out while he still has a life.',
+        hint: { kind: 'path', label: 'Hero +8 · Public Trust +10, Kind +10' },
+        effect: (s) => {
+          addAlignmentScore(s, 'hero', 8);
+          s.factions.publicTrust = fairAdd(s.factions.publicTrust, 10);
+          s.personality.kind = fairAdd(s.personality.kind, 10);
+          s.personality.moralAxis = fairAdd(s.personality.moralAxis, 10);
+          s.flags['ch1_spared_toby'] = true;
+          s.narrativeFeed.push(
+            'Toby drops the revolver and sprints into the night with tears in his eyes while Mr. Alvarez scrambles behind shelter.',
+          );
+        },
+        nextSceneId: 'ch1_sledge_standoff',
+      },
+      {
+        id: 'bodega_brutal_warning',
+        label: 'Make an example of them—snap the veteran’s wrist, slam Toby against the brick, and make sure neither ever steps foot on East Rail again.',
+        hint: { kind: 'path', label: 'Vigilante +8 · Underworld Infamy +6, Harsh +8' },
+        effect: (s) => {
+          addAlignmentScore(s, 'vigilante', 8);
+          s.factions.underworldInfamy = fairAdd(s.factions.underworldInfamy, 6);
+          s.personality.kind = fairAdd(s.personality.kind, -8);
+          s.personality.moralAxis = fairAdd(s.personality.moralAxis, -8);
+          s.narrativeFeed.push(
+            'Both collectors crawl backward through the puddles—terrified of you, even as Mr. Alvarez stares in uneasy silence.',
+          );
+        },
+        nextSceneId: 'ch1_sledge_standoff',
+      },
+      {
+        id: 'bodega_claim_cut',
+        label: 'Drop the veteran, pocket the register envelope ($250), and tell Mr. Alvarez and Toby that East Rail pays protection to you now.',
+        hint: { kind: 'path', label: 'Villain +8 · +$250, Underworld Infamy +12, Public Trust -10' },
+        effect: (s) => {
+          addAlignmentScore(s, 'villain', 8);
+          s.money += 250;
+          s.factions.underworldInfamy = fairAdd(s.factions.underworldInfamy, 12);
+          s.factions.publicTrust = fairAdd(s.factions.publicTrust, -10);
+          s.personality.aggressive = fairAdd(s.personality.aggressive, 8);
+          s.personality.moralAxis = fairAdd(s.personality.moralAxis, -12);
+          s.flags['ch1_extorted_bodega'] = true;
+          s.narrativeFeed.push(
+            'You pocket the $250 envelope. Mr. Alvarez shrinks back against the shutter, realizing the Ironjacks are not the only predator in East Rail.',
+          );
+        },
+        nextSceneId: 'ch1_sledge_standoff',
+      },
+    ],
+  },
+
+  ch1_sledge_standoff: {
+    id: 'ch1_sledge_standoff',
+    chapterNumber: 1,
+    chapterTitle: 'Chapter 1: Cold Rain Over East Rail',
+    heading: 'Rusk "Sledge" Kovac',
+    paragraphs: (s) => [
+      'A heavy chain-link gate screeches open at the far end of the delivery lane. Stepping out from under the rusted rail overpass is a broad-shouldered man in a rain-darkened dock coat, a stuffed canvas cash duffel slung over one shoulder.',
+      'Rusk "Sledge" Kovac flexes his knuckles; pale mineral striations—faint gray veins left by his Magliblirium awakening years ago—harden across his forearms like rebar under skin. He sets the duffel gently atop a steel drum.',
+      `"New mask in East Rail," Sledge rumbles, spitting into the puddle. "Don't know who you think you are, ${s.civilian.alias}, and I don't care if the UHA sent you or if you're trying to muscle in. Either walk off my block right now, or see how well your ribs hold up."`,
+    ],
+    choices: [
+      {
+        id: 'sledge_engage_combat',
+        label: 'Stand your ground and fight Sledge Kovac right here in the rain!',
+        hint: { kind: 'path', label: 'Turn-Based Combat vs. Rusk "Sledge" Kovac' },
+        nextSceneId: 'ch1_sledge_combat',
+      },
+      {
+        id: 'sledge_mental_or_bluff',
+        label: 'Use telepathy, mind control, or sheer cold nerve to convince Sledge that Fairfield PD tactical units are already boxing the block.',
+        visible: (s) =>
+          s.powers.hasTelepathy ||
+          s.powers.hasMindControl ||
+          s.attributes.psyche >= 35 ||
+          s.personality.charismatic >= 60,
+        hint: { kind: 'power', label: 'Non-Lethal Parley · Avoids Brawl' },
+        effect: (s) => {
+          s.flags['sledge_parleyed'] = true;
+          addAlignmentScore(s, 'vigilante', 5);
+          s.personality.charismatic = fairAdd(s.personality.charismatic, 8);
+          s.narrativeFeed.push(
+            'You read Sledge’s hesitation—he already has two outstanding warrants—and rattle his certainty before a single punch lands.',
+          );
+        },
+        nextSceneId: 'ch1_sledge_parley',
+      },
+      {
+        id: 'sledge_underworld_deal',
+        label: 'Offer Sledge a cold business deal: leave the duffel, tell the Ironjacks to keep their distance from your blocks, and nobody leaves in an ambulance.',
+        hint: { kind: 'path', label: 'Villain +6 · Underworld Infamy +10 · Parley' },
+        effect: (s) => {
+          s.flags['sledge_parleyed'] = true;
+          addAlignmentScore(s, 'villain', 6);
+          s.factions.underworldInfamy = fairAdd(s.factions.underworldInfamy, 10);
+          s.personality.arrogant = fairAdd(s.personality.arrogant, 6);
+          s.narrativeFeed.push(
+            'Sledge weighs your posture against the distant whine of sirens and decides pride isn’t worth another five years in state prison.',
+          );
+        },
+        nextSceneId: 'ch1_sledge_parley',
+      },
+    ],
+  },
+
+  ch1_sledge_combat: {
+    id: 'ch1_sledge_combat',
+    mode: 'combat',
+    chapterNumber: 1,
+    chapterTitle: 'Chapter 1: East Rail Clash',
+    heading: 'Alley Showdown — vs. Rusk "Sledge" Kovac',
+    paragraphs: () => [
+      'Sledge drops his shoulder and charges across the rain-slicked concrete—his hardened fists carrying the weight of a wrecking bar!',
+    ],
+    combat: {
+      enemyId: 'sledge_kovac',
+      canSurrenderOrParley: true,
+      victorySceneId: 'ch1_sledge_victory',
+      defeatSceneId: 'ch1_sledge_defeat',
+      parleySceneId: 'ch1_sledge_parley',
+    },
+  },
+
+  ch1_sledge_victory: {
+    id: 'ch1_sledge_victory',
+    chapterNumber: 1,
+    chapterTitle: 'Chapter 1: Cold Rain Over East Rail',
+    heading: 'Broken Iron',
+    onEnter: (s) => {
+      s.flags['sledge_defeated'] = true;
+      addSkill(s, 'fighting', 6);
+    },
+    paragraphs: (s) => [
+      'Sledge hits the wet asphalt hard enough to crack the curb, his hardened skin flickering back to bruised, ordinary flesh as his breath leaves him in a ragged wheeze.',
+      `For a heartbeat, the only sound in East Rail is the hiss of rain and distant sirens climbing up from 9th Street. You did it, ${s.civilian.alias}—your first real fight against another powered opponent, and you are the one still standing.`,
+      'Atop the steel drum sits Sledge’s soaked canvas duffel—zipped half-open, overflowing with banded bills extorted from half the blocks in East Rail.',
+    ],
+    choices: [
+      {
+        id: 'victory_to_aftermath',
+        label: 'Turn toward the flashing blue lights sweeping the alley mouth.',
+        nextSceneId: 'ch1_gray_aftermath',
+      },
+    ],
+  },
+
+  ch1_sledge_parley: {
+    id: 'ch1_sledge_parley',
+    chapterNumber: 1,
+    chapterTitle: 'Chapter 1: Cold Rain Over East Rail',
+    heading: 'Stand-Down in the Rain',
+    onEnter: (s) => {
+      s.flags['sledge_parleyed'] = true;
+      s.personality.charismatic = fairAdd(s.personality.charismatic, 6);
+    },
+    paragraphs: () => [
+      'Distant sirens wail two avenues over. Sledge’s jaw works tightly as he looks between you, the shadowed fire escapes, and the cash duffel sitting on the steel drum.',
+      '"You got guts, rookie," Sledge mutters, backing smoothly toward the rail embankment. "Keep the bag if you want the heat that comes with it. East Rail’s got a long memory." Before the first squad car turns the corner, he melts into the dark beneath the overpass.',
+      'The rain-soaked duffel of Ironjacks collection money—roughly $1,500 in banded bills—sits waiting in the silence.',
+    ],
+    choices: [
+      {
+        id: 'parley_to_aftermath',
+        label: 'Decide what to do before the approaching police cruiser reaches the lane.',
+        nextSceneId: 'ch1_gray_aftermath',
+      },
+    ],
+  },
+
+  ch1_sledge_defeat: {
+    id: 'ch1_sledge_defeat',
+    chapterNumber: 1,
+    chapterTitle: 'Chapter 1: Cold Rain Over East Rail',
+    heading: 'Cost of a Rookie Mistake',
+    onEnter: (s) => {
+      s.hp = Math.max(8, Math.round(s.maxHp * 0.25));
+    },
+    paragraphs: () => [
+      'A brutal shoulder check from Sledge sends you skidding across gravel into a stack of wet pallets. Your ears ring as he steps in to finish it—only to freeze when police sirens erupt from the corner of 9th Street.',
+      '"Lucky break, rookie," Sledge growls, vaulting the chain-link fence into the rail yard dark. In his haste, he leaves the torn canvas duffel of Ironjacks extortion cash spilled across the mud beside you.',
+    ],
+    choices: [
+      {
+        id: 'defeat_to_aftermath',
+        label: 'Push yourself upright as headlights slice through the rain.',
+        nextSceneId: 'ch1_gray_aftermath',
+      },
+    ],
+  },
+
+  ch1_gray_aftermath: {
+    id: 'ch1_gray_aftermath',
+    chapterNumber: 1,
+    chapterTitle: 'Chapter 1: Cold Rain Over East Rail',
+    heading: 'The Price of a Choice',
+    onEnter: (s) => {
+      s.flags['ch1_completed_patrol'] = true;
+    },
+    paragraphs: (s) => [
+      'An unmarked sedan skids to a halt across the alley mouth. Detective Claire Halloway—Fairfield PD Major Crimes, rain streaming off a worn wool coat—steps out with one hand resting near her holster, scanning the wreckage.',
+      `"Hold right there!" Halloway calls out, her eyes flicking from you to the spilled Ironjacks cash duffel—at least $1,500 in dirty bills—and back to Mr. Alvarez peering from his doorway. "No registration laws doesn't mean no laws at all, ${s.civilian.alias}. Tell me what I'm looking at."`,
+      'There are no spotless answers in Fairfield City. If the cash goes into precinct evidence, Mr. Alvarez and six other shops will wait a year in bureaucracy while rent comes due Monday. If you take it, you cross a line you cannot uncross.',
+    ],
+    choices: [
+      {
+        id: 'aftermath_hand_to_pd',
+        label: 'Hand the entire duffel to Detective Halloway, give a calm statement, and step back before backup arrives.',
+        hint: { kind: 'path', label: 'Hero +8 · Halloway +18, Public Trust +12, UHA Standing +6' },
+        effect: (s) => {
+          addAlignmentScore(s, 'hero', 8);
+          s.relationships.detectiveHalloway = fairAdd(s.relationships.detectiveHalloway, 18);
+          s.factions.publicTrust = fairAdd(s.factions.publicTrust, 12);
+          s.factions.uhaStanding = fairAdd(s.factions.uhaStanding, 6);
+          s.personality.kind = fairAdd(s.personality.kind, 6);
+          s.personality.moralAxis = fairAdd(s.personality.moralAxis, 10);
+          s.narrativeFeed.push(
+            'Detective Halloway takes the duffel and gives you a tight, grudging nod. "If you keep showing up like this, maybe Fairfield actually has a chance."',
+          );
+        },
+        nextSceneId: 'ch1_morning_after',
+      },
+      {
+        id: 'aftermath_street_justice',
+        label: 'Toss two-thirds of the bills through Mr. Alvarez’s door for the neighborhood, pocket $450 for supplies, and vanish up the fire escape.',
+        hint: { kind: 'path', label: 'Vigilante +8 · +$450, Public Trust +6, Halloway +4' },
+        effect: (s) => {
+          addAlignmentScore(s, 'vigilante', 8);
+          s.money += 450;
+          s.factions.publicTrust = fairAdd(s.factions.publicTrust, 6);
+          s.relationships.detectiveHalloway = fairAdd(s.relationships.detectiveHalloway, 4);
+          s.personality.cautious = fairAdd(s.personality.cautious, 8);
+          s.personality.moralAxis = fairAdd(s.personality.moralAxis, -6);
+          s.narrativeFeed.push(
+            'Halloway shouts after you as you clear the roofline—annoyed, yet she doesn’t draw her weapon as Mr. Alvarez gathers his neighbors’ rent money.',
+          );
+        },
+        nextSceneId: 'ch1_morning_after',
+      },
+      {
+        id: 'aftermath_keep_all_cash',
+        label: 'Snatch the full $1,500 duffel and melt into the East Rail shadows before Halloway can get a clean look at you.',
+        hint: { kind: 'path', label: 'Villain +8 · +$1,500, Underworld Infamy +14, Halloway -12' },
+        effect: (s) => {
+          addAlignmentScore(s, 'villain', 8);
+          s.money += 1500;
+          s.factions.underworldInfamy = fairAdd(s.factions.underworldInfamy, 14);
+          s.relationships.detectiveHalloway = fairAdd(s.relationships.detectiveHalloway, -12);
+          s.factions.publicTrust = fairAdd(s.factions.publicTrust, -8);
+          s.personality.aggressive = fairAdd(s.personality.aggressive, 8);
+          s.personality.moralAxis = fairAdd(s.personality.moralAxis, -12);
+          s.narrativeFeed.push(
+            'You vanish into the storm with $1,500 in untraceable cash—and Halloway’s glare burning into the space you left behind.',
+          );
+        },
+        nextSceneId: 'ch1_morning_after',
+      },
+    ],
+  },
+
+  ch1_morning_after: {
+    id: 'ch1_morning_after',
+    chapterNumber: 1,
+    chapterTitle: 'Chapter 1: Morning Over Fairfield',
+    heading: 'Word Travels Fast',
+    onEnter: (s) => {
+      s.hubSlotsRemaining = 3;
+    },
+    paragraphs: (s) => {
+      const pathLabel = formatAlignmentLabel(s.alignmentPath);
+      return [
+        `By sunrise, local radio is already talking about a masked newcomer named ${s.civilian.alias} hitting an Ironjacks shakedown in East Rail. Depending on which caller gets on air, you sound like a miracle, a loose cannon, or a new shark moving into Fairfield’s waters.`,
+        `On the bottom news ticker, two quieter stories scroll past: a United Heroes Alliance liaison stopping in Chicago for a Midwest infrastructure briefing, and a brief column marking seven years since Knightmare vanished—noting that street-level powered crews have been growing bolder every season.`,
+        `Your emerging reputation in Fairfield City currently leans: ${pathLabel} (Hero ${s.alignmentScores.hero} · Vigilante ${s.alignmentScores.vigilante} · Villain ${s.alignmentScores.villain}).`,
+        'You have 3 Action Slots over the next few evenings to manage your civilian life, visit your family, train, gear up, or expand your reach across Fairfield City before concluding Chapter 1.',
+      ];
+    },
+    choices: [
+      {
+        id: 'ch1_enter_hub',
+        label: 'Enter the Fairfield City Hub (3 Action Slots).',
         nextSceneId: 'hub_main',
+      },
+    ],
+  },
+
+  ch1_end_summary: {
+    id: 'ch1_end_summary',
+    mode: 'ending',
+    chapterNumber: 1,
+    chapterTitle: 'Chapter 1 Complete',
+    isCheckpoint: true,
+    heading: (s) =>
+      s.alignmentPath === 'hero'
+        ? 'Chapter 1 Complete: A Fragile Light in Fairfield'
+        : s.alignmentPath === 'villain'
+          ? 'Chapter 1 Complete: Shadows Over South Docks'
+          : 'Chapter 1 Complete: Walking the Gray Line',
+    onEnter: (s) => {
+      s.flags['ch1_summary_reached'] = true;
+    },
+    paragraphs: (s) => {
+      const living = getLivingFamilyMembers(s);
+      const deceased = getDeceasedFamilyMembers(s);
+      const pathLabel = formatAlignmentLabel(s.alignmentPath);
+
+      const alignmentSummary =
+        s.alignmentPath === 'hero'
+          ? `Fairfield City is beginning to whisper ${s.civilian.alias} with cautious hope. Detective Halloway keeps your file off the warrant desk, and even the UHA Midwest desk has logged your name as a promising local independent.`
+          : s.alignmentPath === 'villain'
+            ? `From East Rail to South Docks, crews lower their voices when ${s.civilian.alias} is mentioned. Fairfield PD has opened an active threat dossier, and underworld brokers already treat you like a power worth paying off.`
+            : `Nobody in Fairfield can pin a clean label on ${s.civilian.alias}. Shopkeepers thank you in whispers while detectives argue over whether you are saving East Rail or tearing up the rulebook.`;
+
+      const familySummary =
+        living.length > 0
+          ? `Family anchors remaining: ${living.map((m) => `${m.fullName} (${m.role}, Bond ${m.relationship}%)`).join(' · ')}.${
+              deceased.length > 0
+                ? ` Remembered in quiet moments: ${deceased.map((d) => d.firstName).join(', ')}.`
+                : ''
+            }`
+          : `All four members of the ${s.civilian.surname} family—Joshua, Amanda, Brian, and Rosemary—live on only in your memory, sharpening every choice you make alone.`;
+
+      const opsSummary = s.syndicate.active
+        ? `Operations: ${s.syndicate.operationType} (${s.syndicate.mode === 'syndicate' ? 'Fairfield Criminal Crew' : 'Fairfield Civic Watch'}, ${s.syndicate.memberCount} ${s.syndicate.memberType}).`
+        : 'Operations: Operating solo across Fairfield City.';
+
+      return [
+        alignmentSummary,
+        `Emergent Alignment: ${pathLabel} (Hero ${s.alignmentScores.hero} · Vigilante ${s.alignmentScores.vigilante} · Villain ${s.alignmentScores.villain}).`,
+        familySummary,
+        `Civilian Life: ${s.civilian.firstName} ${s.civilian.surname} (${s.civilian.occupationLabel}) · Work Project ${s.civilian.workProgress}% · Rent ${s.civilian.rentPaid ? 'Paid' : 'Unpaid'} · Cash $${s.money.toLocaleString()}.`,
+        opsSummary,
+        'Coming Next in Ascendance — Chapter 2 (The Collapsing Building): A downtown Fairfield high-rise begins to fail during rush hour, forcing impossible rescues where every second carries a human cost—followed by Chapter 3, when desperation inside a Midtown bank tests just how far your code stretches.',
+      ];
+    },
+    choices: [
+      {
+        id: 'ch1_freeplay_hub',
+        label: 'Continue exploring Fairfield City Hub (+3 Bonus Action Slots).',
+        effect: (s) => {
+          s.hubSlotsRemaining += 3;
+        },
+        nextSceneId: 'hub_main',
+      },
+      {
+        id: 'ch1_restart_title',
+        label: 'Return to Title Screen (keep achievements unlocked).',
+        nextSceneId: 'title_screen',
       },
     ],
   },

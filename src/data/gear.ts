@@ -38,11 +38,17 @@ export const ARMORY_ITEMS: ShopItem[] = [
   },
   {
     id: 'compact_pistol',
-    name: 'Kestrel 9mm Sidearm',
+    name: 'Fairfield 9mm Sidearm',
     price: 400,
     category: 'ranged',
     requiresPermit: true,
-    weapon: { id: 'compact_pistol', name: 'Kestrel 9mm handgun', damageBonus: 12, kind: 'ranged', ammoLabel: 'bullet' },
+    weapon: {
+      id: 'compact_pistol',
+      name: '9mm handgun',
+      damageBonus: 12,
+      kind: 'ranged',
+      ammoLabel: 'bullet',
+    },
     description: 'Reliable semi-automatic sidearm (Ranged Dmg: AGI + 12). Requires permit or bribe.',
   },
   {
@@ -51,7 +57,13 @@ export const ARMORY_ITEMS: ShopItem[] = [
     price: 700,
     category: 'ranged',
     requiresPermit: true,
-    weapon: { id: 'heavy_handgun', name: 'Valkyrie .45 tactical handgun', damageBonus: 18, kind: 'ranged', ammoLabel: 'round' },
+    weapon: {
+      id: 'heavy_handgun',
+      name: 'Valkyrie .45 tactical handgun',
+      damageBonus: 18,
+      kind: 'ranged',
+      ammoLabel: 'round',
+    },
     description: 'High-stopping-power tactical handgun (Ranged Dmg: AGI + 18). Requires permit or bribe.',
   },
   {
@@ -60,14 +72,14 @@ export const ARMORY_ITEMS: ShopItem[] = [
     price: 600,
     category: 'armor',
     armorBonus: 10,
-    description: 'Discrete armored street jacket (+10 Armor, cannot stack with full Inventor Armor Suit).',
+    description: 'Discreet armored street jacket (+10 Armor, cannot stack with full Inventor Armor Suit).',
   },
   {
     id: 'medkit_pack',
     name: 'Trauma Med-Stim Pack',
     price: 150,
     category: 'utility',
-    description: 'Single-use combat/field patch (+25 HP via First Aid).',
+    description: 'Single-use combat/field patch (+28 HP via First Aid).',
   },
 ];
 
@@ -85,11 +97,11 @@ export interface CraftingRecipe {
 export const CRAFTING_RECIPES: CraftingRecipe[] = [
   {
     id: 'upgrade_armor_plating',
-    name: 'Resonance Alloy Armor Reinforcement (+8 Armor)',
+    name: 'Composite Alloy Armor Reinforcement (+8 Armor)',
     resourceCost: 15,
     minInt: 20,
     minEngineering: 15,
-    description: 'Layer shock-dispersing alloy plates onto your suit or costume (+8 Armor).',
+    description: 'Layer shock-dispersing titanium-polymer plates onto your gear (+8 Armor).',
     isAvailable: (s) => !s.flags['crafted_armor_plating'],
     apply: (s) => {
       s.powers.armorStrength += 8;
@@ -102,11 +114,11 @@ export const CRAFTING_RECIPES: CraftingRecipe[] = [
   },
   {
     id: 'craft_ray_amplifier',
-    name: 'Resonance Output Capacitor (+12 Ray / Blast Damage)',
+    name: 'High-Output Focusing Capacitor (+12 Ray / Blast Damage)',
     resourceCost: 20,
     minInt: 25,
     minEngineering: 20,
-    description: 'Focuses your ranged energy emitter or builds a wrist micro-blaster (min 28 Dmg or +12 to existing Ray).',
+    description: 'Boosts your ranged emitter or builds a wrist arc-blaster (min 28 Dmg or +12 to existing Ray).',
     isAvailable: (s) => !s.flags['crafted_ray_amp'],
     apply: (s) => {
       if (s.powers.rayName) {

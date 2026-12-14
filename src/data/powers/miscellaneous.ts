@@ -133,7 +133,7 @@ export const MISCELLANEOUS_POWERS: PowerDefinition[] = [
     name: 'Innate Engineering (Engineering +30)',
     category: 'miscellaneous',
     cost: 30,
-    summary: 'Intuitively grasp circuits, weapons, and Resonance machinery.',
+    summary: 'Intuitively grasp circuits, weapons, and experimental machinery.',
     apply: (s) => {
       addSkill(s, 'engineering', 30, false);
     },

@@ -1,5 +1,18 @@
+import type { FamilyMemberId } from '../types/gameState';
 import type { CheatCodeDefinition } from '../types/powers';
 import { addAttribute, addSkill, fairAdd } from '../engine/stats';
+
+function boostAllRelationships(state: Parameters<CheatCodeDefinition['apply']>[0], delta: number): void {
+  state.relationships.detectiveHalloway = fairAdd(state.relationships.detectiveHalloway, delta);
+  state.relationships.armoryDealer = fairAdd(state.relationships.armoryDealer, delta);
+  state.relationships.docksBroker = fairAdd(state.relationships.docksBroker, delta);
+  state.relationships.uhaContact = fairAdd(state.relationships.uhaContact, delta);
+  for (const id of ['joshua', 'amanda', 'brian', 'rosemary'] as FamilyMemberId[]) {
+    if (state.family[id].alive) {
+      state.family[id].relationship = fairAdd(state.family[id].relationship, delta);
+    }
+  }
+}
 
 export const CHEAT_CODES: CheatCodeDefinition[] = [
   {
@@ -57,7 +70,7 @@ export const CHEAT_CODES: CheatCodeDefinition[] = [
     cheatWeight: 2,
     apply: (s) => {
       addAttribute(s, 'strength', 20);
-      return `Resonance Surge: STR +20 (now ${s.attributes.strength}).`;
+      return `Magliblirium Surge: STR +20 (now ${s.attributes.strength}).`;
     },
   },
   {
@@ -66,7 +79,7 @@ export const CHEAT_CODES: CheatCodeDefinition[] = [
     cheatWeight: 2,
     apply: (s) => {
       addAttribute(s, 'agility', 20);
-      return `Resonance Surge: AGI +20 (now ${s.attributes.agility}).`;
+      return `Magliblirium Surge: AGI +20 (now ${s.attributes.agility}).`;
     },
   },
   {
@@ -75,7 +88,7 @@ export const CHEAT_CODES: CheatCodeDefinition[] = [
     cheatWeight: 2,
     apply: (s) => {
       addAttribute(s, 'endurance', 20);
-      return `Resonance Surge: END +20 (Max HP is now ${s.maxHp}).`;
+      return `Magliblirium Surge: END +20 (Max HP is now ${s.maxHp}).`;
     },
   },
   {
@@ -84,7 +97,7 @@ export const CHEAT_CODES: CheatCodeDefinition[] = [
     cheatWeight: 2,
     apply: (s) => {
       addAttribute(s, 'intelligence', 20);
-      return `Resonance Surge: INT +20 (now ${s.attributes.intelligence}).`;
+      return `Magliblirium Surge: INT +20 (now ${s.attributes.intelligence}).`;
     },
   },
   {
@@ -94,7 +107,7 @@ export const CHEAT_CODES: CheatCodeDefinition[] = [
     cheatWeight: 2,
     apply: (s) => {
       addAttribute(s, 'psyche', 20);
-      return `Resonance Surge: PSY +20 (now ${s.attributes.psyche}).`;
+      return `Magliblirium Surge: PSY +20 (now ${s.attributes.psyche}).`;
     },
   },
   {
@@ -154,28 +167,20 @@ export const CHEAT_CODES: CheatCodeDefinition[] = [
   },
   {
     code: 'friendswithall',
-    description: 'Boosts all starting NPC relationships (+25%).',
+    description: 'Boosts all starting family & Fairfield City relationships (+25%).',
     cheatWeight: 1,
     apply: (s) => {
-      s.relationships.elenaVance = fairAdd(s.relationships.elenaVance, 25);
-      s.relationships.marcusChen = fairAdd(s.relationships.marcusChen, 25);
-      s.relationships.nyx = fairAdd(s.relationships.nyx, 25);
-      s.relationships.armoryDealer = fairAdd(s.relationships.armoryDealer, 25);
-      s.relationships.arisThorne = fairAdd(s.relationships.arisThorne, 25);
-      return 'Magnetic Presence: everyone in Neo-Metropolis starts warmer toward you.';
+      boostAllRelationships(s, 25);
+      return 'Warm Presence: your family and contacts across Fairfield City start closer to you.';
     },
   },
   {
     code: 'lovedbyall',
-    description: 'Greatly boosts all starting NPC relationships (+45%).',
+    description: 'Greatly boosts all starting family & Fairfield City relationships (+45%).',
     cheatWeight: 1,
     apply: (s) => {
-      s.relationships.elenaVance = fairAdd(s.relationships.elenaVance, 45);
-      s.relationships.marcusChen = fairAdd(s.relationships.marcusChen, 45);
-      s.relationships.nyx = fairAdd(s.relationships.nyx, 45);
-      s.relationships.armoryDealer = fairAdd(s.relationships.armoryDealer, 45);
-      s.relationships.arisThorne = fairAdd(s.relationships.arisThorne, 45);
-      return 'Citywide Adoration: all NPCs start with deeply favorable impressions of you.';
+      boostAllRelationships(s, 45);
+      return 'Deep Trust: your family and contacts across Fairfield City start strongly loyal to you.';
     },
   },
 ];

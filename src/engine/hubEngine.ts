@@ -1,6 +1,6 @@
 import type { GameState } from '../types/gameState';
 import { ARMORY_ITEMS, CRAFTING_RECIPES } from '../data/gear';
-import { addSkill, fairAdd } from './stats';
+import { addAlignmentScore, addSkill, fairAdd } from './stats';
 
 export function buyArmoryItem(state: GameState, itemId: string): { ok: boolean; message: string } {
   const item = ARMORY_ITEMS.find((i) => i.id === itemId);
@@ -37,7 +37,10 @@ export function buyArmoryItem(state: GameState, itemId: string): { ok: boolean; 
     }
     state.flags['bought_kevlar'] = true;
     state.inventory.push(item.name);
-    return { ok: true, message: `Purchased ${item.name} (+${item.armorBonus} Armor, -$${item.price}).` };
+    return {
+      ok: true,
+      message: `Purchased ${item.name} (+${item.armorBonus} Armor, -$${item.price}).`,
+    };
   }
 
   state.inventory.push(item.name);
@@ -77,23 +80,26 @@ export function establishSyndicateOrWatch(
   state.syndicate.operationType = operationType;
 
   if (mode === 'syndicate') {
-    state.syndicate.memberType = 'Street Enforcers';
+    state.syndicate.memberType = 'South Docks Enforcers';
     state.syndicate.memberCount = 6;
     state.syndicate.weeklyIncome = 1200;
     state.syndicate.gearLevel = 'Street Firearms';
     state.syndicate.readinessBonus = 15;
     state.money += 1200;
     state.factions.underworldInfamy = fairAdd(state.factions.underworldInfamy, 25);
-    state.factions.vanguardStanding = fairAdd(state.factions.vanguardStanding, -15);
-    return `Your ${operationType} is live! Six enforcers now answer to ${state.civilian.alias}, delivering an immediate $1,200 cut and combat support for Pier 9.`;
+    state.factions.uhaStanding = fairAdd(state.factions.uhaStanding, -15);
+    addAlignmentScore(state, 'villain', 15);
+    return `Your ${operationType} is live! Six enforcers now answer to ${state.civilian.alias}, delivering an immediate $1,200 cut and backup across Fairfield City.`;
   }
 
-  state.syndicate.memberType = 'Civic Spotters & Informants';
+  state.syndicate.memberType = 'Neighborhood Spotters & Informants';
   state.syndicate.memberCount = 8;
   state.syndicate.weeklyIncome = 400;
-  state.syndicate.gearLevel = 'Encrypted Comms & Drones';
+  state.syndicate.gearLevel = 'Encrypted Radios & Scanners';
   state.syndicate.readinessBonus = 15;
   state.money += 400;
   state.factions.publicTrust = fairAdd(state.factions.publicTrust, 20);
-  return `Your ${operationType} is online! Eight trusted locals and informants now feed real-time intel to ${state.civilian.alias}, backed by $400 in community funding and tactical support for Pier 9.`;
+  addAlignmentScore(state, 'hero', 10);
+  addAlignmentScore(state, 'vigilante', 5);
+  return `Your ${operationType} is online! Eight locals across East Rail and South Docks now relay street intel to ${state.civilian.alias}, backed by $400 in community support.`;
 }

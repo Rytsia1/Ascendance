@@ -200,7 +200,7 @@ export const DEFENSIVE_POWERS: PowerDefinition[] = [
   },
   {
     id: 'inventor_suit_30',
-    name: 'Heavy Vanguard Suit Mk.III (Armor 30)',
+    name: 'Heavy Bastion Suit Mk.III (Armor 30)',
     category: 'defensive',
     cost: 60,
     exclusiveGroup: 'armor_slot',
@@ -210,7 +210,7 @@ export const DEFENSIVE_POWERS: PowerDefinition[] = [
     mechanicNote: 'Requires INT 50+.',
     apply: (s) => {
       s.powers.armorStrength = Math.max(s.powers.armorStrength, 30);
-      s.powers.armorDescription = 'heavy Vanguard exo-armor';
+      s.powers.armorDescription = 'heavy Bastion exo-armor';
       s.powers.hasArmorSuit = true;
     },
   },
@@ -222,7 +222,7 @@ export const DEFENSIVE_POWERS: PowerDefinition[] = [
     exclusiveGroup: 'armor_slot',
     inventorOnly: true,
     minIntelligence: 60,
-    summary: 'Experimental Resonance-shielded battle armor rated against heavy artillery (Dmg -40).',
+    summary: 'Experimental alloy battle armor rated against heavy artillery (Dmg -40).',
     mechanicNote: 'Requires INT 60+.',
     apply: (s) => {
       s.powers.armorStrength = Math.max(s.powers.armorStrength, 40);

@@ -6,20 +6,20 @@ import { addSkill, fairAdd } from '../../../engine/stats';
 import { spendHubSlot } from './helpers';
 
 export const HUB_COMMERCE_SCENES: Record<string, SceneNode> = {
-  // --- IRONWORKS ARMORY SHOP ---
+  // --- IRONWORKS SURPLUS & ARMORY ---
   hub_armory: {
     id: 'hub_armory',
     chapterNumber: 1,
-    chapterTitle: 'Downtime: Ironworks Armory',
-    heading: 'Ironworks Pawn & Armory',
+    chapterTitle: 'Fairfield City: Ironworks Armory',
+    heading: 'Ironworks Surplus & Armory',
     paragraphs: (s) => [
-      `Neon tubes hum above walls lined with carbon blades, ballistic jackets, and locked firearm cabinets. Behind the counter stands ${s.dealerName}, a sharp-eyed attendant in a patched leather vest. "You’ve got $${s.money.toLocaleString()} burning a hole in your pocket? Let’s see what fits your style."`,
+      `Fluorescent tubes buzz above racks of carbon blades, Kevlar vests, and locked firearm cases on the edge of South Docks. Behind the counter stands ${s.dealerName}, wiping oil from a slide. "Got $${s.money.toLocaleString()} to spend tonight? Let’s see what keeps you breathing."`,
       `Current gear — Melee: ${s.meleeWeapon?.name ?? 'None'} | Ranged: ${s.rangedWeapon?.name ?? 'None'} | Armor: ${s.powers.armorStrength} | Firearms Permit: ${s.hasWeaponPermit ? 'Cleared' : 'Required for Guns'}.`,
     ],
     choices: [
       {
         id: 'armory_bribe',
-        label: 'Slip $200 into the "permit processing" tip jar to unlock firearms without paperwork.',
+        label: 'Slip $200 into the back-room "paperwork fee" jar to unlock firearms no-questions-asked.',
         visible: (s) => !s.hasWeaponPermit,
         selectable: (s) => s.money >= 200,
         disabledReason: 'Needs $200.',
@@ -29,7 +29,7 @@ export const HUB_COMMERCE_SCENES: Record<string, SceneNode> = {
           s.hasWeaponPermit = true;
           s.relationships.armoryDealer = fairAdd(s.relationships.armoryDealer, 15);
           s.personality.moralAxis = fairAdd(s.personality.moralAxis, -8);
-          s.narrativeFeed.push(`${s.dealerName} winks and unlocks the firearm cabinet.`);
+          s.narrativeFeed.push(`${s.dealerName} pockets the cash and unlocks the firearm cabinet.`);
         },
         nextSceneId: 'hub_armory',
       },
@@ -45,7 +45,7 @@ export const HUB_COMMERCE_SCENES: Record<string, SceneNode> = {
           ),
         disabledReason: (s: GameState) => {
           if (item.requiresPermit && !s.hasWeaponPermit) {
-            return 'Requires Firearms Permit / $200 tip.';
+            return 'Requires Firearms Permit / $200 fee.';
           }
           if (item.category === 'armor' && s.powers.hasArmorSuit) {
             return 'Incompatible with Inventor Armor Suit.';
@@ -63,7 +63,7 @@ export const HUB_COMMERCE_SCENES: Record<string, SceneNode> = {
       })),
       {
         id: 'armory_back',
-        label: 'Leave Ironworks Armory and return to the City Hub.',
+        label: 'Leave Ironworks Armory and return to the Fairfield City Hub.',
         nextSceneId: 'hub_main',
       },
     ],
@@ -73,11 +73,11 @@ export const HUB_COMMERCE_SCENES: Record<string, SceneNode> = {
   hub_workshop: {
     id: 'hub_workshop',
     chapterNumber: 1,
-    chapterTitle: 'Downtime: Workshop & Crafting',
+    chapterTitle: 'Fairfield City: Apartment Workshop',
     heading: 'Apartment Workshop & Prototype Bench',
     paragraphs: (s) => [
-      `Soldering irons, oscilloscopes, and salvaged Resonance coils crowd your workbench. You have ${s.resourcePoints} Resource Points, $${s.money.toLocaleString()}, INT ${s.attributes.intelligence}, and Engineering ${s.skills.engineering}.`,
-      'You can purchase Resource Points ($100 per point), scavenge parts across Neo-Metropolis (1 Action Slot), or fabricate upgrades directly.',
+      `Soldering irons, oscilloscopes, and precision alloys crowd your workbench. You have ${s.resourcePoints} Resource Points, $${s.money.toLocaleString()}, INT ${s.attributes.intelligence}, and Engineering ${s.skills.engineering}.`,
+      'Purchase Resource Points ($100 per point), scavenge parts from Fairfield rail yards (1 Action Slot), or fabricate upgrades directly.',
     ],
     choices: [
       {
@@ -110,7 +110,7 @@ export const HUB_COMMERCE_SCENES: Record<string, SceneNode> = {
       },
       {
         id: 'ws_scavenge',
-        label: 'Spend an evening scavenging industrial yards for Resonance salvage (+15 Resource Points).',
+        label: 'Spend an evening scavenging decommissioned Fairfield rail yards for salvage (+15 Resource Points).',
         visible: (s) => s.hubSlotsRemaining > 0,
         hint: { kind: 'skill', label: '1 Slot · Free +15 Resource Points & Engineering +5' },
         effect: (s) => {
@@ -118,7 +118,9 @@ export const HUB_COMMERCE_SCENES: Record<string, SceneNode> = {
           const bonus = s.attributes.intelligence >= 30 || s.skills.engineering >= 30 ? 20 : 15;
           s.resourcePoints += bonus;
           addSkill(s, 'engineering', 5);
-          s.narrativeFeed.push(`Scavenged +${bonus} Resource Points from abandoned harbor depots!`);
+          s.narrativeFeed.push(
+            `Scavenged +${bonus} Resource Points from decommissioned East Rail depots!`,
+          );
         },
         nextSceneId: 'hub_workshop',
       },
@@ -145,7 +147,7 @@ export const HUB_COMMERCE_SCENES: Record<string, SceneNode> = {
       })),
       {
         id: 'ws_back',
-        label: 'Return to the City Hub.',
+        label: 'Return to the Fairfield City Hub.',
         nextSceneId: 'hub_main',
       },
     ],

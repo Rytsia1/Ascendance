@@ -12,7 +12,7 @@ import {
 } from '../engine/combat';
 
 describe('Turn-Based Tactical Combat Engine', () => {
-  it('generates dynamic power actions and resolves melee/berserk/weak-point victory', () => {
+  it('generates dynamic power actions and resolves melee/berserk/weak-point victory vs. Sledge Kovac', () => {
     const state = createInitialGameState();
     state.allForOneUnlocked = true;
     state.heroPointsRemaining = 1000;
@@ -27,11 +27,11 @@ describe('Turn-Based Tactical Combat Engine', () => {
     purchasePower(state, 'regen_extreme');
 
     startCombatEncounter(state, {
-      enemyId: 'volt_jack',
+      enemyId: 'sledge_kovac',
       canSurrenderOrParley: true,
-      victorySceneId: 'ch1_volt_jack_victory',
-      defeatSceneId: 'ch1_volt_jack_defeat',
-      parleySceneId: 'ch1_volt_jack_parley',
+      victorySceneId: 'ch1_sledge_victory',
+      defeatSceneId: 'ch1_sledge_defeat',
+      parleySceneId: 'ch1_sledge_parley',
     });
 
     const actions = getAvailableCombatActions(state);
@@ -53,7 +53,7 @@ describe('Turn-Based Tactical Combat Engine', () => {
     }
     expect(outcome.status).toBe('victory');
     if (outcome.status === 'victory') {
-      expect(outcome.nextSceneId).toBe('ch1_volt_jack_victory');
+      expect(outcome.nextSceneId).toBe('ch1_sledge_victory');
     }
     expect(state.activeCombat).toBeNull();
   });
@@ -69,9 +69,9 @@ describe('Turn-Based Tactical Combat Engine', () => {
     purchasePower(state, 'time_rewind');
 
     startCombatEncounter(state, {
-      enemyId: 'aegis_null',
-      victorySceneId: 'ch2_boss_victory',
-      defeatSceneId: 'ch2_boss_defeat',
+      enemyId: 'sledge_kovac',
+      victorySceneId: 'ch1_sledge_victory',
+      defeatSceneId: 'ch1_sledge_defeat',
     });
 
     const hpBefore = state.hp;
@@ -127,7 +127,7 @@ describe('Turn-Based Tactical Combat Engine', () => {
       purchasePower(state, 'time_rewind');
 
       startCombatEncounter(state, {
-        enemyId: 'aegis_null',
+        enemyId: 'sledge_kovac',
         victorySceneId: 'win',
         defeatSceneId: 'loss',
       });
@@ -147,7 +147,7 @@ describe('Turn-Based Tactical Combat Engine', () => {
       expect(resolveCombatTurn(state, 'use_time_rewind').status).toBe('rejected');
     }
 
-    // Sub-case B: Rewind restores invisibleActive (both false -> true -> false AND true -> false -> true)
+    // Sub-case B: Rewind restores invisibleActive
     {
       const state = createInitialGameState();
       state.allForOneUnlocked = true;
@@ -157,26 +157,23 @@ describe('Turn-Based Tactical Combat Engine', () => {
       purchasePower(state, 'time_rewind');
 
       startCombatEncounter(state, {
-        enemyId: 'aegis_null',
+        enemyId: 'sledge_kovac',
         victorySceneId: 'win',
         defeatSceneId: 'loss',
       });
 
-      // Round 1: activate invisibility (invisibleActive becomes true)
       expect(resolveCombatTurn(state, 'activate_invisibility').status).toBe('ongoing');
       expect(state.activeCombat?.invisibleActive).toBe(true);
 
-      // Round 2: attack breaks invisibility (invisibleActive becomes false)
       expect(resolveCombatTurn(state, 'attack_unarmed').status).toBe('ongoing');
       expect(state.activeCombat?.invisibleActive).toBe(false);
 
-      // Rewind restores invisibleActive back to true!
       expect(resolveCombatTurn(state, 'use_time_rewind').status).toBe('ongoing');
       expect(state.activeCombat?.invisibleActive).toBe(true);
       expect(state.activeCombat?.round).toBe(2);
     }
 
-    // Sub-case C: Rewind restores berserkActive, stun/slow timers, and superRayCharged
+    // Sub-case C: Rewind restores stun/slow timers and superRayCharged
     {
       const state = createInitialGameState();
       state.allForOneUnlocked = true;
@@ -187,13 +184,13 @@ describe('Turn-Based Tactical Combat Engine', () => {
       purchasePower(state, 'time_rewind');
 
       startCombatEncounter(state, {
-        enemyId: 'aegis_null',
+        enemyId: 'sledge_kovac',
         victorySceneId: 'win',
         defeatSceneId: 'loss',
       });
 
       expect(resolveCombatTurn(state, 'use_slow').status).toBe('ongoing');
-      expect(state.activeCombat?.enemySlowedRounds).toBe(2); // 3 set, 1 ticked end-of-round
+      expect(state.activeCombat?.enemySlowedRounds).toBe(2);
 
       expect(resolveCombatTurn(state, 'charge_super_ray').status).toBe('ongoing');
       expect(state.activeCombat?.superRayCharged).toBe(true);
@@ -213,10 +210,10 @@ describe('Turn-Based Tactical Combat Engine', () => {
       purchasePower(state, 'end_30');
       purchasePower(state, 'time_rewind');
       state.inventory.push('Bio-Repair Nano-Stim');
-      state.hp = 60; // damaged so First Aid is eligible
+      state.hp = 60;
 
       startCombatEncounter(state, {
-        enemyId: 'aegis_null',
+        enemyId: 'sledge_kovac',
         victorySceneId: 'win',
         defeatSceneId: 'loss',
       });
@@ -230,7 +227,7 @@ describe('Turn-Based Tactical Combat Engine', () => {
     }
   });
 
-  it('respects enemy elemental immunities (e.g. Volt-Jack immune to electricity)', () => {
+  it('respects enemy elemental immunities during combat resolution', () => {
     const state = createInitialGameState();
     state.powerOrigin = 'air';
     state.heroPointsRemaining = 500;
@@ -238,10 +235,11 @@ describe('Turn-Based Tactical Combat Engine', () => {
     purchasePower(state, 'super_eyesight');
 
     startCombatEncounter(state, {
-      enemyId: 'volt_jack',
+      enemyId: 'sledge_kovac',
       victorySceneId: 'win',
       defeatSceneId: 'loss',
     });
+    state.activeCombat!.enemyImmunities = ['electricity'];
 
     const initialHp = state.activeCombat!.enemyHp;
     resolveCombatTurn(state, 'attack_ray');
@@ -251,23 +249,23 @@ describe('Turn-Based Tactical Combat Engine', () => {
   it('verifies extracted combat formula helpers (agility, armor, hit quality)', () => {
     const state = createInitialGameState();
     const combat = startCombatEncounter(state, {
-      enemyId: 'aegis_null',
+      enemyId: 'sledge_kovac',
       victorySceneId: 'win',
       defeatSceneId: 'loss',
     });
 
-    expect(getEffectiveEnemyAgility(combat)).toBe(28);
+    expect(getEffectiveEnemyAgility(combat)).toBe(20);
     combat.enemySlowedRounds = 2;
-    expect(getEffectiveEnemyAgility(combat)).toBe(14);
+    expect(getEffectiveEnemyAgility(combat)).toBe(10);
     combat.enemyStunnedRounds = 1;
-    expect(getEffectiveEnemyAgility(combat)).toBe(7);
+    expect(getEffectiveEnemyAgility(combat)).toBe(5);
 
-    expect(getEffectiveEnemyArmor(combat)).toBe(18);
+    expect(getEffectiveEnemyArmor(combat)).toBe(10);
     combat.enemyWeakPointFound = true;
-    expect(getEffectiveEnemyArmor(combat)).toBe(9);
+    expect(getEffectiveEnemyArmor(combat)).toBe(5);
 
-    expect(evaluateHitQuality(30, 28)).toBe('full');
-    expect(evaluateHitQuality(20, 28)).toBe('partial');
-    expect(evaluateHitQuality(10, 28)).toBe('miss');
+    expect(evaluateHitQuality(24, 20)).toBe('full');
+    expect(evaluateHitQuality(14, 20)).toBe('partial');
+    expect(evaluateHitQuality(4, 20)).toBe('miss');
   });
 });

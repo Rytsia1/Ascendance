@@ -58,7 +58,7 @@ export function resolveCombatTurn(
     c.round === 1 &&
     state.syndicate.active &&
     state.syndicate.readinessBonus > 0 &&
-    c.enemyId !== 'street_raider'
+    c.enemyId !== 'ironjack_raider'
   ) {
     const bonusDmg = state.syndicate.readinessBonus;
     c.enemyHp = Math.max(1, c.enemyHp - bonusDmg);

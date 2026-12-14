@@ -12,9 +12,8 @@ function isPlainRecord(value: unknown): value is Record<string, unknown> {
 }
 
 /**
- * Sequential schema migrations.
- * Add new entries (`2`, `3`, ...) whenever GameState introduces breaking or additive schema updates.
- * Important: Never fabricate missing core gameplay blocks (such as empty `attributes: {}`);
+ * Sequential schema migrations (v1 -> v2 -> v3).
+ * Never fabricate missing core gameplay blocks (such as empty `attributes: {}`);
  * let Zod reject genuinely corrupted core payloads!
  */
 const MIGRATIONS: Record<number, MigrationStep> = {
@@ -22,28 +21,14 @@ const MIGRATIONS: Record<number, MigrationStep> = {
     const next: Record<string, unknown> = { ...raw };
     const notes: string[] = [];
 
-    // Safe v1 -> v2 structural evolution backfills (only non-core / additive defaults)
-    if (next.dealerPronouns === undefined) {
-      next.dealerPronouns = 'she';
-    }
-    if (next.hubCycle === undefined) {
-      next.hubCycle = 1;
-    }
-    if (next.cheatsUsed === undefined) {
-      next.cheatsUsed = [];
-    }
-    if (next.allForOneUnlocked === undefined) {
-      next.allForOneUnlocked = false;
-    }
-    if (next.cheatAutoFinishWork === undefined) {
-      next.cheatAutoFinishWork = false;
-    }
-    if (next.narrativeFeed === undefined) {
-      next.narrativeFeed = [];
-    }
-    if (next.hubCompletedActivities === undefined) {
-      next.hubCompletedActivities = [];
-    }
+    if (next.dealerPronouns === undefined) next.dealerPronouns = 'she';
+    if (next.hubCycle === undefined) next.hubCycle = 1;
+    if (next.cheatsUsed === undefined) next.cheatsUsed = [];
+    if (next.allForOneUnlocked === undefined) next.allForOneUnlocked = false;
+    if (next.cheatAutoFinishWork === undefined) next.cheatAutoFinishWork = false;
+    if (next.narrativeFeed === undefined) next.narrativeFeed = [];
+    if (next.hubCompletedActivities === undefined) next.hubCompletedActivities = [];
+
     if (isPlainRecord(next.syndicate) && next.syndicate.readinessBonus === undefined) {
       next.syndicate = {
         ...next.syndicate,
@@ -51,14 +36,64 @@ const MIGRATIONS: Record<number, MigrationStep> = {
       };
     }
     if (isPlainRecord(next.powers) && next.powers.immunities === undefined) {
-      next.powers = {
-        ...next.powers,
-        immunities: [],
-      };
+      next.powers = { ...next.powers, immunities: [] };
     }
 
     next.version = 2;
     notes.push('Migrated save format from v1 to v2.');
+    return { next, notes };
+  },
+
+  2: (raw) => {
+    const next: Record<string, unknown> = { ...raw };
+    const notes: string[] = [];
+
+    // Migrate to Ascendance (Fairfield City) v3: family, childhood, emergent alignment, updated contacts/factions
+    if (next.childhoodBackground === undefined) {
+      next.childhoodBackground = 'undecided';
+    }
+    if (next.family === undefined) {
+      next.family = {
+        joshua: { alive: true, relationship: 60 },
+        amanda: { alive: true, relationship: 65 },
+        brian: { alive: true, relationship: 60 },
+        rosemary: { alive: true, relationship: 70 },
+      };
+    }
+    if (next.alignmentScores === undefined) {
+      const prevPath = next.alignmentPath;
+      next.alignmentScores = {
+        hero: prevPath === 'hero' ? 20 : 0,
+        vigilante: prevPath === 'vigilante' ? 20 : 0,
+        villain: prevPath === 'villain' ? 20 : 0,
+      };
+    }
+
+    if (isPlainRecord(next.relationships)) {
+      const r = next.relationships;
+      if (r.detectiveHalloway === undefined) {
+        next.relationships = {
+          detectiveHalloway: typeof r.elenaVance === 'number' ? r.elenaVance : 50,
+          armoryDealer: typeof r.armoryDealer === 'number' ? r.armoryDealer : 50,
+          docksBroker: typeof r.nyx === 'number' ? r.nyx : 45,
+          uhaContact: 50,
+        };
+      }
+    }
+
+    if (isPlainRecord(next.factions)) {
+      const f = next.factions;
+      if (f.uhaStanding === undefined) {
+        next.factions = {
+          publicTrust: typeof f.publicTrust === 'number' ? f.publicTrust : 50,
+          uhaStanding: typeof f.vanguardStanding === 'number' ? f.vanguardStanding : 50,
+          underworldInfamy: typeof f.underworldInfamy === 'number' ? f.underworldInfamy : 15,
+        };
+      }
+    }
+
+    next.version = 3;
+    notes.push('Migrated save from v2 to v3 (Ascendance: Fairfield City, Family & Emergent Alignment).');
     return { next, notes };
   },
 };

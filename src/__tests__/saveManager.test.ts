@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { createInitialGameState } from '../engine/initialState';
+import { createInitialGameState, GAME_STATE_VERSION } from '../engine/initialState';
 import {
   clearCorruptBackup,
   exportSaveToJson,
@@ -38,7 +38,7 @@ function createMemoryStorage(): Storage {
   };
 }
 
-describe('Resilient Save System (Zod, Migrations, Sanitization, Recovery & Quarantine)', () => {
+describe('Resilient Save System (Zod v3, Migrations, Sanitization, Recovery & Quarantine)', () => {
   const originalStorageDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
 
   beforeEach(() => {
@@ -55,25 +55,34 @@ describe('Resilient Save System (Zod, Migrations, Sanitization, Recovery & Quara
     }
   });
 
-  it('round-trips full GameState cleanly via JSON export/import', () => {
+  it('round-trips full v3 GameState (including family & alignmentScores) cleanly via JSON export/import', () => {
     const state = createInitialGameState();
-    state.civilian.alias = 'Nightspark';
+    state.civilian.alias = 'Ashfall';
     state.money = 4500;
     state.resourcePoints = 30;
     state.attributes.intelligence = 35;
     state.skills.engineering = 30;
     state.hasWeaponPermit = true;
+    state.childhoodBackground = 'east_rail';
+    state.family.joshua = { alive: false, relationship: 0, lossCause: 'an industrial accident' };
+    state.family.rosemary = { alive: true, relationship: 78 };
 
     expect(buyArmoryItem(state, 'heavy_handgun').ok).toBe(true);
     expect(craftRecipe(state, 'upgrade_armor_plating').ok).toBe(true);
-    establishSyndicateOrWatch(state, 'syndicate', 'Black-Market Tech Ring');
+    establishSyndicateOrWatch(state, 'syndicate', 'South Docks Backroom Syndicate');
 
     const exported = exportSaveToJson(state);
+    expect(exported).toContain('"format": "ascendance-save"');
+
     const imported = importSaveFromJson(exported);
     expect(imported.ok).toBe(true);
     if (imported.ok) {
       expect(imported.warnings).toEqual([]);
-      expect(imported.state.civilian.alias).toBe('Nightspark');
+      expect(imported.state.version).toBe(GAME_STATE_VERSION);
+      expect(imported.state.civilian.alias).toBe('Ashfall');
+      expect(imported.state.childhoodBackground).toBe('east_rail');
+      expect(imported.state.family.joshua.alive).toBe(false);
+      expect(imported.state.family.rosemary.relationship).toBe(78);
       expect(imported.state.rangedWeapon?.id).toBe('heavy_handgun');
       expect(imported.state.powers.armorStrength).toBe(8);
       expect(imported.state.syndicate.active).toBe(true);
@@ -81,7 +90,7 @@ describe('Resilient Save System (Zod, Migrations, Sanitization, Recovery & Quara
     }
   });
 
-  it('rejects empty attributes object and wrong types with exact Zod field paths', () => {
+  it('rejects empty attributes object, wrong types, and broken family objects with exact Zod paths', () => {
     const brokenEmptyAttrs = {
       ...createInitialGameState(),
       attributes: {},
@@ -106,6 +115,16 @@ describe('Resilient Save System (Zod, Migrations, Sanitization, Recovery & Quara
       expect(resType.issues.some((i) => i.startsWith('attributes.strength:'))).toBe(true);
     }
 
+    const brokenFamily = {
+      ...createInitialGameState(),
+      family: { joshua: { alive: 'yes', relationship: 50 } },
+    };
+    const resFamily = parseAndRecoverSave(brokenFamily);
+    expect(resFamily.ok).toBe(false);
+    if (!resFamily.ok) {
+      expect(resFamily.issues.some((i) => i.startsWith('family.'))).toBe(true);
+    }
+
     expect(importSaveFromJson('not json').ok).toBe(false);
     expect(importSaveFromJson('{"hello":"world"}').ok).toBe(false);
   });
@@ -119,39 +138,62 @@ describe('Resilient Save System (Zod, Migrations, Sanitization, Recovery & Quara
     }
   });
 
-  it('migrates legacy v1 saves cleanly to v2 while preserving progress', () => {
+  it('migrates legacy v1 and v2 saves sequentially to v3 while mapping Fairfield contacts and family', () => {
     const base = createInitialGameState();
-    const v1Payload: Record<string, unknown> = {
+    const legacyV1: Record<string, unknown> = {
       ...base,
       version: 1,
       money: 2450,
+      alignmentPath: 'hero',
       civilian: { ...base.civilian, alias: 'LegacySpark' },
+      relationships: {
+        elenaVance: 72,
+        marcusChen: 65,
+        nyx: 55,
+        armoryDealer: 60,
+      },
+      factions: {
+        publicTrust: 70,
+        vanguardStanding: 68,
+        underworldInfamy: 20,
+      },
     };
-    // Simulate fields absent in an older v1 snapshot
-    delete v1Payload.dealerPronouns;
-    delete v1Payload.hubCycle;
-    delete v1Payload.narrativeFeed;
+    delete legacyV1.dealerPronouns;
+    delete legacyV1.hubCycle;
+    delete legacyV1.narrativeFeed;
+    delete legacyV1.family;
+    delete legacyV1.alignmentScores;
+    delete legacyV1.childhoodBackground;
 
-    const res = parseAndRecoverSave(v1Payload);
+    const res = parseAndRecoverSave(legacyV1);
     expect(res.ok).toBe(true);
     if (res.ok) {
       expect(res.migratedFrom).toBe(1);
-      expect(res.state.version).toBe(2);
+      expect(res.state.version).toBe(3);
       expect(res.state.money).toBe(2450);
       expect(res.state.civilian.alias).toBe('LegacySpark');
-      expect(res.state.dealerPronouns).toBe('she');
-      expect(res.state.hubCycle).toBe(1);
+      expect(res.state.relationships.detectiveHalloway).toBe(72);
+      expect(res.state.relationships.docksBroker).toBe(55);
+      expect(res.state.factions.uhaStanding).toBe(68);
+      expect(res.state.family.joshua.alive).toBe(true);
+      expect(res.state.family.rosemary.alive).toBe(true);
+      expect(res.state.alignmentScores.hero).toBeGreaterThanOrEqual(10);
+      expect(res.state.alignmentPath).toBe('hero');
       expect(res.warnings.some((w) => w.includes('v1 to v2'))).toBe(true);
+      expect(res.warnings.some((w) => w.includes('v2 to v3'))).toBe(true);
     }
   });
 
-  it('clamps out-of-range numbers and re-syncs maxHp/hp invariants with warnings', () => {
+  it('clamps out-of-range numbers, syncs maxHp/hp, and re-derives alignmentPath from scores', () => {
     const state = createInitialGameState();
     state.attributes.strength = 250;
     state.attributes.endurance = 20; // expects maxHp = 80
     state.maxHp = 999;
     state.hp = 500;
     state.money = -300;
+    state.family.amanda.relationship = 140;
+    state.alignmentScores = { hero: 4, vigilante: 16, villain: 2 };
+    state.alignmentPath = 'hero'; // stale vs scores
 
     const res = parseAndRecoverSave(state);
     expect(res.ok).toBe(true);
@@ -160,15 +202,19 @@ describe('Resilient Save System (Zod, Migrations, Sanitization, Recovery & Quara
       expect(res.state.maxHp).toBe(80);
       expect(res.state.hp).toBe(80);
       expect(res.state.money).toBe(0);
-      expect(res.warnings.length).toBeGreaterThanOrEqual(4);
+      expect(res.state.family.amanda.relationship).toBe(100);
+      expect(res.state.alignmentPath).toBe('vigilante');
+      expect(res.warnings.length).toBeGreaterThanOrEqual(5);
     }
   });
 
-  it('recovers gracefully from removed scenes, enemies, powers, origins, and achievements', () => {
+  it('recovers gracefully from removed legacy scenes (ch2_start), enemies, powers, origins, and achievements', () => {
     const state = createInitialGameState();
-    state.chapterNumber = 2;
+    state.chapterNumber = 1;
+    state.flags['ch1_completed_patrol'] = true;
+    state.alignmentScores = { hero: 14, vigilante: 0, villain: 0 };
     state.alignmentPath = 'hero';
-    state.currentSceneId = 'ch99_deleted_scene';
+    state.currentSceneId = 'ch2_start';
     (state as unknown as { powerOrigin: string }).powerOrigin = 'cosmic_removed';
     state.powers.purchasedIds = ['flight', 'deleted_old_power'];
     state.unlockedAchievements = ['awakened', 'old_deleted_ach'];
@@ -197,8 +243,8 @@ describe('Resilient Save System (Zod, Migrations, Sanitization, Recovery & Quara
       timeRewindUsed: false,
       canSurrenderOrParley: false,
       combatLog: [],
-      victorySceneId: 'ch2_boss_victory',
-      defeatSceneId: 'ch2_boss_defeat',
+      victorySceneId: 'ch1_sledge_victory',
+      defeatSceneId: 'ch1_sledge_defeat',
     };
 
     const res = parseAndRecoverSave(state);
@@ -214,7 +260,6 @@ describe('Resilient Save System (Zod, Migrations, Sanitization, Recovery & Quara
   });
 
   it('quarantines corrupted auto-saves and preserves corrupted manual slots without silent deletion', () => {
-    // 1. Corrupt auto-save in localStorage
     const brokenAuto = JSON.stringify({ ...createInitialGameState(), attributes: {} });
     localStorage.setItem(AUTOSAVE_KEY, brokenAuto);
 
@@ -226,7 +271,6 @@ describe('Resilient Save System (Zod, Migrations, Sanitization, Recovery & Quara
     clearCorruptBackup();
     expect(getCorruptBackup()).toBeNull();
 
-    // 2. Corrupt Slot 0 while writing a valid save into Slot 1
     const rawSlots = Array.from({ length: 6 }, () => null as unknown);
     rawSlots[0] = {
       slotId: 'slot_1',
@@ -239,7 +283,6 @@ describe('Resilient Save System (Zod, Migrations, Sanitization, Recovery & Quara
     };
     localStorage.setItem(SLOTS_KEY, JSON.stringify(rawSlots));
 
-    // Writing to slot 1 must NOT wipe slot 0's corrupted entry
     writeSaveSlot(1, createInitialGameState(), 'Healthy Slot');
 
     const entries = listSaveSlotEntries();

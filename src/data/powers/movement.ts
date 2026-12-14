@@ -51,7 +51,7 @@ export const MOVEMENT_POWERS: PowerDefinition[] = [
     cost: 40,
     exclusiveGroup: 'flight_slot',
     nonInventorOnly: true,
-    summary: 'Soar freely above Neo-Metropolis skyline at high speed.',
+    summary: 'Soar freely above the Fairfield City skyline at high speed.',
     apply: (s) => {
       s.powers.hasFlight = true;
       s.powers.propulsionVerb = 'launch into the sky and fly';

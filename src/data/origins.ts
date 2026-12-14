@@ -23,7 +23,7 @@ export const POWER_ORIGINS: PowerOriginDefinition[] = [
     name: 'Earth & Stone',
     tagline: 'Unstoppable juggernaut of metal, stone, gravity, and seismic force.',
     awakeningFlavor:
-      'When the Resonance shockwave threw you into the pavement, the concrete did not break you—it answered you, hardening around your knuckles like living iron.',
+      'As your fingers closed around the warm Magliblirium shard, the concrete beneath your boots trembled—and then obeyed, answering your pulse like living iron.',
     allowedPowers: [
       'wall_crawl',
       'str_10', 'str_20', 'str_30', 'str_40', 'str_60',
@@ -43,7 +43,7 @@ export const POWER_ORIGINS: PowerOriginDefinition[] = [
     name: 'Fire & Plasma',
     tagline: 'High-impact pyrokinetic blaster with flight, hellfire, and supernova fury.',
     awakeningFlavor:
-      'A stray arc of the Resonance Pulse seared your chest, and instead of burning, your pulse ignited into a furnace of obedient flame.',
+      'The Philosopher Stone flared white-hot in your palm—yet left no blister. Instead, a roaring furnace settled cleanly inside your chest, ready to answer a thought.',
     allowedPowers: [
       'flight',
       'agi_10', 'agi_20', 'agi_30', 'agi_40', 'agi_60',
@@ -62,7 +62,7 @@ export const POWER_ORIGINS: PowerOriginDefinition[] = [
     name: 'Water & Ice',
     tagline: 'Versatile hydro-cryokinetic with frost armor, freezing control, and vitality drain.',
     awakeningFlavor:
-      'Rain fell sideways off the harbor pier during the Pulse, freezing into razor crystal midair the instant you raised a hand to shield yourself.',
+      'Rainwater pooled in the rubble around the Magliblirium fragment, rising in hovering silver ribbons and crystallizing into razor ice the instant your skin met the stone.',
     allowedPowers: [
       'swim', 'water_immunity',
       'str_10', 'str_20',
@@ -82,7 +82,7 @@ export const POWER_ORIGINS: PowerOriginDefinition[] = [
     name: 'Air & Lightning',
     tagline: 'High-mobility sky striker wielding supersonic speed, wind shields, and thunder.',
     awakeningFlavor:
-      'The pressure drop over Neo-Metropolis Bay lifted you six feet off the asphalt as static lightning danced harmlessly across your fingertips.',
+      'The cold Fairfield wind snapped silent around the shard, lifting you clear off the asphalt as arcs of pale blue static danced painlessly across your fingertips.',
     allowedPowers: [
       'flight', 'speed_x2', 'speed_x4', 'speed_x8',
       'agi_10', 'agi_20', 'agi_30', 'agi_40', 'agi_60',
@@ -98,7 +98,7 @@ export const POWER_ORIGINS: PowerOriginDefinition[] = [
     name: 'Darkness & Shadow',
     tagline: 'Stealth assassin and umbral predator with shadow cloak, scythes, and essence drain.',
     awakeningFlavor:
-      'Every streetlight on the avenue died at once, and the shadows pooled around your boots like loyal hounds waiting for a command.',
+      'The Magliblirium drank the nearest streetlamp’s glare clean out of the air, and every shadow in the alley curled toward your boots like silk waiting to be shaped.',
     allowedPowers: [
       'wall_crawl', 'teleportation',
       'str_10', 'str_20', 'agi_10', 'agi_20', 'agi_30', 'agi_40',
@@ -115,7 +115,7 @@ export const POWER_ORIGINS: PowerOriginDefinition[] = [
     name: 'Light & Photons',
     tagline: 'Radiant duelist wielding laser precision, invisibility, hard-light blades, and shields.',
     awakeningFlavor:
-      'The Pulse hit like noon at midnight, bending every photon around your silhouette until you could bend light back in return.',
+      'A brilliant prism of silent daylight burst from the Philosopher Stone, bending around your silhouette until you could hold solid light in your bare hands.',
     allowedPowers: [
       'flight', 'speed_x2', 'speed_x4',
       'agi_10', 'agi_20', 'agi_30', 'agi_40',
@@ -132,7 +132,7 @@ export const POWER_ORIGINS: PowerOriginDefinition[] = [
     name: 'Animal & Primal',
     tagline: 'Ferocious apex hunter with claws, regeneration, webs, scales, and berserk instincts.',
     awakeningFlavor:
-      'Your heartbeat doubled, your senses exploded into razor clarity, and primal evolutionary code rewrote every muscle fiber in your body.',
+      'Your heartbeat doubled in a single clean rush—every scent on the lake breeze sharpened, every muscle coiled with terrifying primal precision.',
     allowedPowers: [
       'wall_crawl', 'wings', 'web_sling', 'super_jump', 'speed_x2', 'swim',
       'str_10', 'str_20', 'str_30', 'str_40',
@@ -150,7 +150,7 @@ export const POWER_ORIGINS: PowerOriginDefinition[] = [
     name: 'Chronos & Time',
     tagline: 'Temporal tactician with time-dilation speed, precognition, and combat rewind.',
     awakeningFlavor:
-      'For six impossible seconds, every raindrop froze in midair while you walked calmly between them, listening to the ticking of the universe.',
+      'For six hushed seconds, falling raindrops hung suspended in midair around the glowing shard while you walked calmly between them, listening to time tick.',
     allowedPowers: [
       'teleportation', 'speed_x2', 'speed_x4', 'speed_x8',
       'agi_10', 'agi_20', 'agi_30', 'agi_40',
@@ -168,7 +168,7 @@ export const POWER_ORIGINS: PowerOriginDefinition[] = [
     name: 'Psionic & Mental',
     tagline: 'Master of minds, telekinetic barrages, emotion control, and psychic shields.',
     awakeningFlavor:
-      'Suddenly you could hear the thoughts of every terrified commuter within three blocks—and feel the invisible weight of objects obeying your will.',
+      'The Magliblirium dissolved into quiet clarity behind your eyes—suddenly you felt the weight of loose iron bending to your will and heard surface thoughts whispering two blocks away.',
     allowedPowers: [
       'flight',
       'int_10', 'int_20', 'int_30', 'int_40', 'int_60',
@@ -185,7 +185,7 @@ export const POWER_ORIGINS: PowerOriginDefinition[] = [
     name: 'Genius Inventor',
     tagline: 'Self-made tech powerhouse crafting exo-armor, Gauss rifles, AI targeting, and gadgets.',
     awakeningFlavor:
-      'The Resonance Pulse did not mutate your flesh—it unlocked your mind, flooding your thoughts with blueprints for powered armor and quantum weaponry.',
+      'The Philosopher Stone did not rewrite your muscles—it threw open the doors of your mind, flooding your thoughts with crystal-clear schematics for powered armor, micro-actuators, and custom weaponry.',
     allowedPowers: [
       'inventor_wall_crawl', 'inventor_flight',
       'int_10', 'int_20', 'int_30', 'int_40', 'int_60',

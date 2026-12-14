@@ -7,10 +7,10 @@ export const HUB_CIVILIAN_TRAINING_SCENES: Record<string, SceneNode> = {
   hub_day_job: {
     id: 'hub_day_job',
     chapterNumber: 1,
-    chapterTitle: 'Downtime: Civilian Life',
+    chapterTitle: 'Fairfield City: Civilian Life',
     heading: 'Civilian Identity & Finances',
     paragraphs: (s) => [
-      `Occupation: ${s.civilian.occupationLabel} ($${s.civilian.monthlySalary}/mo salary) · Apartment: ${s.civilian.apartment}.`,
+      `Occupation: ${s.civilian.occupationLabel} ($${s.civilian.monthlySalary}/mo salary) · Home: ${s.civilian.apartment}.`,
       `Current assignment: ${s.civilian.workProjectName} (${s.civilian.workProgress}% complete). Monthly Rent ($${s.civilian.monthlyRent}): ${s.civilian.rentPaid ? 'PAID' : 'DUE'}.`,
     ],
     choices: [
@@ -18,8 +18,8 @@ export const HUB_CIVILIAN_TRAINING_SCENES: Record<string, SceneNode> = {
         id: 'job_work_shift',
         label: (s) =>
           s.cheatAutoFinishWork
-            ? 'Pull a superhuman all-nighter to finish your work project immediately (100% + $1,200 bonus!).'
-            : 'Put in a focused evening shift on your work assignment (+45% progress + $950 paycheck advance).',
+            ? 'Pull a focused all-nighter to finish your work assignment immediately (100% + $1,200 bonus!).'
+            : 'Put in an extra evening shift on your work assignment (+45% progress + $950 paycheck advance).',
         visible: (s) => s.hubSlotsRemaining > 0 && s.civilian.workProgress < 100,
         hint: { kind: 'cost', label: '1 Slot · +$950 & Work Progress' },
         effect: (s) => {
@@ -28,9 +28,9 @@ export const HUB_CIVILIAN_TRAINING_SCENES: Record<string, SceneNode> = {
           s.civilian.workProgress = Math.min(100, s.civilian.workProgress + gain);
           const pay = s.civilian.workProgress >= 100 ? 1200 : 950;
           s.money += pay;
-          s.relationships.marcusChen = fairAdd(s.relationships.marcusChen, 8);
+          s.factions.publicTrust = fairAdd(s.factions.publicTrust, 3);
           s.narrativeFeed.push(
-            `Work assignment reached ${s.civilian.workProgress}%! You receive $${pay} and keep your civilian cover spotless.`,
+            `Work assignment reached ${s.civilian.workProgress}%! You collect $${pay} and keep your civilian cover airtight.`,
           );
         },
         nextSceneId: 'hub_day_job',
@@ -53,7 +53,7 @@ export const HUB_CIVILIAN_TRAINING_SCENES: Record<string, SceneNode> = {
       },
       {
         id: 'job_back',
-        label: 'Return to the City Hub.',
+        label: 'Return to the Fairfield City Hub.',
         nextSceneId: 'hub_main',
       },
     ],
@@ -63,18 +63,18 @@ export const HUB_CIVILIAN_TRAINING_SCENES: Record<string, SceneNode> = {
   hub_train: {
     id: 'hub_train',
     chapterNumber: 1,
-    chapterTitle: 'Downtime: Training',
+    chapterTitle: 'Fairfield City: Training',
     heading: 'Hone Your Edge',
     paragraphs: (s) => [
-      'Superpowers alone won’t keep you upright against trained operatives. Where will you drill tonight?',
+      'A Magliblirium awakening gives you raw power—not discipline. Where will you drill tonight in Fairfield City?',
       s.powers.hasEnhancedLearning
-        ? 'Your Enhanced Learning power doubles all skill gains from training!'
+        ? 'Your Enhanced Learning ability doubles all skill gains from training!'
         : 'Tip: Training costs 1 Action Slot and permanently improves your skills.',
     ],
     choices: [
       {
         id: 'train_fighting',
-        label: 'Spar at Beltrand’s Underground Martial Arts Gym ($100 — Fighting +12).',
+        label: 'Spar at Fairfield Southside Boxing & MMA Club ($100 — Fighting +12).',
         selectable: (s) => s.money >= 100,
         disabledReason: 'Needs $100 gym fee.',
         hint: { kind: 'skill', label: '1 Slot · Fighting +12 (x2 w/ Enhanced Learning)' },
@@ -83,14 +83,14 @@ export const HUB_CIVILIAN_TRAINING_SCENES: Record<string, SceneNode> = {
           spendHubSlot(s, 'train_fighting');
           const gained = addSkill(s, 'fighting', 12);
           s.narrativeFeed.push(
-            `Intense sparring paid off: Fighting +${gained} (now ${s.skills.fighting}).`,
+            `Hard rounds in the ring paid off: Fighting +${gained} (now ${s.skills.fighting}).`,
           );
         },
         nextSceneId: 'hub_main',
       },
       {
         id: 'train_marksmanship',
-        label: 'Drill accuracy at the Midtown Tactical Range & Darts Bar ($75 — Marksmanship +12).',
+        label: 'Drill accuracy at Lakefront Indoor Tactical Range ($75 — Marksmanship +12).',
         selectable: (s) => s.money >= 75,
         disabledReason: 'Needs $75 range fee.',
         hint: { kind: 'skill', label: '1 Slot · Marksmanship +12 (x2 w/ Enhanced Learning)' },
@@ -99,14 +99,14 @@ export const HUB_CIVILIAN_TRAINING_SCENES: Record<string, SceneNode> = {
           spendHubSlot(s, 'train_marksmanship');
           const gained = addSkill(s, 'marksmanship', 12);
           s.narrativeFeed.push(
-            `Sharp range drills paid off: Marksmanship +${gained} (now ${s.skills.marksmanship}).`,
+            `Focused target drills paid off: Marksmanship +${gained} (now ${s.skills.marksmanship}).`,
           );
         },
         nextSceneId: 'hub_main',
       },
       {
         id: 'train_tech_medical',
-        label: 'Study late at the Metro Polytechnic Archive (Free — Engineering +8, First Aid +8, Journalism +8).',
+        label: 'Study late at Fairfield Central Public Library & Archive (Free — Engineering +8, First Aid +8, Journalism +8).',
         hint: { kind: 'skill', label: '1 Slot · Free Multi-Skill Study' },
         effect: (s) => {
           spendHubSlot(s, 'train_study');
@@ -121,7 +121,7 @@ export const HUB_CIVILIAN_TRAINING_SCENES: Record<string, SceneNode> = {
       },
       {
         id: 'train_back',
-        label: 'Return to the City Hub.',
+        label: 'Return to the Fairfield City Hub.',
         nextSceneId: 'hub_main',
       },
     ],
@@ -131,15 +131,15 @@ export const HUB_CIVILIAN_TRAINING_SCENES: Record<string, SceneNode> = {
   hub_clinic: {
     id: 'hub_clinic',
     chapterNumber: 1,
-    chapterTitle: 'Downtime: St. Jude Clinic',
-    heading: 'St. Jude Night Clinic',
+    chapterTitle: 'Fairfield City: Mercy Corner Clinic',
+    heading: 'Mercy Corner Night Clinic',
     paragraphs: (s) => [
-      `An underground-friendly trauma nurse inspects your bruises without asking how you got them. Current health: ${s.hp}/${s.maxHp} HP.`,
+      `A quiet off-the-books night nurse near South Docks stitches bruises and sets ribs without filing police reports. Current health: ${s.hp}/${s.maxHp} HP.`,
     ],
     choices: [
       {
         id: 'clinic_heal',
-        label: 'Pay $250 for full trauma patching and stabilizers (Restores 100% HP).',
+        label: 'Pay $250 for full trauma patching and IV treatment (Restores 100% HP).',
         selectable: (s) => s.money >= 250,
         disabledReason: 'Needs $250.',
         effect: (s) => {

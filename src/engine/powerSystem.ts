@@ -68,7 +68,7 @@ export const DIFFICULTY_CONFIGS: DifficultyConfig[] = [
     heroPoints: 50,
     powerTierLabel: 'Baseline Street Survivor',
     maxCheatWeightAllowed: 0,
-    note: 'Only 50 Hero Points. Survive Neo-Metropolis through grit, wits, and steel.',
+    note: 'Only 50 Hero Points. Survive Fairfield City through grit, wits, and steel.',
   },
 ];
 

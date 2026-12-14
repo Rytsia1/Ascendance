@@ -1,24 +1,23 @@
 import type { SceneNode } from '../../../types/scene';
 import { establishSyndicateOrWatch } from '../../../engine/hubEngine';
-import { addSkill, fairAdd } from '../../../engine/stats';
+import { addAlignmentScore, addSkill, fairAdd } from '../../../engine/stats';
 import { spendHubSlot } from './helpers';
 
 export const HUB_STREET_OPS_SCENES: Record<string, SceneNode> = {
-  // --- NIGHT PATROL (HERO / VIGILANTE) ---
+  // --- NIGHT PATROL ---
   hub_patrol: {
     id: 'hub_patrol',
     chapterNumber: 1,
-    chapterTitle: 'Downtime: Night Patrol',
-    heading: 'Neon District Patrol',
+    chapterTitle: 'Fairfield City: Night Patrol',
+    heading: 'East Rail Night Patrol',
     paragraphs: (s) => [
-      `You ${s.powers.propulsionVerb} along the sodium-lit avenues of the Neon District. Half an hour in, police scanners—and muffled shouting in an alley behind a pawn shop—catch your attention.`,
-      'A hulking Obsidian Syndicate bruiser known as Chrome-Jaw is shaking down an elderly shopkeeper at gunpoint while two lookouts linger near the street corner.',
+      `You ${s.powers.propulsionVerb} along the wet rail corridors of East Rail. Near a closed laundry on 11th Street, an Ironjacks enforcer in a spiked denim vest is cornering a late-shift nurse beside her parked hatchback.`,
     ],
     choices: [
       {
         id: 'patrol_fight',
-        label: 'Drop straight into the alley and take Chrome-Jaw down in combat!',
-        hint: { kind: 'path', label: 'Combat · +$450 Reward, Public Trust +15, Fighting +5' },
+        label: 'Drop into the streetlight glare and take the Ironjacks enforcer head-on!',
+        hint: { kind: 'path', label: 'Combat · Hero +5 · +$450 Reward, Public Trust +15' },
         effect: (s) => {
           spendHubSlot(s, 'patrol');
         },
@@ -26,28 +25,44 @@ export const HUB_STREET_OPS_SCENES: Record<string, SceneNode> = {
       },
       {
         id: 'patrol_power_stealth',
-        label: 'Use your powers (Invisibility / Telepathy / Mind Control / Stun) to neutralize him without a prolonged brawl.',
+        label: 'Use your powers (Invisibility / Telepathy / Mind Control / Stun) to drop him silently before anyone gets hurt.',
         visible: (s) =>
           Boolean(s.powers.invisibilityName) ||
           s.powers.hasTelepathy ||
           s.powers.hasMindControl ||
           Boolean(s.powers.stunName),
-        hint: { kind: 'power', label: 'Clean Takedown · +$350, Public Trust +12' },
+        hint: { kind: 'power', label: 'Clean Takedown · Hero +5 · +$350, Public Trust +12' },
         effect: (s) => {
           spendHubSlot(s, 'patrol');
+          addAlignmentScore(s, 'hero', 5);
           s.money += 350;
           s.factions.publicTrust = fairAdd(s.factions.publicTrust, 12);
-          s.relationships.elenaVance = fairAdd(s.relationships.elenaVance, 8);
+          s.relationships.detectiveHalloway = fairAdd(s.relationships.detectiveHalloway, 8);
           s.narrativeFeed.push(
-            'You neutralize Chrome-Jaw effortlessly before he can fire a shot! Grateful merchants pass along $350 and tip you off about OmniCorp trucks rolling into Harbor Pier 9.',
+            'You neutralize the enforcer silently before he can pull a weapon. Grateful neighborhood business owners slip you $350 and a tip on Ironjacks drop houses.',
           );
-          s.flags['pier9_intel'] = true;
+        },
+        nextSceneId: 'hub_main',
+      },
+      {
+        id: 'patrol_vigilante_message',
+        label: 'Break his weapon, drag him under a precinct camera, and take his $300 street roll as a tax for bothering working people.',
+        hint: { kind: 'path', label: 'Vigilante +6 · +$300, Underworld Infamy +8' },
+        effect: (s) => {
+          spendHubSlot(s, 'patrol');
+          addAlignmentScore(s, 'vigilante', 6);
+          s.money += 300;
+          s.factions.underworldInfamy = fairAdd(s.factions.underworldInfamy, 8);
+          s.factions.publicTrust = fairAdd(s.factions.publicTrust, 5);
+          s.narrativeFeed.push(
+            'The nurse drives away safely while the bruised enforcer wakes up zip-tied beneath a 4th Precinct camera—minus $300 of dirty Ironjacks cash.',
+          );
         },
         nextSceneId: 'hub_main',
       },
       {
         id: 'patrol_back',
-        label: 'Reconsider and return to the Hub menu.',
+        label: 'Reconsider and return to the Fairfield City Hub.',
         nextSceneId: 'hub_main',
       },
     ],
@@ -57,11 +72,11 @@ export const HUB_STREET_OPS_SCENES: Record<string, SceneNode> = {
     id: 'hub_patrol_combat',
     mode: 'combat',
     chapterNumber: 1,
-    chapterTitle: 'Downtime: Alley Clash',
-    heading: 'Alley Clash — vs. Chrome-Jaw Enforcer',
-    paragraphs: () => ['Chrome-Jaw spins around as you drop into the alley light!'],
+    chapterTitle: 'Fairfield City: Alley Clash',
+    heading: 'Alley Clash — vs. Ironjacks Enforcer',
+    paragraphs: () => ['The Ironjacks bruiser swings a weighted steel chain as you step into the light!'],
     combat: {
-      enemyId: 'street_raider',
+      enemyId: 'ironjack_raider',
       canSurrenderOrParley: false,
       victorySceneId: 'hub_patrol_win',
       defeatSceneId: 'hub_patrol_loss',
@@ -71,180 +86,172 @@ export const HUB_STREET_OPS_SCENES: Record<string, SceneNode> = {
   hub_patrol_win: {
     id: 'hub_patrol_win',
     chapterNumber: 1,
-    chapterTitle: 'Downtime: Night Patrol',
-    heading: 'Streets Safer Tonight',
+    chapterTitle: 'Fairfield City: Night Patrol',
+    heading: 'One Block Quieter',
     onEnter: (s) => {
+      addAlignmentScore(s, 'hero', 5);
       s.money += 450;
       addSkill(s, 'fighting', 5);
       s.factions.publicTrust = fairAdd(s.factions.publicTrust, 15);
-      s.relationships.elenaVance = fairAdd(s.relationships.elenaVance, 10);
-      s.flags['pier9_intel'] = true;
+      s.relationships.detectiveHalloway = fairAdd(s.relationships.detectiveHalloway, 10);
     },
     paragraphs: () => [
-      'Chrome-Jaw crashes into a stack of crates and stays down. The lookouts scatter into the rain.',
-      'The grateful shopkeeper presses a $450 thank-you envelope into your palm, and on Chrome-Jaw’s burner phone you find a shipment timestamp linking Obsidian gear smugglers to Harbor Pier 9!',
+      'The Ironjacks enforcer crashes against a dumpster and stays down. The nurse exhales shakily and thanks you twice before getting into her car.',
+      'By morning, a neighborhood merchant pool leaves $450 at your dead-drop—and Detective Halloway logs another quiet mark in your favor.',
     ],
-    choices: [{ id: 'patrol_win_return', label: 'Return to the City Hub.', nextSceneId: 'hub_main' }],
+    choices: [{ id: 'patrol_win_return', label: 'Return to the Fairfield City Hub.', nextSceneId: 'hub_main' }],
   },
 
   hub_patrol_loss: {
     id: 'hub_patrol_loss',
     chapterNumber: 1,
-    chapterTitle: 'Downtime: Night Patrol',
+    chapterTitle: 'Fairfield City: Night Patrol',
     heading: 'Tactical Retreat',
     onEnter: (s) => {
       s.hp = Math.max(6, Math.round(s.maxHp * 0.25));
     },
     paragraphs: () => [
-      'Chrome-Jaw catches you with a vicious counter and ducks into a waiting getaway van as sirens wail nearby. The shopkeeper is unharmed, though you limp back to your apartment badly bruised.',
+      'The enforcer tags you across the ribs with his chain and sprints into a waiting van as headlights round the block. The nurse makes it away unharmed, though you limp home bruised and aching.',
     ],
-    choices: [{ id: 'patrol_loss_return', label: 'Return to the City Hub.', nextSceneId: 'hub_main' }],
+    choices: [{ id: 'patrol_loss_return', label: 'Return to the Fairfield City Hub.', nextSceneId: 'hub_main' }],
   },
 
-  // --- VILLAIN HEIST ---
+  // --- SMUGGLER LOCKUP HEIST ---
   hub_heist: {
     id: 'hub_heist',
     chapterNumber: 1,
-    chapterTitle: 'Downtime: Midnight Heist',
-    heading: 'OmniCorp Supply Depot Heist',
+    chapterTitle: 'Fairfield City: Midnight Raid',
+    heading: 'East Rail Smuggler Lockup',
     paragraphs: () => [
-      'An unmanned OmniCorp logistics annex on 4th Street houses payroll lockboxes and experimental Resonance hardware behind laser-grid shutters and armed private guards.',
+      'A padlocked freight garage beside the South Docks spur holds Ironjacks extortion cash and stolen industrial electronics behind motion floodlights and two armed watchmen.',
     ],
     choices: [
       {
         id: 'heist_stealth_or_power',
-        label: 'Bypass security using your powers or technical skill (Teleport, Invisibility, Mind Control, Flight, or Engineering 30+).',
+        label: 'Slip past security using your powers or technical skill (Teleport, Invisibility, Mind Control, Flight, or Engineering 30+).',
         visible: (s) =>
           s.powers.hasTeleport ||
           Boolean(s.powers.invisibilityName) ||
           s.powers.hasMindControl ||
           s.powers.hasFlight ||
           s.skills.engineering >= 30,
-        hint: { kind: 'power', label: 'Clean Heist · +$1,800 & +15 Resource Points' },
+        hint: { kind: 'power', label: 'Clean Score · Villain +6 · +$1,600 & +15 Resource Points' },
         effect: (s) => {
           spendHubSlot(s, 'heist');
-          s.money += 1800;
+          addAlignmentScore(s, 'villain', 6);
+          s.money += 1600;
           s.resourcePoints += 15;
-          s.factions.underworldInfamy = fairAdd(s.factions.underworldInfamy, 15);
-          s.flags['pier9_intel'] = true;
+          s.factions.underworldInfamy = fairAdd(s.factions.underworldInfamy, 14);
           s.narrativeFeed.push(
-            'Flawless heist! You ghost past every sensor, walking out with $1,800, 15 Resource Points, and Pier 9 security access codes.',
+            'Clean raid! You ghost past every sensor and clear out $1,600 plus 15 Resource Points of stolen hardware.',
+          );
+        },
+        nextSceneId: 'hub_main',
+      },
+      {
+        id: 'heist_vigilante_burn',
+        label: 'Trash their weapon crates, keep $650 and 10 Resource Points for your own work, and tip off Fairfield PD anonymously.',
+        hint: { kind: 'path', label: 'Vigilante +6 · +$650 & +10 Resource Points' },
+        effect: (s) => {
+          spendHubSlot(s, 'heist');
+          addAlignmentScore(s, 'vigilante', 6);
+          s.money += 650;
+          s.resourcePoints += 10;
+          s.factions.underworldInfamy = fairAdd(s.factions.underworldInfamy, 8);
+          s.narrativeFeed.push(
+            'You cripple an Ironjacks supply cache, walk away with $650 and 10 Resource Points, and leave sirens closing in behind you.',
           );
         },
         nextSceneId: 'hub_main',
       },
       {
         id: 'heist_smash',
-        label: 'Smash straight through the reinforced loading door and intimidate the night guard!',
-        hint: { kind: 'stat', label: 'STR / Aggressive · +$1,200 & +10 Resource Points' },
+        label: 'Rip the roll-up door off its tracks, intimidate the watchmen, and claim every dollar inside!',
+        hint: { kind: 'stat', label: 'Villain +8 · +$1,200 & +10 Resource Points · Halloway -10' },
         effect: (s) => {
           spendHubSlot(s, 'heist');
+          addAlignmentScore(s, 'villain', 8);
           s.money += 1200;
           s.resourcePoints += 10;
           s.personality.aggressive = fairAdd(s.personality.aggressive, 12);
           s.factions.underworldInfamy = fairAdd(s.factions.underworldInfamy, 18);
-          s.relationships.elenaVance = fairAdd(s.relationships.elenaVance, -12);
+          s.relationships.detectiveHalloway = fairAdd(s.relationships.detectiveHalloway, -10);
           s.narrativeFeed.push(
-            'You rip the shutter off its tracks, send the terrified guard running, and haul away $1,200 plus 10 Resource Points!',
+            'You tear the shutter open, send the watchmen fleeing into the rail yard, and haul away $1,200 plus 10 Resource Points!',
           );
         },
         nextSceneId: 'hub_main',
       },
       {
         id: 'heist_back',
-        label: 'Return to the City Hub.',
+        label: 'Return to the Fairfield City Hub.',
         nextSceneId: 'hub_main',
       },
     ],
   },
 
-  // --- SYNDICATE (VILLAIN) OR CIVIC WATCH (HERO/VIGILANTE) ---
+  // --- FAIRFIELD OPERATIONS (CREW OR CIVIC WATCH) ---
   hub_operations: {
     id: 'hub_operations',
     chapterNumber: 1,
-    chapterTitle: 'Downtime: Operations Desk',
-    heading: (s) =>
-      s.alignmentPath === 'villain' ? 'Found Your Criminal Syndicate' : 'Organize a Civic Watch Network',
-    paragraphs: (s) =>
-      s.alignmentPath === 'villain'
-        ? [
-            'Lone wolves get hunted down by Vanguard squads. With Nyx’s introductions, you can claim your first territory in Neo-Metropolis—recruiting six loyal street enforcers, establishing a weekly income stream, and securing tactical backup for the Pier 9 raid.',
-            'What criminal enterprise will anchor your rising empire?',
-          ]
-        : [
-            'You cannot be everywhere in Neo-Metropolis at once. By uniting trusted local tipsters, bike couriers, and tech-savvy volunteers under an encrypted mesh channel, you can build a Civic Watch Network that funds gear and feeds you live tactical intel at Pier 9.',
-            'How will you structure your network?',
-          ],
+    chapterTitle: 'Fairfield City: Operations',
+    heading: 'Build Your Network in Fairfield',
+    paragraphs: () => [
+      'One masked figure cannot watch every block in Fairfield City alone. Whether you lean toward building a loyal underworld crew along South Docks or organizing a local Civic Watch across East Rail, having eyes on the street changes everything.',
+      'What kind of operation will you establish?',
+    ],
     choices: [
       {
         id: 'op_gambling',
-        label: 'Underground High-Stakes Gambling Network (run backroom tables with discreet protection).',
-        visible: (s) => s.alignmentPath === 'villain',
-        hint: { kind: 'path', label: '1 Slot · +$1,200 Income + 6 Enforcers + Pier 9 Assist' },
+        label: 'South Docks Backroom Syndicate (high-stakes card rooms and discreet street muscle).',
+        hint: { kind: 'path', label: '1 Slot · Villain +8 · +$1,200 & 6 Crew Members' },
         effect: (s) => {
           spendHubSlot(s, 'operations');
-          s.narrativeFeed.push(establishSyndicateOrWatch(s, 'syndicate', 'Underground Gambling Network'));
+          s.narrativeFeed.push(establishSyndicateOrWatch(s, 'syndicate', 'South Docks Backroom Syndicate'));
         },
         nextSceneId: 'hub_main',
       },
       {
-        id: 'op_tech_smuggling',
-        label: 'Black-Market Resonance Tech Smuggling (fence stolen corporate prototypes).',
-        visible: (s) => s.alignmentPath === 'villain',
-        hint: { kind: 'path', label: '1 Slot · +$1,200 Income + 6 Enforcers + 8 Resource Pts' },
+        id: 'op_salvage_ring',
+        label: 'Rail-Yard Black-Market Fence (skim stolen parts and gray-market gear across Chicago corridors).',
+        hint: { kind: 'path', label: '1 Slot · Villain +8 · +$1,200, 6 Crew & +8 Resource Pts' },
         effect: (s) => {
           spendHubSlot(s, 'operations');
           s.resourcePoints += 8;
           s.narrativeFeed.push(
-            establishSyndicateOrWatch(s, 'syndicate', 'Black-Market Tech Smuggling Ring'),
-          );
-        },
-        nextSceneId: 'hub_main',
-      },
-      {
-        id: 'op_protection',
-        label: 'District Protection Racket (displace rival gangs through sheer fear).',
-        visible: (s) => s.alignmentPath === 'villain',
-        hint: { kind: 'path', label: '1 Slot · +$1,200 Income + Aggressive +12 + Pier 9 Assist' },
-        effect: (s) => {
-          spendHubSlot(s, 'operations');
-          s.personality.aggressive = fairAdd(s.personality.aggressive, 12);
-          s.narrativeFeed.push(
-            establishSyndicateOrWatch(s, 'syndicate', 'Neon District Protection Racket'),
+            establishSyndicateOrWatch(s, 'syndicate', 'Rail-Yard Black-Market Ring'),
           );
         },
         nextSceneId: 'hub_main',
       },
       {
         id: 'op_watch_mesh',
-        label: 'Neighborhood Rapid-Alert Mesh (encrypted tip line for citizens and EMTs).',
-        visible: (s) => s.alignmentPath !== 'villain',
-        hint: { kind: 'path', label: '1 Slot · +$400 Support + Public Trust +20 + Pier 9 Assist' },
+        label: 'East Rail Neighborhood Rapid-Alert Watch (encrypted tip line for shopkeepers and paramedics).',
+        hint: { kind: 'path', label: '1 Slot · Hero +8 · +$400 Support & Public Trust +20' },
         effect: (s) => {
           spendHubSlot(s, 'operations');
           s.narrativeFeed.push(
-            establishSyndicateOrWatch(s, 'watch_network', 'Neighborhood Rapid-Alert Watch'),
+            establishSyndicateOrWatch(s, 'watch_network', 'East Rail Rapid-Alert Watch'),
           );
         },
         nextSceneId: 'hub_main',
       },
       {
-        id: 'op_watch_intel',
-        label: 'Whistleblower & Hacker Collective (track OmniCorp convoys and black-site manifests).',
-        visible: (s) => s.alignmentPath !== 'villain',
-        hint: { kind: 'path', label: '1 Slot · +$400 Support + Pier 9 Intel + Boss Assist' },
+        id: 'op_watch_recon',
+        label: 'Fairfield Street Recon Collective (couriers and night-shift workers tracking gang movements).',
+        hint: { kind: 'path', label: '1 Slot · Vigilante +6 · +$400 Support & Public Trust +15' },
         effect: (s) => {
           spendHubSlot(s, 'operations');
-          s.flags['pier9_intel'] = true;
+          addAlignmentScore(s, 'vigilante', 6);
           s.narrativeFeed.push(
-            establishSyndicateOrWatch(s, 'watch_network', 'Whistleblower & Recon Collective'),
+            establishSyndicateOrWatch(s, 'watch_network', 'Fairfield Street Recon Collective'),
           );
         },
         nextSceneId: 'hub_main',
       },
       {
         id: 'op_back',
-        label: 'Return to the City Hub.',
+        label: 'Return to the Fairfield City Hub.',
         nextSceneId: 'hub_main',
       },
     ],

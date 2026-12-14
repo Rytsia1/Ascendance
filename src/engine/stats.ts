@@ -1,4 +1,79 @@
-import type { Attributes, GameState, Pronouns, Skills } from '../types/gameState';
+import type {
+  AlignmentPath,
+  AlignmentScores,
+  Attributes,
+  FamilyMemberId,
+  GameState,
+  Pronouns,
+  Skills,
+} from '../types/gameState';
+
+export interface FamilyMemberMeta {
+  id: FamilyMemberId;
+  firstName: string;
+  role: string;
+  pronouns: Pronouns;
+}
+
+export const FAMILY_META: readonly FamilyMemberMeta[] = [
+  { id: 'joshua', firstName: 'Joshua', role: 'Father', pronouns: 'he' },
+  { id: 'amanda', firstName: 'Amanda', role: 'Mother', pronouns: 'she' },
+  { id: 'brian', firstName: 'Brian', role: 'Older Brother', pronouns: 'he' },
+  { id: 'rosemary', firstName: 'Rosemary', role: 'Younger Sister', pronouns: 'she' },
+] as const;
+
+export function getLivingFamilyMembers(state: GameState): Array<
+  FamilyMemberMeta & { fullName: string; relationship: number }
+> {
+  return FAMILY_META.filter((m) => state.family[m.id].alive).map((m) => ({
+    ...m,
+    fullName: `${m.firstName} ${state.civilian.surname}`,
+    relationship: state.family[m.id].relationship,
+  }));
+}
+
+export function getDeceasedFamilyMembers(state: GameState): Array<
+  FamilyMemberMeta & { fullName: string; lossCause?: string }
+> {
+  return FAMILY_META.filter((m) => !state.family[m.id].alive).map((m) => ({
+    ...m,
+    fullName: `${m.firstName} ${state.civilian.surname}`,
+    lossCause: state.family[m.id].lossCause,
+  }));
+}
+
+/**
+ * Derives alignmentPath dynamically from accumulated Hero / Vigilante / Villain scores.
+ * Never locked by a single binary choice; evolves organically across chapters.
+ */
+export function deriveAlignmentPath(scores: AlignmentScores): AlignmentPath {
+  const { hero, vigilante, villain } = scores;
+  const highest = Math.max(hero, vigilante, villain);
+  if (highest < 10) {
+    return 'undecided';
+  }
+  if (villain > hero && villain > vigilante) {
+    return 'villain';
+  }
+  if (hero > vigilante && hero > villain) {
+    return 'hero';
+  }
+  if (vigilante >= hero && vigilante >= villain) {
+    return 'vigilante';
+  }
+  // Tie between hero and villain defaults to gray vigilante middle ground
+  return 'vigilante';
+}
+
+export function addAlignmentScore(
+  state: GameState,
+  axis: keyof AlignmentScores,
+  amount: number,
+): AlignmentPath {
+  state.alignmentScores[axis] = Math.max(0, Math.round(state.alignmentScores[axis] + amount));
+  state.alignmentPath = deriveAlignmentPath(state.alignmentScores);
+  return state.alignmentPath;
+}
 
 export function clamp(value: number, min = 0, max = 100): number {
   return Math.max(min, Math.min(max, Math.round(value)));
@@ -22,7 +97,12 @@ export function addAttribute(state: GameState, key: keyof Attributes, delta: num
   }
 }
 
-export function addSkill(state: GameState, key: keyof Skills, delta: number, applyLearning = true): number {
+export function addSkill(
+  state: GameState,
+  key: keyof Skills,
+  delta: number,
+  applyLearning = true,
+): number {
   const effectiveDelta =
     applyLearning && delta > 0 && state.powers.hasEnhancedLearning ? delta * 2 : delta;
   const before = state.skills[key];

@@ -14,6 +14,33 @@ export const DifficultySchema = z.enum([
 ]);
 
 export const AlignmentPathSchema = z.enum(['undecided', 'hero', 'vigilante', 'villain']);
+
+export const AlignmentScoresSchema = z.object({
+  hero: finiteNumber,
+  vigilante: finiteNumber,
+  villain: finiteNumber,
+});
+
+export const ChildhoodBackgroundSchema = z.enum([
+  'undecided',
+  'south_docks',
+  'east_rail',
+  'oakridge',
+]);
+
+export const FamilyMemberSchema = z.object({
+  alive: z.boolean(),
+  relationship: finiteNumber,
+  lossCause: z.string().optional(),
+});
+
+export const FamilySchema = z.object({
+  joshua: FamilyMemberSchema,
+  amanda: FamilyMemberSchema,
+  brian: FamilyMemberSchema,
+  rosemary: FamilyMemberSchema,
+});
+
 export const PronounsSchema = z.enum(['he', 'she', 'they']);
 export const OccupationSchema = z.enum([
   'reporter',
@@ -50,16 +77,15 @@ export const PersonalitySchema = z.object({
 });
 
 export const RelationshipsSchema = z.object({
-  elenaVance: finiteNumber,
-  marcusChen: finiteNumber,
-  nyx: finiteNumber,
+  detectiveHalloway: finiteNumber,
   armoryDealer: finiteNumber,
-  arisThorne: finiteNumber,
+  docksBroker: finiteNumber,
+  uhaContact: finiteNumber,
 });
 
 export const FactionsSchema = z.object({
   publicTrust: finiteNumber,
-  vanguardStanding: finiteNumber,
+  uhaStanding: finiteNumber,
   underworldInfamy: finiteNumber,
 });
 
@@ -202,9 +228,11 @@ export const GameStateSchema = z.object({
   cheatsUsed: z.array(z.string()).default([]),
   allForOneUnlocked: z.boolean().default(false),
   cheatAutoFinishWork: z.boolean().default(false),
-  // Keep string|null here so Smart Referential Recovery can handle renamed origins gracefully
+  childhoodBackground: ChildhoodBackgroundSchema,
+  family: FamilySchema,
   powerOrigin: z.string().nullable(),
   alignmentPath: AlignmentPathSchema,
+  alignmentScores: AlignmentScoresSchema,
   civilian: CivilianSchema,
   attributes: AttributesSchema,
   skills: SkillsSchema,
@@ -245,7 +273,7 @@ export const SaveSlotMetadataSchema = z.object({
 });
 
 export const ExportedSaveEnvelopeSchema = z.object({
-  format: z.literal('ascendant-neo-metropolis-save'),
+  format: z.enum(['ascendance-save', 'ascendant-neo-metropolis-save']),
   version: z.number().int().min(1),
   exportedAt: z.string().optional(),
   state: z.unknown(),
@@ -265,7 +293,6 @@ export function formatZodIssues(error: z.ZodError, maxIssues = 8): string[] {
   });
 }
 
-// Type-level check ensuring ValidatedGameStatePayload aligns closely with GameState
 export function asTypedGameState(parsed: ValidatedGameStatePayload): GameState {
   return parsed as unknown as GameState;
 }

@@ -101,8 +101,8 @@ export const App: React.FC = () => (
         <MainStage />
       </main>
       <footer className="footer-bar">
-        Ascendant: Neo-Metropolis · Vertical Slice Pilot (Prologue, Chapters 1–2 & City Hub) ·
-        Auto-saved locally in your browser
+        Ascendance · Fairfield City (Prologue, Chapter 1 & City Hub) · Auto-saved locally in your
+        browser
       </footer>
       <SavesModal />
       <SettingsModal />

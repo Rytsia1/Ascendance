@@ -1,16 +1,18 @@
 import type { SceneNode } from '../../../types/scene';
+import { getLivingFamilyMembers } from '../../../engine/stats';
 
 export const HUB_MAIN_SCENES: Record<string, SceneNode> = {
   hub_main: {
     id: 'hub_main',
     chapterNumber: 1,
-    chapterTitle: 'Downtime: Neo-Metropolis Hub',
+    chapterTitle: 'Fairfield City Hub',
     isCheckpoint: true,
     heading: (s) =>
-      `Neo-Metropolis Between Storms (${s.hubSlotsRemaining} ${s.hubSlotsRemaining === 1 ? 'Action Slot' : 'Action Slots'} Remaining)`,
+      `Fairfield City — Between Nights (${s.hubSlotsRemaining} ${s.hubSlotsRemaining === 1 ? 'Action Slot' : 'Action Slots'} Remaining)`,
     paragraphs: (s) => {
+      const living = getLivingFamilyMembers(s);
       const lines = [
-        `Dusk settles over ${s.civilian.apartment}. You have $${s.money.toLocaleString()} on hand, ${s.hp}/${s.maxHp} HP, and ${s.resourcePoints} Workshop Resource Points.`,
+        `Dusk settles over ${s.civilian.apartment} in Fairfield City. You have $${s.money.toLocaleString()} on hand, ${s.hp}/${s.maxHp} HP, and ${s.resourcePoints} Workshop Resource Points.`,
       ];
 
       if (!s.civilian.rentPaid) {
@@ -23,19 +25,25 @@ export const HUB_MAIN_SCENES: Record<string, SceneNode> = {
         );
       }
 
+      if (living.length > 0) {
+        lines.push(
+          `Checking in with ${living.map((m) => m.firstName).join(', ')} keeps you grounded when the mask starts feeling too heavy.`,
+        );
+      }
+
       if (s.hp < s.maxHp * 0.85) {
         lines.push(
-          'Your ribs still ache from combat. Visiting St. Jude Clinic—or letting regeneration run its course—might save your life at Pier 9.',
+          'Your ribs still ache from East Rail. Stopping by Mercy Corner Clinic—or letting regeneration work—will keep you sharp.',
         );
       }
 
       if (s.hubSlotsRemaining === 0) {
         lines.push(
-          'All three downtime evenings have passed. Intelligence on Harbor Pier 9 is hot—the window to strike or infiltrate opens tonight.',
+          'Your downtime evenings have passed. Whenever you are ready, wrap up Chapter 1 to review your emergent path and prepare for what hits Fairfield next.',
         );
       } else {
         lines.push(
-          'How will you spend your time before the Pier 9 operation? (Browsing Ironworks Armory and paying rent are free; major operations, training, social meetings, and crafting consume 1 Action Slot.)',
+          'How will you spend your evening in Fairfield City? (Visiting Ironworks Armory, Mercy Corner Clinic, and paying rent are free; major outings, training, family visits, and crafting take 1 Action Slot.)',
         );
       }
 
@@ -43,48 +51,60 @@ export const HUB_MAIN_SCENES: Record<string, SceneNode> = {
     },
     choices: [
       {
-        id: 'hub_go_ch2',
+        id: 'hub_conclude_ch1',
         label: (s) =>
           s.hubSlotsRemaining === 0
-            ? 'Launch Chapter 2: Head to Harbor Pier 9!'
-            : 'Skip remaining downtime and move directly on Harbor Pier 9 (Chapter 2).',
-        hint: { kind: 'path', label: 'Advances Story to Chapter 2' },
-        nextSceneId: 'ch2_start',
+            ? 'Conclude Chapter 1: View your Fairfield City Summary.'
+            : 'Wrap up downtime early and view your Chapter 1 Summary.',
+        hint: { kind: 'path', label: 'Completes Chapter 1 (Free-Play Hub remains open)' },
+        nextSceneId: 'ch1_end_summary',
+      },
+      {
+        id: 'hub_opt_family',
+        label: (s) => {
+          const living = getLivingFamilyMembers(s);
+          return living.length > 0
+            ? `Spend time with your family (${living.map((m) => m.firstName).join(', ')}).`
+            : 'Visit the quiet lakeside memorial bench to remember Joshua, Amanda, Brian, and Rosemary.';
+        },
+        visible: (s) => s.hubSlotsRemaining > 0,
+        hint: { kind: 'relationship', label: '1 Slot · Family Bonds & Rest' },
+        nextSceneId: 'hub_family',
       },
       {
         id: 'hub_opt_patrol',
-        label: 'Patrol the Neon District at night to stop syndicate thugs and earn city goodwill.',
-        visible: (s) => s.hubSlotsRemaining > 0 && s.alignmentPath !== 'villain',
-        hint: { kind: 'path', label: '1 Slot · Optional Alley Combat · Public Trust & Cash' },
+        label: 'Patrol East Rail & South Docks after dark to curb Ironjacks street crews.',
+        visible: (s) => s.hubSlotsRemaining > 0,
+        hint: { kind: 'path', label: '1 Slot · Optional Combat · Hero/Vigilante & Cash' },
         nextSceneId: 'hub_patrol',
       },
       {
         id: 'hub_opt_heist',
-        label: 'Hit an OmniCorp supply depot at midnight to steal cash and Resonance parts.',
-        visible: (s) => s.hubSlotsRemaining > 0 && s.alignmentPath === 'villain',
-        hint: { kind: 'path', label: '1 Slot · Big Cash + Resource Points' },
+        label: 'Hit an Ironjacks smuggler lockup near the rail yards for dirty cash and salvage.',
+        visible: (s) => s.hubSlotsRemaining > 0,
+        hint: { kind: 'path', label: '1 Slot · Villain/Vigilante · Big Cash + Resource Points' },
         nextSceneId: 'hub_heist',
       },
       {
         id: 'hub_opt_operations',
         label: (s) =>
           s.alignmentPath === 'villain'
-            ? 'Found your Criminal Syndicate (choose a racket, recruit enforcers, gain weekly income & Chapter 2 backup).'
-            : 'Organize a Civic Watch & Informant Network (gain city intel, community funds & Chapter 2 tactical support).',
+            ? 'Claim South Docks turf and build your own Criminal Crew (weekly cash & muscle).'
+            : 'Organize a Fairfield Civic Watch & Tip Network (community intel & support).',
         visible: (s) => s.hubSlotsRemaining > 0 && !s.syndicate.active,
-        hint: { kind: 'path', label: '1 Slot · Unlocks Faction Operations & Boss Assist' },
+        hint: { kind: 'path', label: '1 Slot · Unlocks City Operations' },
         nextSceneId: 'hub_operations',
       },
       {
         id: 'hub_opt_job',
         label: (s) =>
-          `Tend to your civilian life (${s.civilian.occupationLabel} — work project ${s.civilian.workProgress}%, pay rent $${s.civilian.monthlyRent}).`,
+          `Tend to your civilian life (${s.civilian.occupationLabel} — work project ${s.civilian.workProgress}%, rent $${s.civilian.monthlyRent}).`,
         hint: { kind: 'cost', label: 'Pay Rent (Free) or Work Shift (1 Slot)' },
         nextSceneId: 'hub_day_job',
       },
       {
         id: 'hub_opt_train',
-        label: 'Train your skills (Martial Arts Gym, Firing Range, or Research Library).',
+        label: 'Train your skills (Fairfield Boxing Club, Lakefront Range, or Public Archive).',
         visible: (s) => s.hubSlotsRemaining > 0,
         hint: (s) => ({
           kind: 'skill',
@@ -96,13 +116,13 @@ export const HUB_MAIN_SCENES: Record<string, SceneNode> = {
       },
       {
         id: 'hub_opt_armory',
-        label: 'Visit Ironworks Armory to buy melee weapons, firearms, Kevlar armor, or Med-Stims.',
+        label: 'Visit Ironworks Surplus & Armory for melee gear, firearms, Kevlar, or Med-Kits.',
         hint: { kind: 'cost', label: 'Free Visit · Weapons & Armor Shop' },
         nextSceneId: 'hub_armory',
       },
       {
         id: 'hub_opt_workshop',
-        label: 'Enter your Apartment Workshop to buy/scavenge Resource Points and craft upgrades.',
+        label: 'Use your Apartment Workshop to buy/scavenge Resource Points and craft upgrades.',
         visible: (s) =>
           s.attributes.intelligence >= 15 || s.powerOrigin === 'inventor' || s.resourcePoints > 0,
         hint: { kind: 'skill', label: 'Crafting & Inventor Upgrades' },
@@ -110,14 +130,14 @@ export const HUB_MAIN_SCENES: Record<string, SceneNode> = {
       },
       {
         id: 'hub_opt_social',
-        label: 'Meet a key contact (Captain Elena Vance, Marcus Chen, or Nyx) for intel & bonding.',
+        label: 'Meet a Fairfield City contact (Detective Halloway, Sal at South Docks, or UHA Liaison).',
         visible: (s) => s.hubSlotsRemaining > 0,
-        hint: { kind: 'relationship', label: '1 Slot · Relationships & Pier 9 Intel' },
+        hint: { kind: 'relationship', label: '1 Slot · Faction & Street Contacts' },
         nextSceneId: 'hub_social',
       },
       {
         id: 'hub_opt_clinic',
-        label: (s) => `Visit St. Jude Night Clinic to restore your HP (${s.hp}/${s.maxHp}).`,
+        label: (s) => `Visit Mercy Corner Clinic to restore your HP (${s.hp}/${s.maxHp}).`,
         visible: (s) => s.hp < s.maxHp,
         hint: { kind: 'cost', label: '$250 Full Heal (Free Slot)' },
         nextSceneId: 'hub_clinic',

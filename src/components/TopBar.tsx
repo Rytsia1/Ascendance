@@ -12,7 +12,7 @@ export const TopBar: React.FC = () => {
     <header className="topbar">
       <div className="topbar-inner">
         <div className="topbar-brand">
-          <span className="topbar-title">Ascendant: Neo-Metropolis</span>
+          <span className="topbar-title">Ascendance</span>
           <span className="topbar-subtitle">
             {gameState.chapterTitle}
             {alias !== 'Unmasked' ? ` · ${alias}` : ''}

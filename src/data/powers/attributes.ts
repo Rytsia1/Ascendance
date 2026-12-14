@@ -170,7 +170,7 @@ export const ATTRIBUTE_POWERS: PowerDefinition[] = [
     category: 'attributes',
     cost: 120,
     exclusiveGroup: 'int_boost',
-    summary: 'Comprehend Resonance quantum tech and craft top-tier systems.',
+    summary: 'Comprehend Magliblirium-grade physics and craft top-tier systems.',
     apply: (s) => addAttribute(s, 'intelligence', 40),
   },
   {

@@ -125,7 +125,7 @@ export const OFFENSIVE_MELEE_POWERS: PowerDefinition[] = [
     name: 'Energy-Channeled Melee (+20 Weapon Dmg)',
     category: 'offensive',
     cost: 30,
-    summary: 'Infuse any equipped melee weapon with raw Resonance energy (+20 damage).',
+    summary: 'Infuse any equipped melee weapon with raw Magliblirium energy (+20 damage).',
     apply: (s) => {
       s.powers.channelMelee = true;
     },

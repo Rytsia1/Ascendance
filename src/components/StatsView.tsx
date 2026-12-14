@@ -65,13 +65,7 @@ export const StatsView: React.FC<StatsViewProps> = ({ state, onReturn }) => {
         <>
           <IdentityAndOpsSection state={state} />
           <AttributesAndSkillsSection attributes={state.attributes} skills={state.skills} />
-          <PersonalityAndSocialSection
-            alignmentPath={state.alignmentPath}
-            personality={state.personality}
-            relationships={state.relationships}
-            factions={state.factions}
-            dealerName={state.dealerName}
-          />
+          <PersonalityAndSocialSection state={state} />
           <PowersListSection purchasedIds={state.powers.purchasedIds} />
         </>
       )}

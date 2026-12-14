@@ -1,6 +1,6 @@
 import type { SceneNode } from '../../types/scene';
 
-export type SceneChunkId = 'setup' | 'prologue' | 'chapter1' | 'hub' | 'chapter2';
+export type SceneChunkId = 'setup' | 'prologue' | 'chapter1' | 'hub';
 
 export interface SceneChunkManifestEntry {
   id: SceneChunkId;
@@ -19,7 +19,6 @@ export const CHAPTER_CHUNKS: Record<SceneChunkId, SceneChunkManifestEntry> = {
       'identity_name',
       'identity_surname',
       'identity_pronouns',
-      'identity_occupation',
     ],
     prefetchNext: ['prologue'],
     load: () => import('./setup').then((m) => m.SETUP_SCENES),
@@ -27,11 +26,18 @@ export const CHAPTER_CHUNKS: Record<SceneChunkId, SceneChunkManifestEntry> = {
   prologue: {
     id: 'prologue',
     sceneIds: [
-      'prologue_awakening',
+      'prologue_childhood_sky',
+      'prologue_family_joshua',
+      'prologue_family_amanda',
+      'prologue_family_brian',
+      'prologue_family_rosemary',
+      'prologue_civilian_life',
+      'prologue_worldview',
+      'prologue_magliblirium',
       'prologue_power_forge',
       'prologue_alias',
       'prologue_costume',
-      'prologue_mindset',
+      'prologue_timeskip',
     ],
     prefetchNext: ['chapter1'],
     load: () => import('./prologue').then((m) => m.PROLOGUE_SCENES),
@@ -40,14 +46,16 @@ export const CHAPTER_CHUNKS: Record<SceneChunkId, SceneChunkManifestEntry> = {
     id: 'chapter1',
     sceneIds: [
       'ch1_start',
-      'ch1_meridian_approach',
-      'ch1_volt_jack_standoff',
-      'ch1_volt_jack_combat',
-      'ch1_volt_jack_victory',
-      'ch1_volt_jack_parley',
-      'ch1_volt_jack_defeat',
-      'ch1_core_choice',
-      'ch1_aftermath',
+      'ch1_patrol_start',
+      'ch1_bodega_dilemma',
+      'ch1_sledge_standoff',
+      'ch1_sledge_combat',
+      'ch1_sledge_victory',
+      'ch1_sledge_parley',
+      'ch1_sledge_defeat',
+      'ch1_gray_aftermath',
+      'ch1_morning_after',
+      'ch1_end_summary',
     ],
     prefetchNext: ['hub'],
     load: () => import('./chapter1').then((m) => m.CHAPTER1_SCENES),
@@ -67,25 +75,11 @@ export const CHAPTER_CHUNKS: Record<SceneChunkId, SceneChunkManifestEntry> = {
       'hub_clinic',
       'hub_armory',
       'hub_workshop',
+      'hub_family',
       'hub_social',
     ],
-    prefetchNext: ['chapter2'],
+    prefetchNext: ['chapter1'],
     load: () => import('./hub').then((m) => m.HUB_SCENES),
-  },
-  chapter2: {
-    id: 'chapter2',
-    sceneIds: [
-      'ch2_start',
-      'ch2_lab_confrontation',
-      'ch2_boss_combat_aegis',
-      'ch2_boss_combat_kestrel',
-      'ch2_boss_victory',
-      'ch2_boss_defeat',
-      'ch2_climax_choice',
-      'ch2_epilogue',
-    ],
-    prefetchNext: ['hub'],
-    load: () => import('./chapter2').then((m) => m.CHAPTER2_SCENES),
   },
 };
 

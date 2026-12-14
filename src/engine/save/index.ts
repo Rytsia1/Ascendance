@@ -285,7 +285,7 @@ export function deleteSaveSlot(slotIndex: number): void {
 export function exportSaveToJson(state: GameState): string {
   return JSON.stringify(
     {
-      format: 'ascendant-neo-metropolis-save',
+      format: 'ascendance-save',
       version: GAME_STATE_VERSION,
       exportedAt: new Date().toISOString(),
       state,
