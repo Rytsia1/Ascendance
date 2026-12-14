@@ -1,5 +1,4 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
-import type { GameState } from '../types/gameState';
 import type { CorruptBackupEntry, SaveSlotEntry } from '../types/save';
 import {
   clearCorruptBackup,
@@ -11,13 +10,7 @@ import {
   loadChapterCheckpointResult,
   writeSaveSlot,
 } from '../engine/saveManager';
-
-interface SavesModalProps {
-  open: boolean;
-  state: GameState;
-  onClose: () => void;
-  onLoadState: (loaded: GameState, notice: string, warnings?: string[]) => void;
-}
+import { useGame, useGameUi } from '../store/GameContext';
 
 function downloadJsonBlob(content: string, filename: string): void {
   const blob = new Blob([content], { type: 'application/json' });
@@ -29,12 +22,11 @@ function downloadJsonBlob(content: string, filename: string): void {
   URL.revokeObjectURL(url);
 }
 
-export const SavesModal: React.FC<SavesModalProps> = ({
-  open,
-  state,
-  onClose,
-  onLoadState,
-}) => {
+export const SavesModal: React.FC = () => {
+  const { gameState: state, loadSavedState } = useGame();
+  const { savesOpen: open, setSavesOpen } = useGameUi();
+  const onClose = () => setSavesOpen(false);
+
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const [entries, setEntries] = useState<SaveSlotEntry[]>(() => listSaveSlotEntries());
@@ -90,7 +82,7 @@ export const SavesModal: React.FC<SavesModalProps> = ({
     const label = entry.migratedFrom
       ? `Loaded save: ${entry.slot.label} (migrated from v${entry.migratedFrom}).`
       : `Loaded save: ${entry.slot.label}.`;
-    onLoadState(entry.slot.state, label, entry.warnings);
+    loadSavedState(entry.slot.state, label, entry.warnings);
     onClose();
   };
 
@@ -121,7 +113,7 @@ export const SavesModal: React.FC<SavesModalProps> = ({
     const notice = res.migratedFrom
       ? `Imported ${sourceLabel} (migrated from v${res.migratedFrom}).`
       : `Imported ${sourceLabel} successfully!`;
-    onLoadState(res.state, notice, res.warnings);
+    loadSavedState(res.state, notice, res.warnings);
     onClose();
   };
 
@@ -172,7 +164,8 @@ export const SavesModal: React.FC<SavesModalProps> = ({
         >
           <div className="slot-meta">
             <strong style={{ color: 'var(--danger)' }}>
-              Quarantined Corrupted {corruptBackup.source === 'autosave' ? 'Auto-Save' : 'Checkpoint'}
+              Quarantined Corrupted{' '}
+              {corruptBackup.source === 'autosave' ? 'Auto-Save' : 'Checkpoint'}
             </strong>
             <span className="slot-sub">{corruptBackup.error}</span>
             {corruptBackup.issues.slice(0, 3).map((issue, idx) => (
@@ -221,7 +214,7 @@ export const SavesModal: React.FC<SavesModalProps> = ({
             type="button"
             className="btn"
             onClick={() => {
-              onLoadState(
+              loadSavedState(
                 checkpointResult.state!,
                 `Restored chapter checkpoint (${checkpointResult.state!.chapterTitle}).`,
                 checkpointResult.warnings,

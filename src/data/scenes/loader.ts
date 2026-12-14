@@ -1,0 +1,208 @@
+import type { SceneNode } from '../../types/scene';
+
+export type SceneChunkId = 'setup' | 'prologue' | 'chapter1' | 'hub' | 'chapter2';
+
+export interface SceneChunkManifestEntry {
+  id: SceneChunkId;
+  sceneIds: readonly string[];
+  prefetchNext: readonly SceneChunkId[];
+  load: () => Promise<Record<string, SceneNode>>;
+}
+
+export const CHAPTER_CHUNKS: Record<SceneChunkId, SceneChunkManifestEntry> = {
+  setup: {
+    id: 'setup',
+    sceneIds: [
+      'title_screen',
+      'difficulty_menu',
+      'cheat_console',
+      'identity_name',
+      'identity_surname',
+      'identity_pronouns',
+      'identity_occupation',
+    ],
+    prefetchNext: ['prologue'],
+    load: () => import('./setup').then((m) => m.SETUP_SCENES),
+  },
+  prologue: {
+    id: 'prologue',
+    sceneIds: [
+      'prologue_awakening',
+      'prologue_power_forge',
+      'prologue_alias',
+      'prologue_costume',
+      'prologue_mindset',
+    ],
+    prefetchNext: ['chapter1'],
+    load: () => import('./prologue').then((m) => m.PROLOGUE_SCENES),
+  },
+  chapter1: {
+    id: 'chapter1',
+    sceneIds: [
+      'ch1_start',
+      'ch1_meridian_approach',
+      'ch1_volt_jack_standoff',
+      'ch1_volt_jack_combat',
+      'ch1_volt_jack_victory',
+      'ch1_volt_jack_parley',
+      'ch1_volt_jack_defeat',
+      'ch1_core_choice',
+      'ch1_aftermath',
+    ],
+    prefetchNext: ['hub'],
+    load: () => import('./chapter1').then((m) => m.CHAPTER1_SCENES),
+  },
+  hub: {
+    id: 'hub',
+    sceneIds: [
+      'hub_main',
+      'hub_patrol',
+      'hub_patrol_combat',
+      'hub_patrol_win',
+      'hub_patrol_loss',
+      'hub_heist',
+      'hub_operations',
+      'hub_day_job',
+      'hub_train',
+      'hub_clinic',
+      'hub_armory',
+      'hub_workshop',
+      'hub_social',
+    ],
+    prefetchNext: ['chapter2'],
+    load: () => import('./hub').then((m) => m.HUB_SCENES),
+  },
+  chapter2: {
+    id: 'chapter2',
+    sceneIds: [
+      'ch2_start',
+      'ch2_lab_confrontation',
+      'ch2_boss_combat_aegis',
+      'ch2_boss_combat_kestrel',
+      'ch2_boss_victory',
+      'ch2_boss_defeat',
+      'ch2_climax_choice',
+      'ch2_epilogue',
+    ],
+    prefetchNext: ['hub'],
+    load: () => import('./chapter2').then((m) => m.CHAPTER2_SCENES),
+  },
+};
+
+const SCENE_TO_CHUNK = new Map<string, SceneChunkId>();
+for (const entry of Object.values(CHAPTER_CHUNKS)) {
+  for (const sceneId of entry.sceneIds) {
+    SCENE_TO_CHUNK.set(sceneId, entry.id);
+  }
+}
+
+/**
+ * Lightweight static set of all known scene IDs across every chapter.
+ * Lets save validation and routing verify scene IDs without eagerly importing chapter prose.
+ */
+export const KNOWN_SCENE_IDS: ReadonlySet<string> = new Set(SCENE_TO_CHUNK.keys());
+
+const loadedChunks = new Set<SceneChunkId>();
+const inFlightChunks = new Map<SceneChunkId, Promise<void>>();
+const sceneCache: Record<string, SceneNode> = {};
+
+export function resolveChunkForScene(sceneId: string): SceneChunkId | null {
+  return SCENE_TO_CHUNK.get(sceneId) ?? null;
+}
+
+export function getLoadedScene(sceneId: string): SceneNode | undefined {
+  return sceneCache[sceneId];
+}
+
+export function getLoadedChunkIds(): SceneChunkId[] {
+  return Array.from(loadedChunks);
+}
+
+export async function loadSceneChunk(chunkId: SceneChunkId): Promise<void> {
+  if (loadedChunks.has(chunkId)) return;
+
+  const existing = inFlightChunks.get(chunkId);
+  if (existing) {
+    await existing;
+    return;
+  }
+
+  const entry = CHAPTER_CHUNKS[chunkId];
+  const promise = entry
+    .load()
+    .then((scenes) => {
+      Object.assign(sceneCache, scenes);
+      loadedChunks.add(chunkId);
+    })
+    .finally(() => {
+      inFlightChunks.delete(chunkId);
+    });
+
+  inFlightChunks.set(chunkId, promise);
+  await promise;
+}
+
+export function prefetchChunk(chunkId: SceneChunkId): void {
+  if (loadedChunks.has(chunkId) || inFlightChunks.has(chunkId)) return;
+  void loadSceneChunk(chunkId).catch(() => {
+    // Silent background prefetch failure is safe; foreground navigation retries cleanly.
+  });
+}
+
+export async function ensureSceneLoaded(
+  sceneId: string,
+  options: { prefetchAdjacent?: boolean } = {},
+): Promise<SceneNode> {
+  const { prefetchAdjacent = true } = options;
+
+  const cached = sceneCache[sceneId];
+  if (cached) {
+    if (prefetchAdjacent) {
+      const chunkId = resolveChunkForScene(sceneId);
+      if (chunkId) {
+        for (const nextChunk of CHAPTER_CHUNKS[chunkId].prefetchNext) {
+          prefetchChunk(nextChunk);
+        }
+      }
+    }
+    return cached;
+  }
+
+  const chunkId = resolveChunkForScene(sceneId);
+  if (chunkId) {
+    await loadSceneChunk(chunkId);
+    const loaded = sceneCache[sceneId];
+    if (loaded) {
+      if (prefetchAdjacent) {
+        for (const nextChunk of CHAPTER_CHUNKS[chunkId].prefetchNext) {
+          prefetchChunk(nextChunk);
+        }
+      }
+      return loaded;
+    }
+  }
+
+  // Fallback for unregistered dynamic scenes: load any remaining chunks before throwing
+  const allChunkIds = Object.keys(CHAPTER_CHUNKS) as SceneChunkId[];
+  await Promise.all(allChunkIds.map((id) => loadSceneChunk(id)));
+  const fallback = sceneCache[sceneId];
+  if (!fallback) {
+    throw new Error(`Missing scene node: "${sceneId}"`);
+  }
+  return fallback;
+}
+
+export async function loadAllScenes(): Promise<Record<string, SceneNode>> {
+  const allChunkIds = Object.keys(CHAPTER_CHUNKS) as SceneChunkId[];
+  await Promise.all(allChunkIds.map((id) => loadSceneChunk(id)));
+  return { ...sceneCache };
+}
+
+/** Test utility to reset the in-memory dynamic chunk cache between test cases. */
+export function resetSceneLoaderCache(): void {
+  loadedChunks.clear();
+  inFlightChunks.clear();
+  for (const key of Object.keys(sceneCache)) {
+    delete sceneCache[key];
+  }
+}

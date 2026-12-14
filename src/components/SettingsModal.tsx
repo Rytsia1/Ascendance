@@ -1,19 +1,12 @@
 import React, { useEffect, useId, useRef } from 'react';
-import type { FontFamilySetting, FontSizeSetting, ThemeSetting, UserSettings } from '../types/save';
+import type { FontFamilySetting, FontSizeSetting, ThemeSetting } from '../types/save';
+import { useGameSettings, useGameUi } from '../store/GameContext';
 
-interface SettingsModalProps {
-  open: boolean;
-  settings: UserSettings;
-  onUpdate: (next: UserSettings) => void;
-  onClose: () => void;
-}
+export const SettingsModal: React.FC = () => {
+  const { settings, updateSettings } = useGameSettings();
+  const { settingsOpen: open, setSettingsOpen } = useGameUi();
+  const onClose = () => setSettingsOpen(false);
 
-export const SettingsModal: React.FC<SettingsModalProps> = ({
-  open,
-  settings,
-  onUpdate,
-  onClose,
-}) => {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
 
@@ -45,9 +38,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     return () => dialog.removeEventListener('click', onClick);
   }, []);
 
-  const setTheme = (theme: ThemeSetting) => onUpdate({ ...settings, theme });
-  const setFontSize = (fontSize: FontSizeSetting) => onUpdate({ ...settings, fontSize });
-  const setFontFamily = (fontFamily: FontFamilySetting) => onUpdate({ ...settings, fontFamily });
+  const setTheme = (theme: ThemeSetting) => updateSettings({ ...settings, theme });
+  const setFontSize = (fontSize: FontSizeSetting) => updateSettings({ ...settings, fontSize });
+  const setFontFamily = (fontFamily: FontFamilySetting) =>
+    updateSettings({ ...settings, fontFamily });
 
   return (
     <dialog
@@ -126,7 +120,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           id="toggle-hints"
           type="checkbox"
           checked={settings.showHints}
-          onChange={(e) => onUpdate({ ...settings, showHints: e.target.checked })}
+          onChange={(e) => updateSettings({ ...settings, showHints: e.target.checked })}
         />
       </div>
     </dialog>

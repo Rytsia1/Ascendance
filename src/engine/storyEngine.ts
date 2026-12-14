@@ -1,5 +1,6 @@
 import type { GameState } from '../types/gameState';
 import type { ChoiceOption, SceneNode } from '../types/scene';
+import { ensureSceneLoaded } from '../data/scenes';
 import { cloneGameState } from './initialState';
 import { startCombatEncounter } from './combat';
 import { evaluateAchievements } from './achievements';
@@ -111,4 +112,33 @@ export function executeChoice(
       : choice.nextSceneId ?? working.currentSceneId;
 
   return transitionToScene(working, targetId, registry, persist);
+}
+
+export async function transitionToSceneAsync(
+  prevState: GameState,
+  nextSceneId: string,
+  persist = true,
+): Promise<GameState> {
+  const nextScene = await ensureSceneLoaded(nextSceneId);
+  return transitionToScene(prevState, nextSceneId, { [nextSceneId]: nextScene }, persist);
+}
+
+export async function executeChoiceAsync(
+  prevState: GameState,
+  choice: ChoiceOption,
+  persist = true,
+): Promise<GameState> {
+  const working = cloneGameState(prevState);
+  working.narrativeFeed = [];
+
+  if (choice.effect) {
+    choice.effect(working);
+  }
+
+  const targetId =
+    typeof choice.nextSceneId === 'function'
+      ? choice.nextSceneId(working)
+      : choice.nextSceneId ?? working.currentSceneId;
+
+  return transitionToSceneAsync(working, targetId, persist);
 }

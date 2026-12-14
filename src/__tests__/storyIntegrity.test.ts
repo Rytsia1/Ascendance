@@ -1,22 +1,52 @@
 import { describe, expect, it } from 'vitest';
-import { SCENE_REGISTRY } from '../data/scenes';
+import {
+  KNOWN_SCENE_IDS,
+  ensureSceneLoaded,
+  getLoadedChunkIds,
+  getLoadedScene,
+  loadAllScenes,
+  resetSceneLoaderCache,
+  resolveChunkForScene,
+} from '../data/scenes';
 import { createInitialGameState } from '../engine/initialState';
-import { executeChoice, transitionToScene } from '../engine/storyEngine';
+import { executeChoiceAsync, transitionToSceneAsync } from '../engine/storyEngine';
 import { ENEMIES } from '../data/enemies';
 
-describe('Story Graph Integrity & End-to-End Flow', () => {
-  it('ensures every static nextSceneId, combat target, and enemyId resolves cleanly', () => {
+describe('Story Graph Integrity, Dynamic Lazy Loading & End-to-End Flow', () => {
+  it('loads only the requested chapter chunk on demand before loading others', async () => {
+    resetSceneLoaderCache();
+    expect(getLoadedChunkIds()).toEqual([]);
+
+    const title = await ensureSceneLoaded('title_screen', { prefetchAdjacent: false });
+    expect(title.id).toBe('title_screen');
+    expect(getLoadedChunkIds()).toEqual(['setup']);
+    expect(getLoadedScene('ch2_start')).toBeUndefined();
+
+    const ch2 = await ensureSceneLoaded('ch2_start', { prefetchAdjacent: false });
+    expect(ch2.id).toBe('ch2_start');
+    expect(getLoadedChunkIds()).toContain('chapter2');
+    expect(getLoadedChunkIds()).not.toContain('hub');
+    expect(getLoadedScene('ch2_start')?.id).toBe('ch2_start');
+  });
+
+  it('ensures KNOWN_SCENE_IDS matches all loaded scenes 1:1 and every link resolves cleanly', async () => {
+    const registry = await loadAllScenes();
     const sampleState = createInitialGameState();
 
-    for (const [id, scene] of Object.entries(SCENE_REGISTRY)) {
+    const loadedIds = Object.keys(registry).sort();
+    const manifestIds = Array.from(KNOWN_SCENE_IDS).sort();
+    expect(manifestIds).toEqual(loadedIds);
+
+    for (const [id, scene] of Object.entries(registry)) {
       expect(scene.id).toBe(id);
+      expect(resolveChunkForScene(id)).not.toBeNull();
       expect(scene.paragraphs(sampleState).length).toBeGreaterThan(0);
 
       if (scene.choices) {
         for (const choice of scene.choices) {
           if (typeof choice.nextSceneId === 'string') {
             expect(
-              SCENE_REGISTRY[choice.nextSceneId],
+              registry[choice.nextSceneId],
               `Broken choice target "${choice.nextSceneId}" in scene "${id}"`,
             ).toBeDefined();
           }
@@ -24,65 +54,62 @@ describe('Story Graph Integrity & End-to-End Flow', () => {
       }
 
       if (scene.powerForgeNextSceneId) {
-        expect(SCENE_REGISTRY[scene.powerForgeNextSceneId]).toBeDefined();
+        expect(registry[scene.powerForgeNextSceneId]).toBeDefined();
       }
 
       if (scene.combat) {
         expect(ENEMIES[scene.combat.enemyId]).toBeDefined();
-        expect(SCENE_REGISTRY[scene.combat.victorySceneId]).toBeDefined();
-        expect(SCENE_REGISTRY[scene.combat.defeatSceneId]).toBeDefined();
+        expect(registry[scene.combat.victorySceneId]).toBeDefined();
+        expect(registry[scene.combat.defeatSceneId]).toBeDefined();
         if (scene.combat.parleySceneId) {
-          expect(SCENE_REGISTRY[scene.combat.parleySceneId]).toBeDefined();
+          expect(registry[scene.combat.parleySceneId]).toBeDefined();
         }
       }
     }
   });
 
-  it('can traverse from Title Screen through Prologue, Chapter 1, Hub, and Chapter 2 Epilogue', () => {
+  it('can traverse async from Title Screen through Prologue, Chapter 1, Hub, and Chapter 2 Epilogue', async () => {
+    const registry = await loadAllScenes();
     let state = createInitialGameState();
 
-    // Title -> Identity
-    state = executeChoice(state, SCENE_REGISTRY.title_screen.choices![0], SCENE_REGISTRY, false);
+    state = await executeChoiceAsync(state, registry.title_screen.choices![0], false);
     expect(state.currentSceneId).toBe('identity_name');
 
-    // Submit names
     state.civilian.firstName = 'Jordan';
     state.civilian.surname = 'Voss';
-    state = transitionToScene(state, 'identity_pronouns', SCENE_REGISTRY, false);
-    state = executeChoice(state, SCENE_REGISTRY.identity_pronouns.choices![0], SCENE_REGISTRY, false);
-    state = executeChoice(state, SCENE_REGISTRY.identity_occupation.choices![1], SCENE_REGISTRY, false);
+    state = await transitionToSceneAsync(state, 'identity_pronouns', false);
+    state = await executeChoiceAsync(state, registry.identity_pronouns.choices![0], false);
+    state = await executeChoiceAsync(state, registry.identity_occupation.choices![1], false);
     expect(state.currentSceneId).toBe('prologue_awakening');
 
-    // Pick Inventor Origin -> Power Forge -> Alias -> Costume -> Mindset -> Chapter 1
-    state = executeChoice(state, SCENE_REGISTRY.prologue_awakening.choices![9], SCENE_REGISTRY, false);
+    state = await executeChoiceAsync(state, registry.prologue_awakening.choices![9], false);
     expect(state.powerOrigin).toBe('inventor');
     expect(state.currentSceneId).toBe('prologue_power_forge');
 
     state.civilian.alias = 'Arcforge';
     state.flags['finished_power_forge'] = true;
-    state = transitionToScene(state, 'prologue_costume', SCENE_REGISTRY, false);
-    state = executeChoice(state, SCENE_REGISTRY.prologue_costume.choices![0], SCENE_REGISTRY, false);
-    state = executeChoice(state, SCENE_REGISTRY.prologue_mindset.choices![0], SCENE_REGISTRY, false);
+    state = await transitionToSceneAsync(state, 'prologue_costume', false);
+    state = await executeChoiceAsync(state, registry.prologue_costume.choices![0], false);
+    state = await executeChoiceAsync(state, registry.prologue_mindset.choices![0], false);
     expect(state.currentSceneId).toBe('ch1_start');
 
-    // Advance Chapter 1 -> Moral Fork (Hero) -> Hub -> Chapter 2 -> Epilogue
-    state = transitionToScene(state, 'ch1_core_choice', SCENE_REGISTRY, false);
-    state = executeChoice(state, SCENE_REGISTRY.ch1_core_choice.choices![0], SCENE_REGISTRY, false);
+    state = await transitionToSceneAsync(state, 'ch1_core_choice', false);
+    state = await executeChoiceAsync(state, registry.ch1_core_choice.choices![0], false);
     expect(state.alignmentPath).toBe('hero');
 
-    state = executeChoice(state, SCENE_REGISTRY.ch1_aftermath.choices![0], SCENE_REGISTRY, false);
+    state = await executeChoiceAsync(state, registry.ch1_aftermath.choices![0], false);
     expect(state.currentSceneId).toBe('hub_main');
     expect(state.hubSlotsRemaining).toBe(3);
 
-    // Jump to Chapter 2 -> Climax -> Epilogue
-    state = transitionToScene(state, 'ch2_climax_choice', SCENE_REGISTRY, false);
-    state = executeChoice(state, SCENE_REGISTRY.ch2_climax_choice.choices![0], SCENE_REGISTRY, false);
+    state = await transitionToSceneAsync(state, 'ch2_climax_choice', false);
+    state = await executeChoiceAsync(state, registry.ch2_climax_choice.choices![0], false);
     expect(state.currentSceneId).toBe('ch2_epilogue');
     expect(state.flags['pilot_completed']).toBe(true);
     expect(state.unlockedAchievements).toContain('pilot_complete');
   });
 
-  it('runs a full Villain + Syndicate + Workshop + Heist + Warden Kestrel boss playthrough', () => {
+  it('runs a full Villain + Syndicate + Workshop + Heist + Warden Kestrel boss playthrough async', async () => {
+    const registry = await loadAllScenes();
     let state = createInitialGameState();
     state.powerOrigin = 'darkness';
     state.civilian.alias = 'Umbra Lord';
@@ -96,60 +123,53 @@ describe('Story Graph Integrity & End-to-End Flow', () => {
     state.powers.elementalWeaponName = 'dark scythe';
     state.powers.armorStrength = 20;
 
-    // Choose Villain Path at Chapter 1 Moral Fork
-    state = transitionToScene(state, 'ch1_core_choice', SCENE_REGISTRY, false);
-    const villainChoice = SCENE_REGISTRY.ch1_core_choice.choices!.find(
+    state = await transitionToSceneAsync(state, 'ch1_core_choice', false);
+    const villainChoice = registry.ch1_core_choice.choices!.find(
       (c) => c.id === 'choose_path_villain',
     )!;
-    state = executeChoice(state, villainChoice, SCENE_REGISTRY, false);
+    state = await executeChoiceAsync(state, villainChoice, false);
     expect(state.alignmentPath).toBe('villain');
     expect(state.money).toBeGreaterThanOrEqual(2800);
 
-    // Enter Hub (3 slots)
-    state = executeChoice(state, SCENE_REGISTRY.ch1_aftermath.choices![0], SCENE_REGISTRY, false);
+    state = await executeChoiceAsync(state, registry.ch1_aftermath.choices![0], false);
     expect(state.currentSceneId).toBe('hub_main');
 
-    // Slot 1: Found Criminal Syndicate
-    state = transitionToScene(state, 'hub_operations', SCENE_REGISTRY, false);
-    const techRingChoice = SCENE_REGISTRY.hub_operations.choices!.find(
+    state = await transitionToSceneAsync(state, 'hub_operations', false);
+    const techRingChoice = registry.hub_operations.choices!.find(
       (c) => c.id === 'op_tech_smuggling',
     )!;
-    state = executeChoice(state, techRingChoice, SCENE_REGISTRY, false);
+    state = await executeChoiceAsync(state, techRingChoice, false);
     expect(state.syndicate.active).toBe(true);
     expect(state.syndicate.mode).toBe('syndicate');
     expect(state.hubSlotsRemaining).toBe(2);
 
-    // Slot 2: Midnight Heist
-    state = transitionToScene(state, 'hub_heist', SCENE_REGISTRY, false);
-    const heistChoice = SCENE_REGISTRY.hub_heist.choices!.find((c) => c.id === 'heist_smash')!;
-    state = executeChoice(state, heistChoice, SCENE_REGISTRY, false);
+    state = await transitionToSceneAsync(state, 'hub_heist', false);
+    const heistChoice = registry.hub_heist.choices!.find((c) => c.id === 'heist_smash')!;
+    state = await executeChoiceAsync(state, heistChoice, false);
     expect(state.hubSlotsRemaining).toBe(1);
     expect(state.resourcePoints).toBeGreaterThanOrEqual(18);
 
-    // Free Workshop Craft (Armor Plating)
-    state = transitionToScene(state, 'hub_workshop', SCENE_REGISTRY, false);
-    const craftArmor = SCENE_REGISTRY.hub_workshop.choices!.find(
+    state = await transitionToSceneAsync(state, 'hub_workshop', false);
+    const craftArmor = registry.hub_workshop.choices!.find(
       (c) => c.id === 'craft_upgrade_armor_plating',
     )!;
-    state = executeChoice(state, craftArmor, SCENE_REGISTRY, false);
+    state = await executeChoiceAsync(state, craftArmor, false);
     expect(state.powers.armorStrength).toBe(28);
     expect(state.flags['crafted_item']).toBe(true);
 
-    // Enter Chapter 2 -> Lab -> Warden Kestrel Boss Combat
-    state = transitionToScene(state, 'ch2_lab_confrontation', SCENE_REGISTRY, false);
-    const engageBoss = SCENE_REGISTRY.ch2_lab_confrontation.choices!.find(
+    state = await transitionToSceneAsync(state, 'ch2_lab_confrontation', false);
+    const engageBoss = registry.ch2_lab_confrontation.choices!.find(
       (c) => c.id === 'ch2_engage_boss',
     )!;
-    state = executeChoice(state, engageBoss, SCENE_REGISTRY, false);
+    state = await executeChoiceAsync(state, engageBoss, false);
     expect(state.currentSceneId).toBe('ch2_boss_combat_kestrel');
     expect(state.activeCombat?.enemyId).toBe('warden_kestrel');
 
-    // Verify climax & epilogue
-    state = transitionToScene(state, 'ch2_climax_choice', SCENE_REGISTRY, false);
-    const claimCat = SCENE_REGISTRY.ch2_climax_choice.choices!.find(
+    state = await transitionToSceneAsync(state, 'ch2_climax_choice', false);
+    const claimCat = registry.ch2_climax_choice.choices!.find(
       (c) => c.id === 'climax_villain_claim',
     )!;
-    state = executeChoice(state, claimCat, SCENE_REGISTRY, false);
+    state = await executeChoiceAsync(state, claimCat, false);
     expect(state.currentSceneId).toBe('ch2_epilogue');
     expect(state.syndicate.memberCount).toBe(12);
     expect(state.unlockedAchievements).toContain('syndicate_founder');

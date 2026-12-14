@@ -11,7 +11,7 @@ import { ACHIEVEMENTS } from '../../data/achievements';
 import { ENEMIES } from '../../data/enemies';
 import { ORIGIN_BY_ID } from '../../data/origins';
 import { POWER_BY_ID } from '../../data/powers';
-import { SCENE_REGISTRY } from '../../data/scenes';
+import { KNOWN_SCENE_IDS } from '../../data/scenes';
 
 export interface SaveReferenceContext {
   sceneIds: Set<string>;
@@ -23,7 +23,7 @@ export interface SaveReferenceContext {
 
 export function getDefaultReferenceContext(): SaveReferenceContext {
   return {
-    sceneIds: new Set(Object.keys(SCENE_REGISTRY)),
+    sceneIds: new Set(KNOWN_SCENE_IDS),
     powerIds: new Set(Object.keys(POWER_BY_ID)),
     originIds: new Set(Object.keys(ORIGIN_BY_ID)),
     enemyIds: new Set(Object.keys(ENEMIES)),
