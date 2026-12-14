@@ -1,0 +1,268 @@
+import { z } from 'zod';
+import type { GameState } from '../../types/gameState';
+
+const finiteNumber = z.number().finite();
+
+export const DifficultySchema = z.enum([
+  'ridiculously_easy',
+  'very_easy',
+  'easy',
+  'normal',
+  'hard',
+  'very_hard',
+  'impossible',
+]);
+
+export const AlignmentPathSchema = z.enum(['undecided', 'hero', 'vigilante', 'villain']);
+export const PronounsSchema = z.enum(['he', 'she', 'they']);
+export const OccupationSchema = z.enum([
+  'reporter',
+  'engineer',
+  'attorney',
+  'paramedic',
+  'clerk',
+]);
+
+export const AttributesSchema = z.object({
+  strength: finiteNumber,
+  agility: finiteNumber,
+  endurance: finiteNumber,
+  intelligence: finiteNumber,
+  psyche: finiteNumber,
+});
+
+export const SkillsSchema = z.object({
+  fighting: finiteNumber,
+  marksmanship: finiteNumber,
+  firstAid: finiteNumber,
+  journalism: finiteNumber,
+  law: finiteNumber,
+  engineering: finiteNumber,
+});
+
+export const PersonalitySchema = z.object({
+  arrogant: finiteNumber,
+  aggressive: finiteNumber,
+  charismatic: finiteNumber,
+  kind: finiteNumber,
+  cautious: finiteNumber,
+  moralAxis: finiteNumber,
+});
+
+export const RelationshipsSchema = z.object({
+  elenaVance: finiteNumber,
+  marcusChen: finiteNumber,
+  nyx: finiteNumber,
+  armoryDealer: finiteNumber,
+  arisThorne: finiteNumber,
+});
+
+export const FactionsSchema = z.object({
+  publicTrust: finiteNumber,
+  vanguardStanding: finiteNumber,
+  underworldInfamy: finiteNumber,
+});
+
+export const WeaponEquipSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  damageBonus: finiteNumber,
+  kind: z.enum(['melee', 'ranged']),
+  ammoLabel: z.string().optional(),
+});
+
+export const PowerLoadoutSchema = z.object({
+  purchasedIds: z.array(z.string()),
+  propulsionVerb: z.string(),
+  hasFlight: z.boolean(),
+  hasWebSling: z.boolean(),
+  hasWallClimb: z.boolean(),
+  hasTeleport: z.boolean(),
+  hasSwim: z.boolean(),
+  speedMultiplier: finiteNumber,
+  armorStrength: finiteNumber,
+  armorDescription: z.string(),
+  hasArmorSuit: z.boolean(),
+  regenTier: z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3), z.literal(4)]),
+  immunities: z.array(z.string()),
+  elementalWeaponName: z.string().nullable(),
+  hasClaws: z.boolean(),
+  channelMelee: z.boolean(),
+  channelRanged: z.boolean(),
+  rayName: z.string().nullable(),
+  rayType: z.string().nullable(),
+  rayDamage: finiteNumber,
+  superRayName: z.string().nullable(),
+  superRayDamage: finiteNumber,
+  superRayRequiresCharge: z.boolean(),
+  superRayRecoil: z.boolean(),
+  stunName: z.string().nullable(),
+  slowName: z.string().nullable(),
+  vampiricTouchName: z.string().nullable(),
+  vampiricTouchDamage: finiteNumber,
+  vampiricRayName: z.string().nullable(),
+  vampiricRayDamage: finiteNumber,
+  berserkName: z.string().nullable(),
+  sixthSenseName: z.string().nullable(),
+  hasWeakPoint: z.boolean(),
+  invisibilityName: z.string().nullable(),
+  hasTimeRewind: z.boolean(),
+  hasDreamManipulation: z.boolean(),
+  hasTelepathy: z.boolean(),
+  hasMindControl: z.boolean(),
+  hasEmotionManipulation: z.boolean(),
+  hasTelekinesis: z.boolean(),
+  hasPrecognition: z.boolean(),
+  hasEnhancedLearning: z.boolean(),
+  hasNightVision: z.boolean(),
+});
+
+export const SyndicateSchema = z.object({
+  active: z.boolean(),
+  mode: z.enum(['none', 'syndicate', 'watch_network']),
+  operationType: z.string(),
+  weeklyIncome: finiteNumber,
+  memberType: z.string(),
+  memberCount: finiteNumber,
+  gearLevel: z.string(),
+  readinessBonus: finiteNumber,
+});
+
+export const CivilianSchema = z.object({
+  firstName: z.string().min(1),
+  surname: z.string().min(1),
+  alias: z.string().min(1),
+  pronouns: PronounsSchema,
+  occupation: OccupationSchema,
+  occupationLabel: z.string(),
+  apartment: z.string(),
+  monthlySalary: finiteNumber,
+  monthlyRent: finiteNumber,
+  rentPaid: z.boolean(),
+  workProjectName: z.string(),
+  workProgress: finiteNumber,
+  costumeSummary: z.string(),
+  civilianLook: z.string(),
+});
+
+export const ActiveCombatSnapshotSchema = z.object({
+  playerHp: finiteNumber,
+  enemyHp: finiteNumber,
+  round: z.number().int().min(1),
+  enemyStunnedRounds: z.number().int().min(0),
+  enemySlowedRounds: z.number().int().min(0),
+  berserkActive: z.boolean(),
+  superRayCharged: z.boolean(),
+});
+
+export const ActiveCombatSchema = z.object({
+  enemyId: z.string().min(1),
+  enemyName: z.string().min(1),
+  enemyTitle: z.string(),
+  enemyPronouns: PronounsSchema,
+  enemyHp: finiteNumber,
+  enemyMaxHp: finiteNumber.positive(),
+  enemyArmor: finiteNumber,
+  enemyArmorDescription: z.string(),
+  enemyStrength: finiteNumber,
+  enemyAgility: finiteNumber,
+  enemyFighting: finiteNumber,
+  enemyRangedDamage: finiteNumber,
+  enemyDamageType: z.enum(['physical', 'electricity', 'plasma', 'acid', 'fire']),
+  enemyImmunities: z.array(z.string()),
+  enemyWeakPointFound: z.boolean(),
+  enemyStunnedRounds: z.number().int().min(0),
+  enemySlowedRounds: z.number().int().min(0),
+  round: z.number().int().min(1),
+  berserkActive: z.boolean(),
+  invisibleActive: z.boolean(),
+  superRayCharged: z.boolean(),
+  timeRewindUsed: z.boolean(),
+  canSurrenderOrParley: z.boolean(),
+  combatLog: z.array(z.string()),
+  victorySceneId: z.string().min(1),
+  defeatSceneId: z.string().min(1),
+  parleySceneId: z.string().optional(),
+  previousRoundSnapshot: ActiveCombatSnapshotSchema.optional(),
+});
+
+export const GameStateSchema = z.object({
+  version: z.number().int().min(1),
+  currentSceneId: z.string().min(1),
+  chapterNumber: z.number().int().min(0),
+  chapterTitle: z.string(),
+  difficulty: DifficultySchema,
+  difficultyLabel: z.string(),
+  powerTierLabel: z.string(),
+  startingHeroPoints: finiteNumber,
+  heroPointsRemaining: finiteNumber,
+  cheatsUsed: z.array(z.string()).default([]),
+  allForOneUnlocked: z.boolean().default(false),
+  cheatAutoFinishWork: z.boolean().default(false),
+  // Keep string|null here so Smart Referential Recovery can handle renamed origins gracefully
+  powerOrigin: z.string().nullable(),
+  alignmentPath: AlignmentPathSchema,
+  civilian: CivilianSchema,
+  attributes: AttributesSchema,
+  skills: SkillsSchema,
+  hp: finiteNumber,
+  maxHp: finiteNumber.positive(),
+  money: finiteNumber,
+  resourcePoints: finiteNumber,
+  personality: PersonalitySchema,
+  relationships: RelationshipsSchema,
+  factions: FactionsSchema,
+  powers: PowerLoadoutSchema,
+  meleeWeapon: WeaponEquipSchema.nullable(),
+  rangedWeapon: WeaponEquipSchema.nullable(),
+  inventory: z.array(z.string()),
+  hasWeaponPermit: z.boolean(),
+  dealerName: z.string(),
+  dealerPronouns: PronounsSchema,
+  syndicate: SyndicateSchema,
+  hubSlotsRemaining: z.number().int(),
+  hubCycle: z.number().int().min(1),
+  hubCompletedActivities: z.array(z.string()).default([]),
+  flags: z.record(z.string(), z.union([z.boolean(), z.number(), z.string()])).default({}),
+  unlockedAchievements: z.array(z.string()).default([]),
+  activeCombat: ActiveCombatSchema.nullable(),
+  narrativeFeed: z.array(z.string()).default([]),
+});
+
+export type ValidatedGameStatePayload = z.infer<typeof GameStateSchema>;
+
+export const SaveSlotMetadataSchema = z.object({
+  slotId: z.string().min(1),
+  label: z.string(),
+  savedAt: z.string(),
+  chapterTitle: z.string(),
+  alias: z.string(),
+  alignmentPath: z.string(),
+  state: z.unknown(),
+});
+
+export const ExportedSaveEnvelopeSchema = z.object({
+  format: z.literal('ascendant-neo-metropolis-save'),
+  version: z.number().int().min(1),
+  exportedAt: z.string().optional(),
+  state: z.unknown(),
+});
+
+export const UserSettingsSchema = z.object({
+  theme: z.enum(['system', 'light', 'sepia', 'dark']),
+  fontSize: z.enum(['small', 'medium', 'large']),
+  fontFamily: z.enum(['serif', 'sans']),
+  showHints: z.boolean(),
+});
+
+export function formatZodIssues(error: z.ZodError, maxIssues = 8): string[] {
+  return error.issues.slice(0, maxIssues).map((issue) => {
+    const path = issue.path.length > 0 ? issue.path.map(String).join('.') : '(root)';
+    return `${path}: ${issue.message}`;
+  });
+}
+
+// Type-level check ensuring ValidatedGameStatePayload aligns closely with GameState
+export function asTypedGameState(parsed: ValidatedGameStatePayload): GameState {
+  return parsed as unknown as GameState;
+}

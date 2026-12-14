@@ -9,7 +9,7 @@ import { purchasePower } from './engine/powerSystem';
 import { resolveCombatTurn } from './engine/combat';
 import {
   clearAutoSave,
-  loadAutoSave,
+  loadAutoSaveResult,
   loadSettings,
   saveAutoSave,
   saveSettings,
@@ -42,8 +42,21 @@ function applySettingsToDocument(settings: UserSettings): void {
 
 export const App: React.FC = () => {
   const [gameState, setGameState] = useState<GameState>(() => {
-    const saved = loadAutoSave();
-    return saved && SCENE_REGISTRY[saved.currentSceneId] ? saved : createInitialGameState();
+    const loaded = loadAutoSaveResult();
+    if (loaded.state && SCENE_REGISTRY[loaded.state.currentSceneId]) {
+      const hydrated = cloneGameState(loaded.state);
+      if (loaded.warnings.length > 0) {
+        hydrated.narrativeFeed = [...loaded.warnings, ...hydrated.narrativeFeed];
+      }
+      return hydrated;
+    }
+    const fresh = createInitialGameState();
+    if (loaded.quarantined) {
+      fresh.narrativeFeed = [
+        `Your previous auto-save was corrupted (${loaded.quarantined.error}) and safely backed up. Open "Saves" to export the raw data or dismiss the backup.`,
+      ];
+    }
+    return fresh;
   });
 
   const [undoStack, setUndoStack] = useState<GameState[]>([]);
@@ -161,9 +174,9 @@ export const App: React.FC = () => {
     scrollToTop();
   };
 
-  const handleLoadState = (loaded: GameState, notice: string) => {
+  const handleLoadState = (loaded: GameState, notice: string, warnings: string[] = []) => {
     const copy = cloneGameState(loaded);
-    copy.narrativeFeed = [notice];
+    copy.narrativeFeed = [notice, ...warnings];
     saveAutoSave(copy);
     setUndoStack([]);
     setActivePanel('story');

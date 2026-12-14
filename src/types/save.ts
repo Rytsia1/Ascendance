@@ -21,6 +21,51 @@ export interface SaveSlot {
   state: GameState;
 }
 
+export type SaveParseResult =
+  | {
+      ok: true;
+      state: GameState;
+      warnings: string[];
+      migratedFrom?: number;
+    }
+  | {
+      ok: false;
+      error: string;
+      issues: string[];
+    };
+
+export type SaveSlotEntry =
+  | { status: 'empty'; slotIndex: number }
+  | {
+      status: 'valid';
+      slotIndex: number;
+      slot: SaveSlot;
+      warnings: string[];
+      migratedFrom?: number;
+    }
+  | {
+      status: 'corrupted';
+      slotIndex: number;
+      rawPayload: string;
+      error: string;
+      issues: string[];
+    };
+
+export interface CorruptBackupEntry {
+  source: 'autosave' | 'checkpoint';
+  capturedAt: string;
+  rawPayload: string;
+  error: string;
+  issues: string[];
+}
+
+export interface StoredLoadResult {
+  state: GameState | null;
+  warnings: string[];
+  migratedFrom?: number;
+  quarantined?: CorruptBackupEntry;
+}
+
 export interface HistoryEntry {
   state: GameState;
   label: string;

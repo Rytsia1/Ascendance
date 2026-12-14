@@ -1,6 +1,6 @@
 import type { GameState } from '../types/gameState';
 
-export const GAME_STATE_VERSION = 1;
+export const GAME_STATE_VERSION = 2;
 
 export function createInitialGameState(): GameState {
   return {

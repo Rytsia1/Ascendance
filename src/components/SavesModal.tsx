@@ -1,12 +1,14 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import type { GameState } from '../types/gameState';
-import type { SaveSlot } from '../types/save';
+import type { CorruptBackupEntry, SaveSlotEntry } from '../types/save';
 import {
+  clearCorruptBackup,
   deleteSaveSlot,
   exportSaveToJson,
+  getCorruptBackup,
   importSaveFromJson,
-  listSaveSlots,
-  loadChapterCheckpoint,
+  listSaveSlotEntries,
+  loadChapterCheckpointResult,
   writeSaveSlot,
 } from '../engine/saveManager';
 
@@ -14,7 +16,17 @@ interface SavesModalProps {
   open: boolean;
   state: GameState;
   onClose: () => void;
-  onLoadState: (loaded: GameState, notice: string) => void;
+  onLoadState: (loaded: GameState, notice: string, warnings?: string[]) => void;
+}
+
+function downloadJsonBlob(content: string, filename: string): void {
+  const blob = new Blob([content], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
 }
 
 export const SavesModal: React.FC<SavesModalProps> = ({
@@ -25,17 +37,24 @@ export const SavesModal: React.FC<SavesModalProps> = ({
 }) => {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
-  const [slots, setSlots] = useState<Array<SaveSlot | null>>(() => listSaveSlots());
+  const [entries, setEntries] = useState<SaveSlotEntry[]>(() => listSaveSlotEntries());
+  const [corruptBackup, setCorruptBackup] = useState<CorruptBackupEntry | null>(() =>
+    getCorruptBackup(),
+  );
   const [statusMsg, setStatusMsg] = useState<string>('');
+  const [errorIssues, setErrorIssues] = useState<string[]>([]);
   const [importText, setImportText] = useState<string>('');
-  const checkpoint = open ? loadChapterCheckpoint() : null;
+
+  const checkpointResult = open ? loadChapterCheckpointResult() : null;
 
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
     if (open) {
-      setSlots(listSaveSlots());
+      setEntries(listSaveSlotEntries());
+      setCorruptBackup(getCorruptBackup());
       setStatusMsg('');
+      setErrorIssues([]);
       if (!dialog.open) dialog.showModal();
     } else if (dialog.open) {
       dialog.close();
@@ -62,41 +81,47 @@ export const SavesModal: React.FC<SavesModalProps> = ({
 
   const handleSaveSlot = (index: number) => {
     writeSaveSlot(index, state);
-    setSlots(listSaveSlots());
+    setEntries(listSaveSlotEntries());
     setStatusMsg(`Saved to Slot ${index + 1}.`);
+    setErrorIssues([]);
   };
 
-  const handleLoadSlot = (slot: SaveSlot) => {
-    onLoadState(slot.state, `Loaded save: ${slot.label}.`);
+  const handleLoadEntry = (entry: Extract<SaveSlotEntry, { status: 'valid' }>) => {
+    const label = entry.migratedFrom
+      ? `Loaded save: ${entry.slot.label} (migrated from v${entry.migratedFrom}).`
+      : `Loaded save: ${entry.slot.label}.`;
+    onLoadState(entry.slot.state, label, entry.warnings);
     onClose();
   };
 
   const handleDeleteSlot = (index: number) => {
     deleteSaveSlot(index);
-    setSlots(listSaveSlots());
+    setEntries(listSaveSlotEntries());
     setStatusMsg(`Cleared Slot ${index + 1}.`);
+    setErrorIssues([]);
   };
 
   const handleExportDownload = () => {
     const json = exportSaveToJson(state);
-    const blob = new Blob([json], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `ascendant-save-${state.civilian.alias.toLowerCase().replace(/\s+/g, '-') || 'run'}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
+    const slug = state.civilian.alias.toLowerCase().replace(/\s+/g, '-') || 'run';
+    downloadJsonBlob(json, `ascendant-save-${slug}.json`);
     setStatusMsg('Exported current run as JSON file.');
+    setErrorIssues([]);
   };
 
-  const handleImportSubmit = () => {
-    const res = importSaveFromJson(importText);
+  const handleImportText = (text: string, sourceLabel: string) => {
+    const res = importSaveFromJson(text);
     if (!res.ok) {
       setStatusMsg(res.error);
+      setErrorIssues(res.issues);
       return;
     }
     setImportText('');
-    onLoadState(res.state, 'Imported save successfully!');
+    setErrorIssues([]);
+    const notice = res.migratedFrom
+      ? `Imported ${sourceLabel} (migrated from v${res.migratedFrom}).`
+      : `Imported ${sourceLabel} successfully!`;
+    onLoadState(res.state, notice, res.warnings);
     onClose();
   };
 
@@ -106,13 +131,7 @@ export const SavesModal: React.FC<SavesModalProps> = ({
     const reader = new FileReader();
     reader.onload = () => {
       const text = typeof reader.result === 'string' ? reader.result : '';
-      const res = importSaveFromJson(text);
-      if (!res.ok) {
-        setStatusMsg(res.error);
-      } else {
-        onLoadState(res.state, `Imported save from ${file.name}.`);
-        onClose();
-      }
+      handleImportText(text, file.name);
     };
     reader.readAsText(file);
     e.target.value = '';
@@ -135,23 +154,78 @@ export const SavesModal: React.FC<SavesModalProps> = ({
 
       {statusMsg && (
         <div className="notice-box" style={{ marginBottom: '0.85rem' }} role="status">
-          {statusMsg}
+          <div>{statusMsg}</div>
+          {errorIssues.length > 0 && (
+            <ul style={{ margin: '0.4rem 0 0', paddingLeft: '1.15rem', fontSize: '0.8rem' }}>
+              {errorIssues.map((issue, i) => (
+                <li key={i}>{issue}</li>
+              ))}
+            </ul>
+          )}
         </div>
       )}
 
-      {checkpoint && (
+      {corruptBackup && (
+        <div
+          className="slot-card"
+          style={{ marginBottom: '0.9rem', borderColor: 'var(--danger)' }}
+        >
+          <div className="slot-meta">
+            <strong style={{ color: 'var(--danger)' }}>
+              Quarantined Corrupted {corruptBackup.source === 'autosave' ? 'Auto-Save' : 'Checkpoint'}
+            </strong>
+            <span className="slot-sub">{corruptBackup.error}</span>
+            {corruptBackup.issues.slice(0, 3).map((issue, idx) => (
+              <span key={idx} className="slot-sub">
+                • {issue}
+              </span>
+            ))}
+          </div>
+          <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              className="btn"
+              onClick={() =>
+                downloadJsonBlob(
+                  corruptBackup.rawPayload,
+                  `ascendant-quarantined-${corruptBackup.source}.json`,
+                )
+              }
+            >
+              Export Raw
+            </button>
+            <button
+              type="button"
+              className="btn btn-danger"
+              onClick={() => {
+                clearCorruptBackup();
+                setCorruptBackup(null);
+                setStatusMsg('Dismissed quarantined backup.');
+              }}
+            >
+              Dismiss
+            </button>
+          </div>
+        </div>
+      )}
+
+      {checkpointResult?.state && (
         <div className="slot-card" style={{ marginBottom: '1rem' }}>
           <div className="slot-meta">
             <strong>Chapter Checkpoint</strong>
             <span className="slot-sub">
-              {checkpoint.chapterTitle} · {checkpoint.civilian.alias}
+              {checkpointResult.state.chapterTitle} · {checkpointResult.state.civilian.alias}
             </span>
           </div>
           <button
             type="button"
             className="btn"
             onClick={() => {
-              onLoadState(checkpoint, `Restored chapter checkpoint (${checkpoint.chapterTitle}).`);
+              onLoadState(
+                checkpointResult.state!,
+                `Restored chapter checkpoint (${checkpointResult.state!.chapterTitle}).`,
+                checkpointResult.warnings,
+              );
               onClose();
             }}
           >
@@ -161,39 +235,95 @@ export const SavesModal: React.FC<SavesModalProps> = ({
       )}
 
       <div style={{ marginBottom: '1rem' }}>
-        {slots.map((slot, idx) => (
-          <div key={idx} className="slot-card">
-            <div className="slot-meta">
-              <strong>
-                Slot {idx + 1}: {slot ? slot.label : 'Empty'}
-              </strong>
-              <span className="slot-sub">
-                {slot
-                  ? `Saved ${new Date(slot.savedAt).toLocaleString()} · Path: ${slot.alignmentPath}`
-                  : 'Click Save to store your current progress here.'}
-              </span>
-            </div>
-            <div style={{ display: 'flex', gap: '0.35rem' }}>
-              <button type="button" className="btn btn-primary" onClick={() => handleSaveSlot(idx)}>
-                Save
-              </button>
-              {slot && (
-                <>
-                  <button type="button" className="btn" onClick={() => handleLoadSlot(slot)}>
-                    Load
+        {entries.map((entry) => {
+          if (entry.status === 'corrupted') {
+            return (
+              <div
+                key={entry.slotIndex}
+                className="slot-card"
+                style={{ borderColor: 'var(--danger)' }}
+              >
+                <div className="slot-meta">
+                  <strong style={{ color: 'var(--danger)' }}>
+                    Slot {entry.slotIndex + 1}: Corrupted Save
+                  </strong>
+                  <span className="slot-sub">{entry.error}</span>
+                  {entry.issues.slice(0, 2).map((issue, idx) => (
+                    <span key={idx} className="slot-sub">
+                      • {issue}
+                    </span>
+                  ))}
+                </div>
+                <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap' }}>
+                  <button
+                    type="button"
+                    className="btn"
+                    onClick={() =>
+                      downloadJsonBlob(
+                        entry.rawPayload,
+                        `ascendant-corrupted-slot-${entry.slotIndex + 1}.json`,
+                      )
+                    }
+                  >
+                    Export Raw
                   </button>
                   <button
                     type="button"
                     className="btn btn-danger"
-                    onClick={() => handleDeleteSlot(idx)}
+                    onClick={() => handleDeleteSlot(entry.slotIndex)}
                   >
                     Clear
                   </button>
-                </>
-              )}
+                </div>
+              </div>
+            );
+          }
+
+          return (
+            <div key={entry.slotIndex} className="slot-card">
+              <div className="slot-meta">
+                <strong>
+                  Slot {entry.slotIndex + 1}:{' '}
+                  {entry.status === 'valid' ? entry.slot.label : 'Empty'}
+                </strong>
+                <span className="slot-sub">
+                  {entry.status === 'valid'
+                    ? `Saved ${new Date(entry.slot.savedAt).toLocaleString()} · Path: ${entry.slot.alignmentPath}${
+                        entry.migratedFrom ? ` · Will migrate v${entry.migratedFrom}→v2` : ''
+                      }`
+                    : 'Click Save to store your current progress here.'}
+                </span>
+              </div>
+              <div style={{ display: 'flex', gap: '0.35rem' }}>
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  onClick={() => handleSaveSlot(entry.slotIndex)}
+                >
+                  Save
+                </button>
+                {entry.status === 'valid' && (
+                  <>
+                    <button
+                      type="button"
+                      className="btn"
+                      onClick={() => handleLoadEntry(entry)}
+                    >
+                      Load
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-danger"
+                      onClick={() => handleDeleteSlot(entry.slotIndex)}
+                    >
+                      Clear
+                    </button>
+                  </>
+                )}
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
       <div style={{ borderTop: '1px solid var(--border-color)', paddingTop: '0.85rem' }}>
@@ -225,7 +355,7 @@ export const SavesModal: React.FC<SavesModalProps> = ({
             type="button"
             className="btn"
             disabled={!importText.trim()}
-            onClick={handleImportSubmit}
+            onClick={() => handleImportText(importText, 'pasted JSON')}
           >
             Import Pasted JSON
           </button>

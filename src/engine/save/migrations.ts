@@ -1,0 +1,130 @@
+import { GAME_STATE_VERSION } from '../initialState';
+
+export const CURRENT_SAVE_VERSION = GAME_STATE_VERSION;
+
+export type MigrationStep = (data: Record<string, unknown>) => {
+  next: Record<string, unknown>;
+  notes: string[];
+};
+
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+}
+
+/**
+ * Sequential schema migrations.
+ * Add new entries (`2`, `3`, ...) whenever GameState introduces breaking or additive schema updates.
+ * Important: Never fabricate missing core gameplay blocks (such as empty `attributes: {}`);
+ * let Zod reject genuinely corrupted core payloads!
+ */
+const MIGRATIONS: Record<number, MigrationStep> = {
+  1: (raw) => {
+    const next: Record<string, unknown> = { ...raw };
+    const notes: string[] = [];
+
+    // Safe v1 -> v2 structural evolution backfills (only non-core / additive defaults)
+    if (next.dealerPronouns === undefined) {
+      next.dealerPronouns = 'she';
+    }
+    if (next.hubCycle === undefined) {
+      next.hubCycle = 1;
+    }
+    if (next.cheatsUsed === undefined) {
+      next.cheatsUsed = [];
+    }
+    if (next.allForOneUnlocked === undefined) {
+      next.allForOneUnlocked = false;
+    }
+    if (next.cheatAutoFinishWork === undefined) {
+      next.cheatAutoFinishWork = false;
+    }
+    if (next.narrativeFeed === undefined) {
+      next.narrativeFeed = [];
+    }
+    if (next.hubCompletedActivities === undefined) {
+      next.hubCompletedActivities = [];
+    }
+    if (isPlainRecord(next.syndicate) && next.syndicate.readinessBonus === undefined) {
+      next.syndicate = {
+        ...next.syndicate,
+        readinessBonus: next.syndicate.active ? 15 : 0,
+      };
+    }
+    if (isPlainRecord(next.powers) && next.powers.immunities === undefined) {
+      next.powers = {
+        ...next.powers,
+        immunities: [],
+      };
+    }
+
+    next.version = 2;
+    notes.push('Migrated save format from v1 to v2.');
+    return { next, notes };
+  },
+};
+
+export type MigrationOutcome =
+  | {
+      ok: true;
+      data: Record<string, unknown>;
+      migratedFrom?: number;
+      warnings: string[];
+    }
+  | {
+      ok: false;
+      error: string;
+      issues: string[];
+    };
+
+export function migrateRawSave(raw: unknown): MigrationOutcome {
+  if (!isPlainRecord(raw)) {
+    return {
+      ok: false,
+      error: 'Save data must be a JSON object.',
+      issues: ['(root): Expected object'],
+    };
+  }
+
+  const rawVersion = raw.version;
+  if (typeof rawVersion !== 'number' || !Number.isInteger(rawVersion) || rawVersion < 1) {
+    return {
+      ok: false,
+      error: 'Save is missing a valid integer schema version.',
+      issues: [`version: Expected integer >= 1, received ${String(rawVersion)}`],
+    };
+  }
+
+  if (rawVersion > CURRENT_SAVE_VERSION) {
+    return {
+      ok: false,
+      error: `Save version v${rawVersion} is newer than this game build (supports up to v${CURRENT_SAVE_VERSION}).`,
+      issues: [`version: Unsupported future version v${rawVersion}`],
+    };
+  }
+
+  let currentVersion = rawVersion;
+  let working: Record<string, unknown> = structuredClone(raw);
+  const warnings: string[] = [];
+
+  while (currentVersion < CURRENT_SAVE_VERSION) {
+    const step = MIGRATIONS[currentVersion];
+    if (!step) {
+      return {
+        ok: false,
+        error: `No migration path found from save version v${currentVersion} to v${CURRENT_SAVE_VERSION}.`,
+        issues: [`version: Missing migrator for v${currentVersion}`],
+      };
+    }
+    const result = step(working);
+    working = result.next;
+    warnings.push(...result.notes);
+    currentVersion += 1;
+  }
+
+  return {
+    ok: true,
+    data: working,
+    migratedFrom: rawVersion < CURRENT_SAVE_VERSION ? rawVersion : undefined,
+    warnings,
+  };
+}
