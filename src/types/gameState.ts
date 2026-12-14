@@ -1,0 +1,246 @@
+export type PowerOriginId =
+  | 'earth'
+  | 'fire'
+  | 'water'
+  | 'air'
+  | 'darkness'
+  | 'light'
+  | 'animal'
+  | 'time'
+  | 'mental'
+  | 'inventor';
+
+export type PowerCategory =
+  | 'movement'
+  | 'attributes'
+  | 'defensive'
+  | 'offensive'
+  | 'miscellaneous'
+  | 'other';
+
+export type DifficultyId =
+  | 'ridiculously_easy'
+  | 'very_easy'
+  | 'easy'
+  | 'normal'
+  | 'hard'
+  | 'very_hard'
+  | 'impossible';
+
+export type AlignmentPath = 'undecided' | 'hero' | 'vigilante' | 'villain';
+
+export type Pronouns = 'he' | 'she' | 'they';
+
+export type OccupationId =
+  | 'reporter'
+  | 'engineer'
+  | 'attorney'
+  | 'paramedic'
+  | 'clerk';
+
+export interface Attributes {
+  strength: number;
+  agility: number;
+  endurance: number;
+  intelligence: number;
+  psyche: number;
+}
+
+export interface Skills {
+  fighting: number;
+  marksmanship: number;
+  firstAid: number;
+  journalism: number;
+  law: number;
+  engineering: number;
+}
+
+export interface Personality {
+  arrogant: number;     // vs Humble (100 - arrogant)
+  aggressive: number;   // vs Peaceful
+  charismatic: number;  // vs Awkward
+  kind: number;         // vs Harsh
+  cautious: number;     // vs Impulsive
+  moralAxis: number;    // For Hero/Vigilante: Paladin (100) vs Vigilante (0); For Villain: Pragmatic (100) vs Ruthless (0)
+}
+
+export interface Relationships {
+  elenaVance: number;     // Metro Special Crimes Captain
+  marcusChen: number;     // Civilian Coworker / Best Friend
+  nyx: number;            // Underground Metahuman Fixer
+  armoryDealer: number;   // Ironworks Armory Attendant
+  arisThorne: number;     // OmniCorp Resonance Scientist
+}
+
+export interface Factions {
+  publicTrust: number;
+  vanguardStanding: number;
+  underworldInfamy: number;
+}
+
+export interface WeaponEquip {
+  id: string;
+  name: string;
+  damageBonus: number;
+  kind: 'melee' | 'ranged';
+  ammoLabel?: string;
+}
+
+export interface PowerLoadout {
+  purchasedIds: string[];
+  // Movement
+  propulsionVerb: string;
+  hasFlight: boolean;
+  hasWebSling: boolean;
+  hasWallClimb: boolean;
+  hasTeleport: boolean;
+  hasSwim: boolean;
+  speedMultiplier: number; // 1, 2, 4, 8
+  // Defensive
+  armorStrength: number;
+  armorDescription: string;
+  hasArmorSuit: boolean; // Inventor full suit
+  regenTier: 0 | 1 | 2 | 3 | 4; // weekly, daily, hourly, combat-fast
+  immunities: string[]; // 'fire' | 'acid' | 'electricity' | 'ultrasound' | 'water'
+  // Offensive
+  elementalWeaponName: string | null;
+  hasClaws: boolean;
+  channelMelee: boolean;
+  channelRanged: boolean;
+  rayName: string | null;
+  rayType: string | null;
+  rayDamage: number;
+  superRayName: string | null;
+  superRayDamage: number;
+  superRayRequiresCharge: boolean;
+  superRayRecoil: boolean;
+  stunName: string | null;
+  slowName: string | null;
+  vampiricTouchName: string | null;
+  vampiricTouchDamage: number;
+  vampiricRayName: string | null;
+  vampiricRayDamage: number;
+  berserkName: string | null;
+  // Miscellaneous
+  sixthSenseName: string | null;
+  hasWeakPoint: boolean;
+  invisibilityName: string | null;
+  hasTimeRewind: boolean;
+  hasDreamManipulation: boolean;
+  hasTelepathy: boolean;
+  hasMindControl: boolean;
+  hasEmotionManipulation: boolean;
+  hasTelekinesis: boolean;
+  hasPrecognition: boolean;
+  hasEnhancedLearning: boolean;
+  hasNightVision: boolean;
+}
+
+export interface SyndicateState {
+  active: boolean;
+  mode: 'none' | 'syndicate' | 'watch_network';
+  operationType: string;
+  weeklyIncome: number;
+  memberType: string;
+  memberCount: number;
+  gearLevel: string;
+  readinessBonus: number;
+}
+
+export interface CivilianState {
+  firstName: string;
+  surname: string;
+  alias: string;
+  pronouns: Pronouns;
+  occupation: OccupationId;
+  occupationLabel: string;
+  apartment: string;
+  monthlySalary: number;
+  monthlyRent: number;
+  rentPaid: boolean;
+  workProjectName: string;
+  workProgress: number; // 0..100
+  costumeSummary: string;
+  civilianLook: string;
+}
+
+export interface ActiveCombatState {
+  enemyId: string;
+  enemyName: string;
+  enemyTitle: string;
+  enemyPronouns: Pronouns;
+  enemyHp: number;
+  enemyMaxHp: number;
+  enemyArmor: number;
+  enemyArmorDescription: string;
+  enemyStrength: number;
+  enemyAgility: number;
+  enemyFighting: number;
+  enemyRangedDamage: number;
+  enemyDamageType: 'physical' | 'electricity' | 'plasma' | 'acid' | 'fire';
+  enemyImmunities: string[];
+  enemyWeakPointFound: boolean;
+  enemyStunnedRounds: number;
+  enemySlowedRounds: number;
+  round: number;
+  berserkActive: boolean;
+  invisibleActive: boolean;
+  superRayCharged: boolean;
+  timeRewindUsed: boolean;
+  canSurrenderOrParley: boolean;
+  combatLog: string[];
+  victorySceneId: string;
+  defeatSceneId: string;
+  parleySceneId?: string;
+  previousRoundSnapshot?: {
+    playerHp: number;
+    enemyHp: number;
+    round: number;
+    enemyStunnedRounds: number;
+    enemySlowedRounds: number;
+    berserkActive: boolean;
+    superRayCharged: boolean;
+  };
+}
+
+export interface GameState {
+  version: number;
+  currentSceneId: string;
+  chapterNumber: number;
+  chapterTitle: string;
+  difficulty: DifficultyId;
+  difficultyLabel: string;
+  powerTierLabel: string;
+  startingHeroPoints: number;
+  heroPointsRemaining: number;
+  cheatsUsed: string[];
+  allForOneUnlocked: boolean;
+  cheatAutoFinishWork: boolean;
+  powerOrigin: PowerOriginId | null;
+  alignmentPath: AlignmentPath;
+  civilian: CivilianState;
+  attributes: Attributes;
+  skills: Skills;
+  hp: number;
+  maxHp: number;
+  money: number;
+  resourcePoints: number;
+  personality: Personality;
+  relationships: Relationships;
+  factions: Factions;
+  powers: PowerLoadout;
+  meleeWeapon: WeaponEquip | null;
+  rangedWeapon: WeaponEquip | null;
+  inventory: string[];
+  hasWeaponPermit: boolean;
+  dealerName: string;
+  dealerPronouns: Pronouns;
+  syndicate: SyndicateState;
+  hubSlotsRemaining: number;
+  hubCycle: number;
+  hubCompletedActivities: string[];
+  flags: Record<string, boolean | number | string>;
+  unlockedAchievements: string[];
+  activeCombat: ActiveCombatState | null;
+  narrativeFeed: string[]; // Recent transition/feedback notices shown at top of scene
+}

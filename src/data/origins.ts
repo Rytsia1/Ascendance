@@ -1,0 +1,207 @@
+import type { PowerOriginDefinition } from '../types/powers';
+
+const UNIVERSAL_OTHER = [
+  'bg_bodybuilder_1',
+  'bg_bodybuilder_2',
+  'bg_athlete_1',
+  'bg_athlete_2',
+  'bg_stubborn',
+  'bg_college_1',
+  'bg_college_2',
+  'bg_college_3',
+  'bg_martial_1',
+  'bg_martial_2',
+  'bg_sharp_eyes',
+  'bg_wealth_1000',
+  'bg_wealth_3000',
+  'bg_wealth_10000',
+];
+
+export const POWER_ORIGINS: PowerOriginDefinition[] = [
+  {
+    id: 'earth',
+    name: 'Earth & Stone',
+    tagline: 'Unstoppable juggernaut of metal, stone, gravity, and seismic force.',
+    awakeningFlavor:
+      'When the Resonance shockwave threw you into the pavement, the concrete did not break you—it answered you, hardening around your knuckles like living iron.',
+    allowedPowers: [
+      'wall_crawl',
+      'str_10', 'str_20', 'str_30', 'str_40', 'str_60',
+      'end_10', 'end_20', 'end_30', 'end_40', 'end_60',
+      'int_10', 'int_20',
+      'psy_10', 'psy_20', 'psy_30', 'psy_40', 'psy_60',
+      'strong_skin_10', 'strong_skin_20', 'metallic_skin_30', 'armored_skin_40',
+      'regen_slow', 'resist_acid', 'resist_fire',
+      'claws', 'earth_hammer', 'metal_fists', 'slow_gravity', 'stun_tremors', 'stun_vines',
+      'meteorite_storm', 'fire_meteorites',
+      'sixth_sense', 'materials_mastery', 'photo_memory',
+      ...UNIVERSAL_OTHER,
+    ],
+  },
+  {
+    id: 'fire',
+    name: 'Fire & Plasma',
+    tagline: 'High-impact pyrokinetic blaster with flight, hellfire, and supernova fury.',
+    awakeningFlavor:
+      'A stray arc of the Resonance Pulse seared your chest, and instead of burning, your pulse ignited into a furnace of obedient flame.',
+    allowedPowers: [
+      'flight',
+      'agi_10', 'agi_20', 'agi_30', 'agi_40', 'agi_60',
+      'end_10', 'end_20', 'int_10', 'int_20', 'psy_10', 'psy_20',
+      'resist_fire',
+      'fire_sword', 'channel_melee', 'channel_ranged',
+      'fire_bolt', 'pyrokinesis', 'fire_blast', 'hellfire', 'plasma_cannon',
+      'plasma_outburst', 'fire_meteorites', 'hellfire_maelstrom', 'supernova_blast',
+      'stun_light_blind', 'berserk_rage',
+      'super_eyesight', 'photo_memory', 'night_vision',
+      ...UNIVERSAL_OTHER,
+    ],
+  },
+  {
+    id: 'water',
+    name: 'Water & Ice',
+    tagline: 'Versatile hydro-cryokinetic with frost armor, freezing control, and vitality drain.',
+    awakeningFlavor:
+      'Rain fell sideways off the harbor pier during the Pulse, freezing into razor crystal midair the instant you raised a hand to shield yourself.',
+    allowedPowers: [
+      'swim', 'water_immunity',
+      'str_10', 'str_20',
+      'agi_10', 'agi_20', 'agi_30', 'agi_40', 'agi_60',
+      'end_10', 'end_20', 'int_10', 'int_20',
+      'ice_armor_10', 'ice_armor_20', 'ice_armor_30',
+      'regen_slow', 'regen_daily', 'resist_acid', 'resist_ultrasound',
+      'water_whip', 'ice_sword', 'water_blast', 'ice_blast', 'acid_bolt',
+      'ice_cannon', 'ice_storm', 'absolute_zero',
+      'stun_freeze', 'vampiric_touch', 'vampiric_ray',
+      'sixth_sense', 'innate_biology',
+      ...UNIVERSAL_OTHER,
+    ],
+  },
+  {
+    id: 'air',
+    name: 'Air & Lightning',
+    tagline: 'High-mobility sky striker wielding supersonic speed, wind shields, and thunder.',
+    awakeningFlavor:
+      'The pressure drop over Neo-Metropolis Bay lifted you six feet off the asphalt as static lightning danced harmlessly across your fingertips.',
+    allowedPowers: [
+      'flight', 'speed_x2', 'speed_x4', 'speed_x8',
+      'agi_10', 'agi_20', 'agi_30', 'agi_40', 'agi_60',
+      'end_10', 'end_20', 'int_10', 'int_20', 'psy_10', 'psy_20',
+      'air_cushion', 'force_field_10', 'force_field_20', 'resist_electricity', 'resist_ultrasound',
+      'air_bullets', 'lightning_bolt', 'lightning_storm', 'slow_air', 'stun_tornado',
+      'sixth_sense', 'combat_reflexes', 'super_eyesight',
+      ...UNIVERSAL_OTHER,
+    ],
+  },
+  {
+    id: 'darkness',
+    name: 'Darkness & Shadow',
+    tagline: 'Stealth assassin and umbral predator with shadow cloak, scythes, and essence drain.',
+    awakeningFlavor:
+      'Every streetlight on the avenue died at once, and the shadows pooled around your boots like loyal hounds waiting for a command.',
+    allowedPowers: [
+      'wall_crawl', 'teleportation',
+      'str_10', 'str_20', 'agi_10', 'agi_20', 'agi_30', 'agi_40',
+      'end_10', 'end_20', 'int_10', 'int_20', 'psy_10', 'psy_20', 'psy_30',
+      'strong_skin_10', 'regen_slow', 'resist_fire',
+      'dark_scythe', 'shadow_daggers', 'channel_melee', 'darkness_bolt',
+      'stun_dark_blind', 'vampiric_touch', 'vampiric_ray', 'berserk_rage',
+      'sixth_sense', 'invisibility', 'dream_manipulation', 'night_vision', 'discover_weak_point',
+      ...UNIVERSAL_OTHER,
+    ],
+  },
+  {
+    id: 'light',
+    name: 'Light & Photons',
+    tagline: 'Radiant duelist wielding laser precision, invisibility, hard-light blades, and shields.',
+    awakeningFlavor:
+      'The Pulse hit like noon at midnight, bending every photon around your silhouette until you could bend light back in return.',
+    allowedPowers: [
+      'flight', 'speed_x2', 'speed_x4',
+      'agi_10', 'agi_20', 'agi_30', 'agi_40',
+      'int_10', 'int_20', 'int_30', 'psy_10', 'psy_20', 'psy_30',
+      'force_field_10', 'force_field_20', 'force_field_30', 'resist_electricity',
+      'light_spear', 'light_whip', 'channel_ranged', 'light_bolt', 'plasma_cannon', 'plasma_outburst',
+      'stun_light_blind', 'vampiric_touch', 'vampiric_ray',
+      'sixth_sense', 'invisibility', 'super_eyesight', 'photo_memory', 'night_vision',
+      ...UNIVERSAL_OTHER,
+    ],
+  },
+  {
+    id: 'animal',
+    name: 'Animal & Primal',
+    tagline: 'Ferocious apex hunter with claws, regeneration, webs, scales, and berserk instincts.',
+    awakeningFlavor:
+      'Your heartbeat doubled, your senses exploded into razor clarity, and primal evolutionary code rewrote every muscle fiber in your body.',
+    allowedPowers: [
+      'wall_crawl', 'wings', 'web_sling', 'super_jump', 'speed_x2', 'swim',
+      'str_10', 'str_20', 'str_30', 'str_40',
+      'agi_10', 'agi_20', 'agi_30', 'agi_40', 'agi_60',
+      'end_10', 'end_20', 'end_30', 'end_40', 'end_60',
+      'strong_skin_10', 'strong_skin_20', 'scales_30',
+      'regen_slow', 'regen_daily', 'regen_fast', 'regen_extreme',
+      'claws', 'stun_webs', 'vampiric_touch', 'berserk_rage',
+      'sixth_sense', 'combat_reflexes', 'super_eyesight', 'night_vision', 'discover_weak_point', 'innate_biology',
+      ...UNIVERSAL_OTHER,
+    ],
+  },
+  {
+    id: 'time',
+    name: 'Chronos & Time',
+    tagline: 'Temporal tactician with time-dilation speed, precognition, and combat rewind.',
+    awakeningFlavor:
+      'For six impossible seconds, every raindrop froze in midair while you walked calmly between them, listening to the ticking of the universe.',
+    allowedPowers: [
+      'teleportation', 'speed_x2', 'speed_x4', 'speed_x8',
+      'agi_10', 'agi_20', 'agi_30', 'agi_40',
+      'int_10', 'int_20', 'int_30', 'int_40',
+      'psy_10', 'psy_20', 'psy_30', 'psy_40',
+      'force_field_10', 'force_field_20', 'regen_daily',
+      'channel_melee', 'channel_ranged', 'slow_gravity', 'stun_tremors',
+      'sixth_sense', 'time_rewind', 'precognition', 'combat_reflexes',
+      'discover_weak_point', 'enhanced_learning', 'photo_memory',
+      ...UNIVERSAL_OTHER,
+    ],
+  },
+  {
+    id: 'mental',
+    name: 'Psionic & Mental',
+    tagline: 'Master of minds, telekinetic barrages, emotion control, and psychic shields.',
+    awakeningFlavor:
+      'Suddenly you could hear the thoughts of every terrified commuter within three blocks—and feel the invisible weight of objects obeying your will.',
+    allowedPowers: [
+      'flight',
+      'int_10', 'int_20', 'int_30', 'int_40', 'int_60',
+      'psy_10', 'psy_20', 'psy_30', 'psy_40', 'psy_60',
+      'force_field_10', 'force_field_20', 'force_field_30',
+      'telekinetic_blast', 'telekinesis_master',
+      'sixth_sense', 'telepathy', 'mind_control', 'emotion_manipulation',
+      'dream_manipulation', 'precognition', 'enhanced_learning', 'photo_memory',
+      ...UNIVERSAL_OTHER,
+    ],
+  },
+  {
+    id: 'inventor',
+    name: 'Genius Inventor',
+    tagline: 'Self-made tech powerhouse crafting exo-armor, Gauss rifles, AI targeting, and gadgets.',
+    awakeningFlavor:
+      'The Resonance Pulse did not mutate your flesh—it unlocked your mind, flooding your thoughts with blueprints for powered armor and quantum weaponry.',
+    allowedPowers: [
+      'inventor_wall_crawl', 'inventor_flight',
+      'int_10', 'int_20', 'int_30', 'int_40', 'int_60',
+      'str_10', 'str_20', 'agi_10', 'agi_20', 'end_10', 'end_20', 'psy_10', 'psy_20',
+      'inventor_suit_10', 'inventor_suit_20', 'inventor_suit_30', 'inventor_suit_40',
+      'resist_fire', 'resist_electricity', 'resist_acid', 'resist_ultrasound',
+      'inventor_saber', 'inventor_hammer', 'inventor_energy_sword',
+      'inventor_gauss', 'inventor_laser', 'inventor_plasma',
+      'slow_stasis', 'stun_grenades',
+      'targeting_1', 'targeting_2', 'targeting_3',
+      'innate_engineering', 'materials_mastery', 'enhanced_learning', 'discover_weak_point', 'photo_memory', 'night_vision',
+      ...UNIVERSAL_OTHER,
+    ],
+  },
+];
+
+export const ORIGIN_BY_ID = Object.fromEntries(
+  POWER_ORIGINS.map((o) => [o.id, o]),
+);

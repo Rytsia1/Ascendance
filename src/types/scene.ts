@@ -1,0 +1,73 @@
+import type { GameState, Pronouns } from './gameState';
+
+export interface ChoiceHint {
+  kind: 'power' | 'stat' | 'skill' | 'path' | 'cost' | 'relationship';
+  label: string;
+}
+
+export interface ChoiceOption {
+  id: string;
+  label: string | ((state: GameState) => string);
+  hint?: ChoiceHint | ((state: GameState) => ChoiceHint | undefined);
+  visible?: (state: GameState) => boolean;
+  selectable?: (state: GameState) => boolean;
+  disabledReason?: string | ((state: GameState) => string);
+  nextSceneId?: string | ((state: GameState) => string);
+  effect?: (state: GameState) => void;
+}
+
+export interface TextInputConfig {
+  id: string;
+  prompt: string;
+  placeholder: string;
+  defaultValue?: string | ((state: GameState) => string);
+  submitLabel: string;
+  maxLength?: number;
+  allowEmpty?: boolean;
+  onSubmit: (state: GameState, value: string) => string; // returns nextSceneId
+}
+
+export interface EnemyDefinition {
+  id: string;
+  name: string;
+  title: string;
+  pronouns: Pronouns;
+  maxHp: number;
+  armor: number;
+  armorDescription: string;
+  strength: number;
+  agility: number;
+  fighting: number;
+  rangedDamage: number;
+  damageType: 'physical' | 'electricity' | 'plasma' | 'acid' | 'fire';
+  immunities: string[];
+  openingLine: string;
+  attackDescriptions: string[];
+  rangedDescriptions: string[];
+}
+
+export interface CombatSceneConfig {
+  enemyId: string;
+  canSurrenderOrParley?: boolean;
+  victorySceneId: string;
+  defeatSceneId: string;
+  parleySceneId?: string;
+  onStart?: (state: GameState) => void;
+}
+
+export type SceneMode = 'story' | 'input' | 'power_forge' | 'combat' | 'ending';
+
+export interface SceneNode {
+  id: string;
+  mode?: SceneMode;
+  chapterNumber?: number;
+  chapterTitle?: string;
+  isCheckpoint?: boolean;
+  heading?: string | ((state: GameState) => string);
+  paragraphs: (state: GameState) => string[];
+  choices?: ChoiceOption[];
+  input?: TextInputConfig;
+  powerForgeNextSceneId?: string;
+  combat?: CombatSceneConfig;
+  onEnter?: (state: GameState) => void;
+}
