@@ -1,6 +1,18 @@
 import type { GameState } from '../../types/gameState';
 import { getPronouns } from '../stats';
-import type { CombatActionOption } from './types';
+import {
+  isCombatActionId,
+  type CombatActionId,
+  type CombatActionOption,
+  type CombatActionValidationResult,
+} from './types';
+
+function hasCombatStim(state: GameState): boolean {
+  return (
+    state.inventory.includes('Bio-Repair Nano-Stim') ||
+    state.inventory.includes('Trauma Med-Stim Pack')
+  );
+}
 
 export function getAvailableCombatActions(state: GameState): CombatActionOption[] {
   const c = state.activeCombat;
@@ -153,14 +165,12 @@ export function getAvailableCombatActions(state: GameState): CombatActionOption[
     actions.push({
       id: 'use_time_rewind',
       label: `Rewind time to undo last round’s damage!`,
-      hint: 'Once per fight · Restores previous round HP & state',
+      hint: 'Once per fight · Restores previous round HP & combat statuses',
     });
   }
 
   // 10. Field First Aid / Nano-Stim
-  const hasStim =
-    state.inventory.includes('Bio-Repair Nano-Stim') ||
-    state.inventory.includes('Trauma Med-Stim Pack');
+  const hasStim = hasCombatStim(state);
   if (state.hp < state.maxHp && (hasStim || state.skills.firstAid >= 25)) {
     actions.push({
       id: 'use_first_aid',
@@ -168,7 +178,7 @@ export function getAvailableCombatActions(state: GameState): CombatActionOption[
         ? 'Inject a Trauma Med-Stim / Nano-Stim to patch your wounds.'
         : 'Take brief cover and apply rapid field First Aid.',
       hint: hasStim
-        ? 'Consumes 1 stim (+30–40 HP)'
+        ? 'Consumes 1 stim (+28–40 HP)'
         : `First Aid check (+${Math.round(state.skills.firstAid * 0.45)} HP)`,
     });
   }
@@ -183,4 +193,100 @@ export function getAvailableCombatActions(state: GameState): CombatActionOption[
   }
 
   return actions;
+}
+
+function getUnavailableReason(state: GameState, actionId: CombatActionId): string {
+  const c = state.activeCombat!;
+  const p = state.powers;
+
+  switch (actionId) {
+    case 'attack_elemental_weapon':
+      return 'You do not possess an elemental weapon power.';
+    case 'attack_claws':
+      return p.elementalWeaponName
+        ? 'Your elemental weapon replaces claws in this loadout.'
+        : 'You do not possess razor claws.';
+    case 'attack_melee_weapon':
+      return 'You have no melee weapon equipped.';
+    case 'attack_unarmed':
+      return 'You have a melee weapon equipped; use your weapon attack instead.';
+    case 'attack_speed_flurry':
+      return 'Requires Super Speed power.';
+    case 'attack_ranged_weapon':
+      return 'You have no ranged weapon equipped.';
+    case 'attack_ray':
+      return 'You do not possess a ranged energy ray power.';
+    case 'charge_super_ray':
+      if (!p.superRayName) return 'You do not possess a Super Ray power.';
+      if (!p.superRayRequiresCharge) return 'Your Super Ray does not require charging.';
+      return 'Your Super Ray is already charged and ready to fire.';
+    case 'attack_super_ray':
+      if (!p.superRayName) return 'You do not possess a Super Ray power.';
+      return `You must charge ${p.superRayName} for 1 round before firing.`;
+    case 'attack_tk_throw':
+      return 'Requires Telekinesis power.';
+    case 'attack_vampiric_touch':
+      return 'Requires a Vampiric / Essence Drain Touch power.';
+    case 'attack_vampiric_ray':
+      return 'Requires a Vampiric / Essence Siphon Ray power.';
+    case 'use_stun':
+      return !p.stunName
+        ? 'You do not possess a stun power.'
+        : `${c.enemyName} is already stunned.`;
+    case 'use_slow':
+      return !p.slowName
+        ? 'You do not possess a slow power.'
+        : `${c.enemyName} is already slowed.`;
+    case 'activate_berserk':
+      return !p.berserkName
+        ? 'You do not possess a Berserk power.'
+        : 'Berserk is already active.';
+    case 'activate_invisibility':
+      return !p.invisibilityName
+        ? 'You do not possess an Invisibility power.'
+        : 'You are already unseen.';
+    case 'analyze_weak_point':
+      return !p.hasWeakPoint
+        ? 'Requires Discover Weak Points power.'
+        : `You have already identified ${c.enemyName}’s weak points.`;
+    case 'use_time_rewind':
+      if (!p.hasTimeRewind) return 'Requires Time Rewind power.';
+      if (c.timeRewindUsed) return 'Time Rewind can only be used once per battle.';
+      return 'There is no previous round to rewind to yet.';
+    case 'use_first_aid':
+      if (state.hp >= state.maxHp) return 'Your health is already full.';
+      return 'Requires a Med-Stim/Nano-Stim or First Aid 25+.';
+    case 'attempt_parley':
+      return `${c.enemyName} is not open to parley in this encounter.`;
+  }
+}
+
+/**
+ * Authoritative combat action validator: ensures the action ID is recognized
+ * and strictly satisfies every power, weapon, inventory, and status requirement.
+ */
+export function validateCombatAction(
+  state: GameState,
+  actionId: string,
+): CombatActionValidationResult {
+  if (!state.activeCombat) {
+    return { ok: false, reason: 'No active combat encounter.' };
+  }
+  if (!isCombatActionId(actionId)) {
+    return { ok: false, reason: `Unknown combat action "${actionId}".` };
+  }
+
+  const available = getAvailableCombatActions(state);
+  const matched = available.find((opt) => opt.id === actionId);
+  if (!matched) {
+    return { ok: false, reason: getUnavailableReason(state, actionId) };
+  }
+  if (matched.disabled) {
+    return {
+      ok: false,
+      reason: matched.disabledReason ?? `Combat action "${actionId}" is currently disabled.`,
+    };
+  }
+
+  return { ok: true, actionId };
 }

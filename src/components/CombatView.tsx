@@ -1,13 +1,13 @@
 import React from 'react';
 import type { GameState } from '../types/gameState';
 import type { SceneNode } from '../types/scene';
-import { getAvailableCombatActions } from '../engine/combat';
+import { getAvailableCombatActions, type CombatActionId } from '../engine/combat';
 
 interface CombatViewProps {
   scene: SceneNode;
   state: GameState;
   showHints: boolean;
-  onAction: (actionId: string) => void;
+  onAction: (actionId: CombatActionId) => void;
 }
 
 export const CombatView: React.FC<CombatViewProps> = ({

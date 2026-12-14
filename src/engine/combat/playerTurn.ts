@@ -5,31 +5,15 @@ import {
   evaluateHitQuality,
   getEffectiveEnemyAgility,
 } from './formulas';
-import type { PlayerActionResult } from './types';
+import type { CombatActionId, PlayerActionResult } from './types';
 
-export function applyTimeRewind(state: GameState): boolean {
-  const c = state.activeCombat;
-  if (!c || !c.previousRoundSnapshot || c.timeRewindUsed) return false;
-
-  const snap = c.previousRoundSnapshot;
-  state.hp = snap.playerHp;
-  c.enemyHp = snap.enemyHp;
-  c.round = snap.round;
-  c.enemyStunnedRounds = snap.enemyStunnedRounds;
-  c.enemySlowedRounds = snap.enemySlowedRounds;
-  c.berserkActive = snap.berserkActive;
-  c.superRayCharged = snap.superRayCharged;
-  c.timeRewindUsed = true;
-  c.previousRoundSnapshot = undefined;
-  c.combatLog = [
-    'Fractures of silver light ripple across the battlefield as you yank the last six seconds backward—undoing the previous exchange completely!',
-  ];
-  return true;
+function assertNeverAction(action: never): never {
+  throw new Error(`Unhandled combat action: ${String(action)}`);
 }
 
 export function resolvePlayerAction(
   state: GameState,
-  actionId: string,
+  actionId: Exclude<CombatActionId, 'use_time_rewind'>,
   log: string[],
 ): PlayerActionResult {
   const c = state.activeCombat!;
@@ -289,6 +273,9 @@ export function resolvePlayerAction(
       );
       break;
     }
+
+    default:
+      assertNeverAction(actionId);
   }
 
   return { skipEnemyAttackForInvis, playerBrokeInvis };

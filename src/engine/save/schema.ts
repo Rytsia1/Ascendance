@@ -147,11 +147,14 @@ export const CivilianSchema = z.object({
 
 export const ActiveCombatSnapshotSchema = z.object({
   playerHp: finiteNumber,
+  playerInventory: z.array(z.string()).optional(),
   enemyHp: finiteNumber,
   round: z.number().int().min(1),
+  enemyWeakPointFound: z.boolean().default(false),
   enemyStunnedRounds: z.number().int().min(0),
   enemySlowedRounds: z.number().int().min(0),
   berserkActive: z.boolean(),
+  invisibleActive: z.boolean().default(false),
   superRayCharged: z.boolean(),
 });
 

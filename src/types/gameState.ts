@@ -164,6 +164,19 @@ export interface CivilianState {
   civilianLook: string;
 }
 
+export interface CombatRoundSnapshot {
+  playerHp: number;
+  playerInventory?: string[];
+  enemyHp: number;
+  round: number;
+  enemyWeakPointFound: boolean;
+  enemyStunnedRounds: number;
+  enemySlowedRounds: number;
+  berserkActive: boolean;
+  invisibleActive: boolean;
+  superRayCharged: boolean;
+}
+
 export interface ActiveCombatState {
   enemyId: string;
   enemyName: string;
@@ -192,15 +205,7 @@ export interface ActiveCombatState {
   victorySceneId: string;
   defeatSceneId: string;
   parleySceneId?: string;
-  previousRoundSnapshot?: {
-    playerHp: number;
-    enemyHp: number;
-    round: number;
-    enemyStunnedRounds: number;
-    enemySlowedRounds: number;
-    berserkActive: boolean;
-    superRayCharged: boolean;
-  };
+  previousRoundSnapshot?: CombatRoundSnapshot;
 }
 
 export interface GameState {

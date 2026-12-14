@@ -1,12 +1,22 @@
 import type { GameState } from '../../types/gameState';
 import { ENEMIES } from '../../data/enemies';
+import { validateCombatAction } from './actions';
 import { applyCombatEndOfRoundTicks, resolveEnemyTurn } from './enemyTurn';
-import { applyTimeRewind, resolvePlayerAction } from './playerTurn';
-import type { CombatTurnOutcome } from './types';
+import { resolvePlayerAction } from './playerTurn';
+import { applyTimeRewind, captureCombatRoundSnapshot } from './rewind';
+import type { CombatActionId, CombatTurnOutcome } from './types';
 
-export type { CombatActionOption, CombatTurnOutcome, HitQuality } from './types';
+export { COMBAT_ACTION_IDS, isCombatActionId } from './types';
+export type {
+  CombatActionId,
+  CombatActionOption,
+  CombatActionValidationResult,
+  CombatTurnOutcome,
+  HitQuality,
+} from './types';
 export { startCombatEncounter } from './encounter';
-export { getAvailableCombatActions } from './actions';
+export { getAvailableCombatActions, validateCombatAction } from './actions';
+export { captureCombatRoundSnapshot, applyTimeRewind } from './rewind';
 export {
   DIFFICULTY_HP_FACTOR,
   getEffectiveEnemyAgility,
@@ -15,27 +25,33 @@ export {
   getPlayerDodgeScore,
 } from './formulas';
 
-export function resolveCombatTurn(state: GameState, actionId: string): CombatTurnOutcome {
+export function resolveCombatTurn(
+  state: GameState,
+  actionId: CombatActionId | string,
+): CombatTurnOutcome {
   const c = state.activeCombat;
-  if (!c) return { status: 'victory' };
+  if (!c) return { status: 'rejected', reason: 'No active combat encounter.' };
 
-  if (actionId === 'use_time_rewind' && applyTimeRewind(state)) {
-    return { status: 'ongoing' };
+  // Validate action strictly BEFORE snapshotting, round-1 assists, or enemy turns
+  const validation = validateCombatAction(state, actionId);
+  if (!validation.ok) {
+    return { status: 'rejected', reason: validation.reason };
+  }
+
+  const validActionId = validation.actionId;
+
+  if (validActionId === 'use_time_rewind') {
+    if (applyTimeRewind(state)) {
+      return { status: 'ongoing' };
+    }
+    return { status: 'rejected', reason: 'Time Rewind could not be applied.' };
   }
 
   const enemy = ENEMIES[c.enemyId];
   const log: string[] = [];
 
-  // Save snapshot for potential Time Rewind next round
-  c.previousRoundSnapshot = {
-    playerHp: state.hp,
-    enemyHp: c.enemyHp,
-    round: c.round,
-    enemyStunnedRounds: c.enemyStunnedRounds,
-    enemySlowedRounds: c.enemySlowedRounds,
-    berserkActive: c.berserkActive,
-    superRayCharged: c.superRayCharged,
-  };
+  // Capture complete mutable combat & consumable state BEFORE any turn mutations
+  c.previousRoundSnapshot = captureCombatRoundSnapshot(state);
 
   // Syndicate / Watch network opening assist bonus on round 1 if active
   if (
@@ -53,7 +69,7 @@ export function resolveCombatTurn(state: GameState, actionId: string): CombatTur
     );
   }
 
-  const playerOutcome = resolvePlayerAction(state, actionId, log);
+  const playerOutcome = resolvePlayerAction(state, validActionId, log);
   if (playerOutcome.parleySceneId) {
     state.activeCombat = null;
     return { status: 'parley', nextSceneId: playerOutcome.parleySceneId };

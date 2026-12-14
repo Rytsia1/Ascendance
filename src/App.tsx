@@ -6,7 +6,7 @@ import { SCENE_REGISTRY, getScene } from './data/scenes';
 import { cloneGameState, createInitialGameState } from './engine/initialState';
 import { executeChoice, transitionToScene } from './engine/storyEngine';
 import { purchasePower } from './engine/powerSystem';
-import { resolveCombatTurn } from './engine/combat';
+import { resolveCombatTurn, type CombatActionId } from './engine/combat';
 import {
   clearAutoSave,
   loadAutoSaveResult,
@@ -135,11 +135,17 @@ export const App: React.FC = () => {
     scrollToTop();
   };
 
-  const handleCombatAction = (actionId: string) => {
-    pushUndo(gameState);
+  const handleCombatAction = (actionId: CombatActionId) => {
     const working = cloneGameState(gameState);
     working.narrativeFeed = [];
     const outcome = resolveCombatTurn(working, actionId);
+    if (outcome.status === 'rejected') {
+      const noticed = cloneGameState(gameState);
+      noticed.narrativeFeed = [outcome.reason];
+      setGameState(noticed);
+      return;
+    }
+    pushUndo(gameState);
     if (outcome.status === 'ongoing') {
       saveAutoSave(working);
       setGameState(working);
