@@ -327,6 +327,7 @@ export interface CivilianState {
   costumeSummary: string;
   civilianLook: string;
   unmaskedIdentity?: boolean;
+  workStatus?: 'active' | 'on_leave';
 }
 
 export interface CombatRoundSnapshot {
@@ -417,7 +418,16 @@ export type MemorySubject =
   | 'family_brian'
   | 'family_rosemary'
   | 'fairfield_streets'
-  | 'ironjacks';
+  | 'ironjacks'
+  | 'vincent'
+  | 'penrose'
+  | 'moreau'
+  | 'mattias'
+  | 'banks'
+  | 'metanite'
+  | 'dale'
+  | 'hector'
+  | 'pierce';
 
 export type MemoryCategory =
   | 'mercy'
@@ -430,7 +440,8 @@ export type MemoryCategory =
   | 'family_neglect'
   | 'extortion'
   | 'coverup'
-  | 'vow';
+  | 'vow'
+  | 'defiance';
 
 export type MemoryMethod =
   | 'violence'

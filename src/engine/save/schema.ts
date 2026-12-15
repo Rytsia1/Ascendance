@@ -337,6 +337,7 @@ export const CivilianSchema = z.object({
   costumeSummary: z.string(),
   civilianLook: z.string(),
   unmaskedIdentity: z.boolean().optional(),
+  workStatus: z.enum(['active', 'on_leave']).optional(),
 });
 
 export const ActiveCombatSnapshotSchema = z.object({
@@ -428,6 +429,15 @@ export const MemorySubjectSchema = z.enum([
   'family_rosemary',
   'fairfield_streets',
   'ironjacks',
+  'vincent',
+  'penrose',
+  'moreau',
+  'mattias',
+  'banks',
+  'metanite',
+  'dale',
+  'hector',
+  'pierce',
 ]);
 
 export const MemoryCategorySchema = z.enum([
@@ -442,6 +452,7 @@ export const MemoryCategorySchema = z.enum([
   'extortion',
   'coverup',
   'vow',
+  'defiance',
 ]);
 
 export const MemoryMethodSchema = z.enum([

@@ -16,7 +16,11 @@ export const HUB_CIVILIAN_TRAINING_SCENES: Record<string, SceneNode> = {
         `Employer: Lakeshore Development & Infrastructure (LDI) · Role: ${s.civilian.occupationLabel} ($${s.civilian.monthlySalary}/mo salary) · Home: ${s.civilian.apartment}.`,
         `Current assignment: ${s.civilian.workProjectName} (${s.civilian.workProgress}% complete). Keeping your numbers above Jessica Penrose’s strict cutoff—and giving Mattias Cole no fresh ammunition with HR—keeps your civilian cover intact. Monthly Rent ($${s.civilian.monthlyRent}): ${s.civilian.rentPaid ? 'PAID' : 'DUE'}.`,
       ];
-      if (clock.ldiDeadlineUrgent) {
+      if (s.civilian.workStatus === 'on_leave') {
+        lines.push(
+          'HR Status: Administrative leave without pay pending the Calloway Building review. Your LDI badge is deactivated and payroll is frozen.',
+        );
+      } else if (clock.ldiDeadlineUrgent) {
         lines.push(
           'Urgent HR Note: Catherine Silvestri flagged your file after two evenings away from your desk—Jessica Penrose expects visible progress by Monday morning.',
         );
@@ -31,6 +35,8 @@ export const HUB_CIVILIAN_TRAINING_SCENES: Record<string, SceneNode> = {
             ? 'Pull a focused all-nighter to finish your work assignment immediately (100% + $1,200 bonus!).'
             : 'Put in an extra evening shift on your work assignment (+45% progress + $950 paycheck advance).',
         visible: (s) => s.hubSlotsRemaining > 0 && s.civilian.workProgress < 100,
+        selectable: (s) => s.civilian.workStatus !== 'on_leave',
+        disabledReason: 'Administrative leave — LDI badge deactivated pending the Calloway review.',
         hint: { kind: 'cost', label: '1 Slot · +$950 & Work Progress' },
         effect: (s) => {
           spendHubSlot(s, 'day_job');

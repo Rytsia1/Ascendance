@@ -32,7 +32,7 @@ function downloadJsonBlob(content: string, filename: string): void {
 }
 
 export const SavesModal: React.FC = () => {
-  const { gameState: state, loadSavedState } = useGame();
+  const { gameState: state, loadSavedState, isSaveLoadLocked } = useGame();
   const { savesOpen: open, setSavesOpen } = useGameUi();
   const onClose = () => setSavesOpen(false);
 
@@ -65,6 +65,7 @@ export const SavesModal: React.FC = () => {
   };
 
   const handleLoadEntry = (entry: Extract<SaveSlotEntry, { status: 'valid' }>) => {
+    if (isSaveLoadLocked) return;
     const label = entry.migratedFrom
       ? `Loaded save: ${entry.slot.label} (migrated from v${entry.migratedFrom}).`
       : `Loaded save: ${entry.slot.label}.`;
@@ -88,6 +89,7 @@ export const SavesModal: React.FC = () => {
   };
 
   const handleImportText = (text: string, sourceLabel: string) => {
+    if (isSaveLoadLocked) return;
     const res = importSaveFromJson(text);
     if (!res.ok) {
       setStatusMsg(res.error);
@@ -153,6 +155,17 @@ export const SavesModal: React.FC = () => {
         )}
       </AnimatePresence>
 
+      {isSaveLoadLocked && (
+        <div
+          className="notice-box"
+          role="alert"
+          style={{ marginBottom: '0.85rem', borderColor: 'var(--accent)' }}
+        >
+          <strong>Rescue Sequence Locked:</strong> Loading saved slots, checkpoints, or imported
+          saves is disabled until this crisis resolves. You can still export a JSON backup.
+        </div>
+      )}
+
       {corruptBackup && (
         <div
           className="slot-card"
@@ -206,7 +219,14 @@ export const SavesModal: React.FC = () => {
           </div>
           <MotionButton
             className="btn"
+            disabled={isSaveLoadLocked}
+            title={
+              isSaveLoadLocked
+                ? 'Disabled during active rescue sequence'
+                : 'Restore chapter checkpoint'
+            }
             onClick={() => {
+              if (isSaveLoadLocked) return;
               loadSavedState(
                 checkpointResult.state!,
                 `Restored chapter checkpoint (${checkpointResult.state!.chapterTitle}).`,
@@ -291,6 +311,10 @@ export const SavesModal: React.FC = () => {
                   <>
                     <MotionButton
                       className="btn"
+                      disabled={isSaveLoadLocked}
+                      title={
+                        isSaveLoadLocked ? 'Disabled during active rescue sequence' : 'Load slot'
+                      }
                       onClick={() => handleLoadEntry(entry)}
                     >
                       Load
@@ -317,14 +341,20 @@ export const SavesModal: React.FC = () => {
           </MotionButton>
           <motion.label
             className="btn"
-            style={{ display: 'inline-block' }}
-            whileHover={{ y: -1, transition: TACTILE_SPRING }}
-            whileTap={{ scale: 0.97, transition: TACTILE_SPRING }}
+            style={{
+              display: 'inline-block',
+              opacity: isSaveLoadLocked ? 0.5 : 1,
+              pointerEvents: isSaveLoadLocked ? 'none' : 'auto',
+            }}
+            aria-disabled={isSaveLoadLocked}
+            whileHover={isSaveLoadLocked ? undefined : { y: -1, transition: TACTILE_SPRING }}
+            whileTap={isSaveLoadLocked ? undefined : { scale: 0.97, transition: TACTILE_SPRING }}
           >
             Upload JSON File
             <input
               type="file"
               accept=".json,application/json"
+              disabled={isSaveLoadLocked}
               onChange={handleImportFile}
               style={{ display: 'none' }}
             />
@@ -333,7 +363,12 @@ export const SavesModal: React.FC = () => {
         <textarea
           rows={3}
           className="text-input"
-          placeholder="Or paste exported save JSON here..."
+          placeholder={
+            isSaveLoadLocked
+              ? 'Save import is locked during the active rescue sequence.'
+              : 'Or paste exported save JSON here...'
+          }
+          disabled={isSaveLoadLocked}
           value={importText}
           onChange={(e) => setImportText(e.target.value)}
           style={{ fontSize: '0.8rem', fontFamily: 'var(--font-mono)' }}
@@ -341,7 +376,7 @@ export const SavesModal: React.FC = () => {
         <div style={{ marginTop: '0.45rem' }}>
           <MotionButton
             className="btn"
-            disabled={!importText.trim()}
+            disabled={isSaveLoadLocked || !importText.trim()}
             onClick={() => handleImportText(importText, 'pasted JSON')}
           >
             Import Pasted JSON

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CheatSettings, GameState } from '../types/gameState';
 import type { ChoiceOption } from '../types/scene';
-import { KNOWN_SCENE_IDS, ensureSceneLoaded } from '../data/scenes';
+import { KNOWN_SCENE_IDS, ensureSceneLoaded, getLoadedScene } from '../data/scenes';
 import { cloneGameState, createInitialGameState } from '../engine/initialState';
 import { executeChoiceAsync, transitionToSceneAsync } from '../engine/storyEngine';
 import { applyCheatSettings, purchasePower } from '../engine/powerSystem';
@@ -60,6 +60,19 @@ export function useGameEngine(onResetUiPanel?: () => void) {
     setUndoStack((prev) => [...prev.slice(-(MAX_UNDO_HISTORY - 1)), cloneGameState(snapshot)]);
   }, []);
 
+  const commitTransitionHistory = useCallback(
+    (snapshot: GameState, nextState: GameState) => {
+      const prevScene = getLoadedScene(snapshot.currentSceneId);
+      const nextScene = getLoadedScene(nextState.currentSceneId);
+      if (prevScene?.lockUndo || nextScene?.lockUndo) {
+        setUndoStack([]);
+      } else {
+        pushUndo(snapshot);
+      }
+    },
+    [pushUndo],
+  );
+
   const selectChoice = useCallback(
     async (choice: ChoiceOption) => {
       if (isTransitioning) return;
@@ -67,14 +80,14 @@ export function useGameEngine(onResetUiPanel?: () => void) {
       try {
         const snapshot = cloneGameState(gameState);
         const next = await executeChoiceAsync(gameState, choice, true);
-        pushUndo(snapshot);
+        commitTransitionHistory(snapshot, next);
         setGameState(next);
         scrollToTop();
       } finally {
         setIsTransitioning(false);
       }
     },
-    [gameState, isTransitioning, pushUndo],
+    [gameState, isTransitioning, commitTransitionHistory],
   );
 
   const submitTextInput = useCallback(
@@ -89,14 +102,14 @@ export function useGameEngine(onResetUiPanel?: () => void) {
         working.narrativeFeed = [];
         const nextId = scene.input.onSubmit(working, value);
         const next = await transitionToSceneAsync(working, nextId, true);
-        pushUndo(snapshot);
+        commitTransitionHistory(snapshot, next);
         setGameState(next);
         scrollToTop();
       } finally {
         setIsTransitioning(false);
       }
     },
-    [gameState, isTransitioning, pushUndo],
+    [gameState, isTransitioning, commitTransitionHistory],
   );
 
   const submitCharacterCustomization = useCallback(
@@ -109,14 +122,14 @@ export function useGameEngine(onResetUiPanel?: () => void) {
         working.narrativeFeed = [];
         updater(working);
         const next = await transitionToSceneAsync(working, nextSceneId, true);
-        pushUndo(snapshot);
+        commitTransitionHistory(snapshot, next);
         setGameState(next);
         scrollToTop();
       } finally {
         setIsTransitioning(false);
       }
     },
-    [gameState, isTransitioning, pushUndo],
+    [gameState, isTransitioning, commitTransitionHistory],
   );
 
   const applyCheatConfiguration = useCallback(
@@ -133,14 +146,14 @@ export function useGameEngine(onResetUiPanel?: () => void) {
             : 'All cheats cleared. Starting a fair-play run.',
         ];
         const next = await transitionToSceneAsync(working, nextSceneId, true);
-        pushUndo(snapshot);
+        commitTransitionHistory(snapshot, next);
         setGameState(next);
         scrollToTop();
       } finally {
         setIsTransitioning(false);
       }
     },
-    [gameState, isTransitioning, pushUndo],
+    [gameState, isTransitioning, commitTransitionHistory],
   );
 
   const navigateToScene = useCallback(
@@ -152,14 +165,14 @@ export function useGameEngine(onResetUiPanel?: () => void) {
         const working = cloneGameState(gameState);
         working.narrativeFeed = [];
         const next = await transitionToSceneAsync(working, nextSceneId, true);
-        pushUndo(snapshot);
+        commitTransitionHistory(snapshot, next);
         setGameState(next);
         scrollToTop();
       } finally {
         setIsTransitioning(false);
       }
     },
-    [gameState, isTransitioning, pushUndo],
+    [gameState, isTransitioning, commitTransitionHistory],
   );
 
   const buyPower = useCallback(
@@ -234,13 +247,14 @@ export function useGameEngine(onResetUiPanel?: () => void) {
   );
 
   const undo = useCallback(() => {
-    if (undoStack.length === 0 || isTransitioning) return;
+    const active = getLoadedScene(gameState.currentSceneId);
+    if (active?.lockUndo || undoStack.length === 0 || isTransitioning) return;
     const previous = undoStack[undoStack.length - 1];
     setUndoStack((prev) => prev.slice(0, -1));
     saveAutoSave(previous);
     setGameState(previous);
     scrollToTop();
-  }, [undoStack, isTransitioning]);
+  }, [gameState.currentSceneId, undoStack, isTransitioning]);
 
   const restart = useCallback(() => {
     const confirmed = window.confirm(
@@ -258,6 +272,8 @@ export function useGameEngine(onResetUiPanel?: () => void) {
 
   const loadSavedState = useCallback(
     (loaded: GameState, notice: string, warnings: string[] = []) => {
+      const active = getLoadedScene(gameState.currentSceneId);
+      if (active?.lockSaveLoad) return;
       const copy = cloneGameState(loaded);
       copy.narrativeFeed = [notice, ...warnings];
       saveAutoSave(copy);
@@ -266,7 +282,7 @@ export function useGameEngine(onResetUiPanel?: () => void) {
       setGameState(copy);
       scrollToTop();
     },
-    [onResetUiPanel],
+    [gameState.currentSceneId, onResetUiPanel],
   );
 
   return {

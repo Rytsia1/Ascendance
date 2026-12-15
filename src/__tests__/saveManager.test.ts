@@ -223,13 +223,13 @@ describe('Resilient Save System (Zod v4, Migrations, Sanitization, Recovery & Qu
     }
   });
 
-  it('recovers gracefully from removed legacy scenes (ch2_start), enemies, powers, origins, and achievements', () => {
+  it('recovers gracefully from removed legacy scenes, enemies, powers, origins, and achievements', () => {
     const state = createInitialGameState();
     state.chapterNumber = 1;
     state.flags['ch1_completed_patrol'] = true;
     state.alignmentScores = { hero: 14, vigilante: 0, villain: 0 };
     state.alignmentPath = 'hero';
-    state.currentSceneId = 'ch2_start';
+    state.currentSceneId = 'legacy_removed_scene';
     (state as unknown as { powerOrigin: string }).powerOrigin = 'cosmic_removed';
     state.powers.purchasedIds = ['flight', 'deleted_old_power'];
     state.unlockedAchievements = ['awakened', 'old_deleted_ach'];

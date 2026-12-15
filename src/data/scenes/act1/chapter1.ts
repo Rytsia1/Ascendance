@@ -1066,6 +1066,11 @@ export const CHAPTER1_SCENES: Record<string, SceneNode> = {
     },
     choices: [
       {
+        id: 'ch1_to_ch2',
+        label: 'Continue into Act I · Chapter 2: The Collapsing Building.',
+        nextSceneId: 'ch2_start',
+      },
+      {
         id: 'ch1_freeplay_hub',
         label: 'Continue exploring Fairfield City Interlude Hub (+3 Bonus Action Slots).',
         effect: (s) => {

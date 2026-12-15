@@ -1,6 +1,6 @@
 import type { SceneNode } from '../../types/scene';
 
-export type SceneChunkId = 'setup' | 'prologue' | 'chapter1' | 'hub';
+export type SceneChunkId = 'setup' | 'prologue' | 'chapter1' | 'hub' | 'chapter2';
 
 export interface SceneChunkManifestEntry {
   id: SceneChunkId;
@@ -85,7 +85,7 @@ export const CHAPTER_CHUNKS: Record<SceneChunkId, SceneChunkManifestEntry> = {
       'ch1_checkpoint',
       'ch1_end_summary',
     ],
-    prefetchNext: ['hub'],
+    prefetchNext: ['hub', 'chapter2'],
     load: () => import('./act1/chapter1').then((m) => m.CHAPTER1_SCENES),
   },
   hub: {
@@ -111,8 +111,45 @@ export const CHAPTER_CHUNKS: Record<SceneChunkId, SceneChunkManifestEntry> = {
       'hub_investigate',
       'hub_dream_walk',
     ],
-    prefetchNext: ['chapter1'],
+    prefetchNext: ['chapter1', 'chapter2'],
     load: () => import('./hub').then((m) => m.HUB_SCENES),
+  },
+  chapter2: {
+    id: 'chapter2',
+    sceneIds: [
+      'ch2_start',
+      'ch2_station',
+      'ch2_groan',
+      'ch2_first_failure',
+      'ch2_mattias_stair',
+      'ch2_r1_decide',
+      'ch2_r1_result',
+      'ch2_c_vow',
+      'ch2_r2_escalation',
+      'ch2_r2_decide',
+      'ch2_r2_result',
+      'ch2_metanite',
+      'ch2_r3_decide',
+      'ch2_r3_carry',
+      'ch2_r3_result',
+      'ch2_cordon_fd',
+      'ch2_cordon_metanite',
+      'ch2_cordon_press',
+      'ch2_cordon_mattias',
+      'ch2_cordon_uha',
+      'ch2_cordon_halloway',
+      'ch2_cordon_ldi',
+      'ch2_hollis_tag',
+      'ch2_hollis_choice',
+      'ch2_hollis_night',
+      'ch2_hollis_eli',
+      'ch2_hollis_home',
+      'ch2_ldi_leave',
+      'ch2_checkpoint',
+      'ch2_end_summary',
+    ],
+    prefetchNext: ['hub'],
+    load: () => import('./act1/chapter2').then((m) => m.CHAPTER2_SCENES),
   },
 };
 

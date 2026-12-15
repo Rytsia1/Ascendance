@@ -11,7 +11,7 @@ import {
 export type { ActivePanel };
 
 export const TopBar: React.FC = () => {
-  const { gameState, canUndo, undo, restart } = useGame();
+  const { gameState, canUndo, isUndoLocked, undo, restart } = useGame();
   const { activePanel, setActivePanel, setSavesOpen, setSettingsOpen } = useGameUi();
   const alias = gameState.civilian.alias;
   const subtitle = `${formatActChapterKicker(gameState.actNumber, gameState.chapterNumber)}${
@@ -62,11 +62,11 @@ export const TopBar: React.FC = () => {
           </MotionButton>
           <MotionButton
             className="btn"
-            disabled={!canUndo || activePanel !== 'story'}
+            disabled={!canUndo || isUndoLocked || activePanel !== 'story'}
             onClick={undo}
-            title="Undo last choice"
+            title={isUndoLocked ? 'Undo locked during active rescue sequence' : 'Undo last choice'}
           >
-            Undo
+            {isUndoLocked ? 'Undo Locked' : 'Undo'}
           </MotionButton>
           <MotionButton className="btn" onClick={() => setSettingsOpen(true)}>
             Settings

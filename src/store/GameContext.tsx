@@ -16,6 +16,8 @@ export interface GameContextValue {
   sceneLoadError: string | null;
   retrySceneLoad: () => void;
   canUndo: boolean;
+  isUndoLocked: boolean;
+  isSaveLoadLocked: boolean;
   isTransitioning: boolean;
   selectChoice: (choice: ChoiceOption) => Promise<void>;
   submitTextInput: (value: string) => Promise<void>;
@@ -63,6 +65,9 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const { settings, updateSettings } = useSettings();
   const activeSceneState = useActiveScene(engine.gameState.currentSceneId);
 
+  const isUndoLocked = Boolean(activeSceneState.scene?.lockUndo);
+  const isSaveLoadLocked = Boolean(activeSceneState.scene?.lockSaveLoad);
+
   const gameValue = useMemo<GameContextValue>(
     () => ({
       gameState: engine.gameState,
@@ -70,7 +75,9 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       isSceneLoading: activeSceneState.isLoading,
       sceneLoadError: activeSceneState.error,
       retrySceneLoad: activeSceneState.retry,
-      canUndo: engine.canUndo,
+      canUndo: engine.canUndo && !isUndoLocked,
+      isUndoLocked,
+      isSaveLoadLocked,
       isTransitioning: engine.isTransitioning,
       selectChoice: engine.selectChoice,
       submitTextInput: engine.submitTextInput,
@@ -85,7 +92,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       restart: engine.restart,
       loadSavedState: engine.loadSavedState,
     }),
-    [engine, activeSceneState],
+    [engine, activeSceneState, isUndoLocked, isSaveLoadLocked],
   );
 
   const settingsValue = useMemo<GameSettingsContextValue>(

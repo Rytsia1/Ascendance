@@ -105,6 +105,37 @@ export const ACHIEVEMENTS: AchievementDefinition[] = [
     check: (s) => Boolean(s.flags['ch1_summary_reached']),
   },
   {
+    id: 'ch2_complete',
+    title: 'What the Dust Remembered',
+    description: 'Survive the Calloway Building collapse and complete Act I · Chapter 2.',
+    points: 15,
+    check: (s) => Boolean(s.flags['ch2_summary_reached']),
+  },
+  {
+    id: 'ch2_concourse_saved',
+    title: 'Hold the Doors',
+    description: 'Clear the Lakeview concourse before 9:01 and bring Vincent Monroe out alive.',
+    points: 10,
+    check: (s) => Boolean(s.flags['ch2_a_done']) && Boolean(s.flags['ch2_vincent_alive']),
+  },
+  {
+    id: 'ch2_metanite_turned',
+    title: 'Off the Cameras',
+    description: 'Persuade Metanite to turn away from the sixth-floor cameras and open level seven.',
+    points: 10,
+    check: (s) => Boolean(s.flags['ch2_metanite_persuaded']),
+  },
+  {
+    id: 'ch2_hollis_stand',
+    title: 'Still Standing on Hollis',
+    description: 'Stay for 412 Hollis by shoring up the footing, paying for rooms, or organizing the tenants.',
+    points: 10,
+    check: (s) =>
+      Boolean(s.flags['ch2_hollis_shored']) ||
+      Boolean(s.flags['ch2_hollis_paid']) ||
+      Boolean(s.flags['ch2_hollis_clinic']),
+  },
+  {
     id: 'path_shifted',
     title: 'The Price of Becoming',
     description: 'Shift your True Alignment at a Chapter Checkpoint through sustained choices.',

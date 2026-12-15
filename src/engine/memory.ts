@@ -30,6 +30,7 @@ const CATEGORY_RIPPLE_PRIORITY: Record<MemoryCategory, number> = {
   extortion: 8,
   betrayal: 8,
   family_neglect: 7,
+  defiance: 7,
   cruelty: 6,
   mercy: 6,
   deception: 5,

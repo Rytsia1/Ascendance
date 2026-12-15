@@ -58,7 +58,9 @@ export const BOOK_ACTS: readonly BookActEntry[] = [
         chapterNumber: 2,
         title: 'Chapter 2: The Collapsing Building',
         subtitle: 'Rush-hour structural failure downtown where saving people carries an impossible price.',
-        status: 'planned',
+        status: 'playable',
+        chunkId: 'chapter2',
+        entrySceneId: 'ch2_start',
       },
       {
         id: 'act1_ch3',
