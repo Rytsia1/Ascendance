@@ -19,6 +19,10 @@ export interface GameContextValue {
   isTransitioning: boolean;
   selectChoice: (choice: ChoiceOption) => Promise<void>;
   submitTextInput: (value: string) => Promise<void>;
+  submitCharacterCustomization: (
+    updater: (working: GameState) => void,
+    nextSceneId: string,
+  ) => Promise<void>;
   buyPower: (powerId: string) => void;
   resetPowers: () => void;
   finishForge: () => Promise<void>;
@@ -68,6 +72,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       isTransitioning: engine.isTransitioning,
       selectChoice: engine.selectChoice,
       submitTextInput: engine.submitTextInput,
+      submitCharacterCustomization: engine.submitCharacterCustomization,
       buyPower: engine.buyPower,
       resetPowers: engine.resetPowers,
       finishForge: engine.finishForge,

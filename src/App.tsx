@@ -6,6 +6,7 @@ import { StoryView } from './components/StoryView';
 import { ChapterCheckpointView } from './components/ChapterCheckpointView';
 import { BookIndexView } from './components/BookIndexView';
 import { TextInputStep } from './components/TextInputStep';
+import { CharacterCreatorView } from './components/CharacterCreatorView';
 import { PowerForgeView } from './components/PowerForgeView';
 import { CombatView } from './components/CombatView';
 import { StatsView } from './components/StatsView';
@@ -28,6 +29,7 @@ const StoryStage: React.FC = () => {
     retrySceneLoad,
     selectChoice,
     submitTextInput,
+    submitCharacterCustomization,
     buyPower,
     resetPowers,
     finishForge,
@@ -71,6 +73,18 @@ const StoryStage: React.FC = () => {
         scene={activeScene}
         state={gameState}
         onSubmitValue={(val) => void submitTextInput(val)}
+      />
+    );
+  }
+  if (activeScene.mode === 'character_creator' && activeScene.characterCreator) {
+    return (
+      <CharacterCreatorView
+        key={activeScene.id}
+        scene={activeScene}
+        state={gameState}
+        onSubmitCustomization={(updater, nextId) =>
+          void submitCharacterCustomization(updater, nextId)
+        }
       />
     );
   }

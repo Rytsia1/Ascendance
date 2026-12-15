@@ -63,7 +63,19 @@ export interface CombatSceneConfig {
   onStart?: (state: GameState) => void;
 }
 
-export type SceneMode = 'story' | 'input' | 'power_forge' | 'combat' | 'checkpoint' | 'ending';
+export type SceneMode =
+  | 'story'
+  | 'input'
+  | 'character_creator'
+  | 'power_forge'
+  | 'combat'
+  | 'checkpoint'
+  | 'ending';
+
+export interface CharacterCreatorConfig {
+  kind: 'ethnicity' | 'appearance';
+  nextSceneId: string;
+}
 
 export interface SceneNode {
   id: string;
@@ -76,6 +88,7 @@ export interface SceneNode {
   paragraphs: (state: GameState) => string[];
   choices?: ChoiceOption[];
   input?: TextInputConfig;
+  characterCreator?: CharacterCreatorConfig;
   powerForgeNextSceneId?: string;
   combat?: CombatSceneConfig;
   onEnter?: (state: GameState) => void;

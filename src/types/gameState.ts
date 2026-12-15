@@ -281,11 +281,26 @@ export interface SyndicateState {
   readinessBonus: number;
 }
 
+export interface CharacterAppearance {
+  height: string;
+  bodyBuild: string;
+  face: string;
+  hairStyle: string;
+  hairColor: string;
+  eyeColor: string;
+  distinguishingMark: string;
+  everydayClothes: string;
+}
+
 export interface CivilianState {
   firstName: string;
   surname: string;
   alias: string;
+  gender: string;
   pronouns: Pronouns;
+  ethnicity: string[];
+  ethnicityCustom?: string;
+  appearance: CharacterAppearance;
   occupation: OccupationId;
   occupationLabel: string;
   homeType?: HomeType;

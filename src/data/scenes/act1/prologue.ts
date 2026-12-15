@@ -1156,10 +1156,27 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
     choices: [
       {
         id: 'morning_pick_badge',
-        label: 'Pick up the badge from the dresser.',
-        nextSceneId: 'prologue_occupation',
+        label: 'Look in the dresser mirror and get dressed.',
+        nextSceneId: 'prologue_appearance',
       },
     ],
+  },
+
+  prologue_appearance: {
+    id: 'prologue_appearance',
+    mode: 'character_creator',
+    actNumber: 1,
+    chapterNumber: 0,
+    chapterTitle: 'Prologue: Before',
+    heading: 'The Mirror at 412 Hollis',
+    paragraphs: (s) => [
+      `The glass above the dresser is slightly warped along the left edge, making ${s.civilian.firstName} ${s.civilian.surname} at twenty-four look even more awake than you feel.`,
+      'Who is looking back at you this morning—and what do you pull on for another day in Fairfield City?',
+    ],
+    characterCreator: {
+      kind: 'appearance',
+      nextSceneId: 'prologue_occupation',
+    },
   },
 
   prologue_occupation: {
@@ -1290,15 +1307,18 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
     chapterNumber: 0,
     chapterTitle: 'Prologue: Before',
     heading: '3. Commute',
-    paragraphs: (s) => [
-      'You read the letter again, as if the numbers might have softened overnight. They haven’t. You fold it once and put it in your jacket pocket, which is a stupid place to keep a thing like that, and you do it anyway.',
-      'Heading out past 412 Hollis, you notice the crack in the plaster again. When you moved in it stopped at the light switch on the third-floor landing. Now it runs past the second-floor landing and keeps going, thin as a hair, toward the street door. You tell yourself to mention it to someone, the way you told yourself last month.',
-      `Downstairs, Mrs. Ocampo is hauling up the shutter on the laundromat. She is seventy-something and has never once let you help her with it. "Breaking Day," she says, the way she might say rain. "You going downtown for the parade?" "Working." "Good. Meridian’s going to be crazy. All those capes." She looks at you over her glasses. "You look tired, ${s.civilian.firstName}." "I’m always tired." "That’s what I’m saying."`,
-      'The Green Line platform at Hollis and Ninth is crowded for a weekday, half commuters and half people already dressed for the parade. A teenager has a UHA flag tied around his neck like a cape. His mother keeps telling him to take it off before he gets it caught in the doors.',
-      'The train lurches out over the rooftops of the Old Ward: tar roofs, water tanks, a church steeple with a satellite dish bolted to it. Then the river, brown and slow. Then Meridian rising up on the far side, all glass. On the screens above the doors, a banner crawls: 13 YEARS. STILL STANDING. Then the anchor says the other name.',
-      'Seven years ago this month, the figure the world calls Knightmare was seen for the last time—a blurred silhouette on a broken overpass at night, powers never publicly verified. Seven years without a sighting. A retired UHA analyst says the file has never formally closed. A professor says Knightmare is dead. A third guest says nobody that powerful just stops.',
-      '"Seven years," says the man pressed against your shoulder in a faded Fairfield Water Department jacket. "Thirteen years they’ve had, those people. All the money in the world, the UN behind them, walking free on American soil without even a registry. They can’t find one man. But they’ll throw themselves a parade." He seems to want an answer.',
-    ],
+    paragraphs: (s) => {
+      const outfit = s.civilian.appearance?.everydayClothes || s.civilian.civilianLook;
+      return [
+        `You read the letter again, as if the numbers might have softened overnight. They haven’t. Dressed in your ${outfit.toLowerCase()}, you fold the notice once and tuck it into your pocket—a stupid place to keep a thing like that, and you do it anyway.`,
+        'Heading out past 412 Hollis, you notice the crack in the plaster again. When you moved in it stopped at the light switch on the third-floor landing. Now it runs past the second-floor landing and keeps going, thin as a hair, toward the street door. You tell yourself to mention it to someone, the way you told yourself last month.',
+        `Downstairs, Mrs. Ocampo is hauling up the shutter on the laundromat. She is seventy-something and has never once let you help her with it. "Breaking Day," she says, the way she might say rain. "You going downtown for the parade?" "Working." "Good. Meridian’s going to be crazy. All those capes." She looks at you over her glasses. "You look tired, ${s.civilian.firstName}." "I’m always tired." "That’s what I’m saying."`,
+        'The Green Line platform at Hollis and Ninth is crowded for a weekday, half commuters and half people already dressed for the parade. A teenager has a UHA flag tied around his neck like a cape. His mother keeps telling him to take it off before he gets it caught in the doors.',
+        'The train lurches out over the rooftops of the Old Ward: tar roofs, water tanks, a church steeple with a satellite dish bolted to it. Then the river, brown and slow. Then Meridian rising up on the far side, all glass. On the screens above the doors, a banner crawls: 13 YEARS. STILL STANDING. Then the anchor says the other name.',
+        'Seven years ago this month, the figure the world calls Knightmare was seen for the last time—a blurred silhouette on a broken overpass at night, powers never publicly verified. Seven years without a sighting. A retired UHA analyst says the file has never formally closed. A professor says Knightmare is dead. A third guest says nobody that powerful just stops.',
+        '"Seven years," says the man pressed against your shoulder in a faded Fairfield Water Department jacket. "Thirteen years they’ve had, those people. All the money in the world, the UN behind them, walking free on American soil without even a registry. They can’t find one man. But they’ll throw themselves a parade." He seems to want an answer.',
+      ];
+    },
     choices: [
       {
         id: 'view_uha_trust',
@@ -2117,7 +2137,40 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
         },
         nextSceneId: 'prologue_coda',
       },
+      {
+        id: 'costume_custom',
+        label:
+          'Something of your own design. You put together your own suit, colors, mask, or coat from scratch.',
+        hint: { kind: 'stat', label: 'Custom Costume · Write Your Own Description' },
+        nextSceneId: 'prologue_costume_custom',
+      },
     ],
+  },
+
+  prologue_costume_custom: {
+    id: 'prologue_costume_custom',
+    mode: 'input',
+    actNumber: 1,
+    chapterNumber: 0,
+    chapterTitle: 'Prologue: Three Months Later',
+    heading: 'Your Custom Costume',
+    paragraphs: (s) => [
+      `Describe what ${s.civilian.alias} wears on the streets of Fairfield City—colors, mask or visor, coat, emblem, or materials.`,
+    ],
+    input: {
+      id: 'costume_custom_input',
+      prompt: 'Custom Costume Description',
+      placeholder: 'e.g. Matte charcoal trench coat, crimson domino mask, reinforced combat gloves...',
+      defaultValue: (s) => s.civilian.costumeSummary,
+      submitLabel: 'Confirm Custom Costume',
+      maxLength: 140,
+      onSubmit: (state, value) => {
+        state.civilian.costumeSummary =
+          value.trim() || 'Custom street-built suit and mask';
+        state.civilian.unmaskedIdentity = false;
+        return 'prologue_coda';
+      },
+    },
   },
 
   prologue_coda: {

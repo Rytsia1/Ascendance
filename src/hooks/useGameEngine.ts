@@ -99,6 +99,26 @@ export function useGameEngine(onResetUiPanel?: () => void) {
     [gameState, isTransitioning, pushUndo],
   );
 
+  const submitCharacterCustomization = useCallback(
+    async (updater: (working: GameState) => void, nextSceneId: string) => {
+      if (isTransitioning) return;
+      setIsTransitioning(true);
+      try {
+        const snapshot = cloneGameState(gameState);
+        const working = cloneGameState(gameState);
+        working.narrativeFeed = [];
+        updater(working);
+        const next = await transitionToSceneAsync(working, nextSceneId, true);
+        pushUndo(snapshot);
+        setGameState(next);
+        scrollToTop();
+      } finally {
+        setIsTransitioning(false);
+      }
+    },
+    [gameState, isTransitioning, pushUndo],
+  );
+
   const buyPower = useCallback(
     (powerId: string) => {
       const working = cloneGameState(gameState);
@@ -212,6 +232,7 @@ export function useGameEngine(onResetUiPanel?: () => void) {
     isTransitioning,
     selectChoice,
     submitTextInput,
+    submitCharacterCustomization,
     buyPower,
     resetPowers,
     finishForge,

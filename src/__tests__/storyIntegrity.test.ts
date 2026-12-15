@@ -19,6 +19,7 @@ import {
 } from '../engine/stats';
 import { commitInitialMotivation } from '../engine/alignment';
 import { PROLOGUE_SCENES } from '../data/scenes/act1/prologue';
+import { formatEthnicity } from '../data/characterCustomization';
 import type { PowerOriginId } from '../types/gameState';
 
 describe('Ascendance 4-Act Book Integrity, Dynamic Lazy Loading & End-to-End Flow', () => {
@@ -180,8 +181,23 @@ describe('Ascendance 4-Act Book Integrity, Dynamic Lazy Loading & End-to-End Flo
 
     state.civilian.firstName = 'Jordan';
     state.civilian.surname = 'Voss';
-    state = await transitionToSceneAsync(state, 'identity_pronouns', false);
+    state = await transitionToSceneAsync(state, 'identity_gender', false);
+    state = await executeChoiceAsync(state, registry.identity_gender.choices![0], false);
+    expect(state.civilian.gender).toBe('Male');
+    expect(state.currentSceneId).toBe('identity_pronouns');
     state = await executeChoiceAsync(state, registry.identity_pronouns.choices![0], false);
+    expect(state.currentSceneId).toBe('identity_ethnicity');
+    expect(registry.identity_ethnicity.characterCreator?.kind).toBe('ethnicity');
+
+    state.civilian.ethnicity = ['Southeast Asian', 'White / European'];
+    expect(formatEthnicity(state.civilian.ethnicity)).toBe(
+      'Mixed (Southeast Asian & White / European)',
+    );
+    state = await transitionToSceneAsync(
+      state,
+      registry.identity_ethnicity.characterCreator!.nextSceneId,
+      false,
+    );
     expect(state.currentSceneId).toBe('prologue_childhood_strength');
 
     // Childhood Primary (+10 STR), Secondary (+4 INT, STR hidden), Weakness (-2 PSY, STR & INT hidden)
@@ -257,16 +273,39 @@ describe('Ascendance 4-Act Book Integrity, Dynamic Lazy Loading & End-to-End Flo
     expect(state.money).toBe(moneyBeforePostHs + 2500);
     expect(state.currentSceneId).toBe('prologue_morning');
 
-    // Section 2: Age 24 Morning -> 6 Occupations -> Need
+    // Section 2: Age 24 Morning -> Mirror & Everyday Wardrobe -> 6 Occupations -> Need
     state = await executeChoiceAsync(state, registry.prologue_morning.choices![0], false);
+    expect(state.currentSceneId).toBe('prologue_appearance');
+    expect(registry.prologue_appearance.characterCreator?.kind).toBe('appearance');
+    state.civilian.appearance = {
+      height: 'Tall',
+      bodyBuild: 'Athletic',
+      face: 'Sharp & angular',
+      hairStyle: 'Wavy & medium-length',
+      hairColor: 'Black',
+      eyeColor: 'Hazel',
+      distinguishingMark: 'Faint eyebrow scar',
+      everydayClothes: 'Dark hoodie, utility jacket & sneakers',
+    };
+    state.civilian.civilianLook = state.civilian.appearance.everydayClothes;
+    state = await transitionToSceneAsync(
+      state,
+      registry.prologue_appearance.characterCreator!.nextSceneId,
+      false,
+    );
     expect(state.currentSceneId).toBe('prologue_occupation');
     state = await executeChoiceAsync(state, registry.prologue_occupation.choices![0], false);
     expect(state.civilian.occupation).toBe('transit_tech');
     expect(state.currentSceneId).toBe('prologue_need');
 
-    // Need -> Commute -> Phone Buzz (verify High School Crush text is visible!) -> Shift -> Stone -> Power Forge
+    // Need -> Commute (verify chosen everyday outfit is woven into prose!) -> Phone Buzz -> Shift -> Stone -> Power Forge
     state = await executeChoiceAsync(state, registry.prologue_need.choices![0], false);
     expect(state.currentSceneId).toBe('prologue_commute');
+    expect(
+      registry.prologue_commute
+        .paragraphs(state)
+        .some((p) => p.includes('dark hoodie, utility jacket & sneakers')),
+    ).toBe(true);
     state = await executeChoiceAsync(state, registry.prologue_commute.choices![0], false);
     expect(state.currentSceneId).toBe('prologue_commute_text');
 
@@ -330,9 +369,24 @@ describe('Ascendance 4-Act Book Integrity, Dynamic Lazy Loading & End-to-End Flo
     expect(state.money).toBe(moneyBeforeLease - 2200);
     expect(state.currentSceneId).toBe('prologue_alias');
 
-    // Alias -> Costume (no_mask!) -> Hollis Street Coda -> Ch.1
+    // Alias -> Costume (verify 5 choices including custom costume, then pick no_mask) -> Hollis Street Coda -> Ch.1
     state.civilian.alias = 'Arcforge';
     state = await transitionToSceneAsync(state, 'prologue_costume', false);
+    expect(registry.prologue_costume.choices).toHaveLength(5);
+    const customCostumeOpt = registry.prologue_costume.choices!.find(
+      (c) => c.id === 'costume_custom',
+    )!;
+    expect(customCostumeOpt.nextSceneId).toBe('prologue_costume_custom');
+    const customProbe = createInitialGameState();
+    const customNext = registry.prologue_costume_custom.input!.onSubmit(
+      customProbe,
+      'Matte charcoal trench coat and crimson domino mask',
+    );
+    expect(customNext).toBe('prologue_coda');
+    expect(customProbe.civilian.costumeSummary).toBe(
+      'Matte charcoal trench coat and crimson domino mask',
+    );
+
     const noMaskChoice = registry.prologue_costume.choices!.find(
       (c) => c.id === 'costume_no_mask',
     )!;

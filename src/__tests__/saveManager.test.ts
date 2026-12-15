@@ -425,6 +425,48 @@ describe('Resilient Save System (Zod v4, Migrations, Sanitization, Recovery & Qu
     }
   });
 
+  it('round-trips gender, mixed ethnicity, appearance, everyday clothes & custom costume with v4 defaults', () => {
+    const state = createInitialGameState();
+    state.civilian.gender = 'Non-Binary';
+    state.civilian.ethnicity = ['East Asian', 'Hispanic / Latino'];
+    state.civilian.appearance = {
+      height: 'Tall',
+      bodyBuild: 'Broad-shouldered',
+      face: 'Warm & expressive',
+      hairStyle: 'Curly / coiled',
+      hairColor: 'Black',
+      eyeColor: 'Amber',
+      distinguishingMark: 'Wire-rimmed glasses',
+      everydayClothes: 'Thrifted wool coat over a knit sweater',
+    };
+    state.civilian.costumeSummary = 'Deep navy tactical coat with brushed steel half-mask';
+
+    const exported = exportSaveToJson(state);
+    const imported = importSaveFromJson(exported);
+    expect(imported.ok).toBe(true);
+    if (imported.ok) {
+      expect(imported.state.civilian.gender).toBe('Non-Binary');
+      expect(imported.state.civilian.ethnicity).toEqual(['East Asian', 'Hispanic / Latino']);
+      expect(imported.state.civilian.appearance).toEqual(state.civilian.appearance);
+      expect(imported.state.civilian.costumeSummary).toBe(
+        'Deep navy tactical coat with brushed steel half-mask',
+      );
+    }
+
+    const legacyV4 = structuredClone(createInitialGameState()) as unknown as Record<string, unknown>;
+    const civ = legacyV4.civilian as Record<string, unknown>;
+    delete civ.gender;
+    delete civ.ethnicity;
+    delete civ.appearance;
+    const recovered = parseAndRecoverSave(legacyV4);
+    expect(recovered.ok).toBe(true);
+    if (recovered.ok) {
+      expect(recovered.state.civilian.gender).toBe('Unspecified');
+      expect(recovered.state.civilian.ethnicity).toEqual([]);
+      expect(recovered.state.civilian.appearance.everydayClothes).toBeTruthy();
+    }
+  });
+
   it('defaults reduceMotion to false for legacy user settings and persists reduceMotion updates', () => {
     localStorage.setItem(
       SETTINGS_KEY,

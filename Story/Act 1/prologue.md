@@ -43,17 +43,13 @@ Later everyone learns the short version: a rock the size of a small mountain was
 
 You are eleven, standing in the damp September air with your sleeves pulled over your knuckles.
 
-**Choice: Your name**
+**Choice: Your name & gender**
 
 `[TEXT INPUT: first name]` `[TEXT INPUT: last name]`
-<!-- remembered: name, surname -->
-
-**Choice: When people talk about you, what do they call you?**
-
-1. He.
-2. She.
-3. They.
-<!-- remembered: pronouns -->
+- Gender: Male / Female / Non-Binary / Custom (`[TEXT INPUT: gender]`)
+- Pronouns: He / She / They
+- Heritage / Ethnicity: Single selection, multi-select for **Mixed** heritage, or custom text *(pure roleplay, zero stat locks)*
+<!-- remembered: name, surname, gender, pronouns, ethnicity -->
 
 Even before anyone in Fairfield knew what a powered person looked like, kids on your block noticed one thing about you before anything else.
 
@@ -207,6 +203,9 @@ Hollis is already loud. A delivery truck idles at the curb. Somebody two blocks 
 
 You swing your legs out of bed. The floor is cold. On the dresser, propped against the mirror beside the creased family photo, your work badge shows your twenty-four-year-old face looking about as rested as you feel.
 
+**Mirror & Everyday Wardrobe (Age 24 — Interactive Customizer, pure roleplay):**
+- Height, Body Build, Face & Expression, Hair Style & Color, Eye Color, Distinguishing Mark (optional custom), and Everyday Civilian Clothes (presets or custom text).
+
 **Choice: The badge on the dresser. Where does it get you in?**
 
 1. **Fairfield Transit Authority, Maintenance.** *(skill: engineering)*
@@ -265,7 +264,7 @@ Between your savings from the past six years, three months of paychecks, and wha
 7. **A penthouse overlooking Lake Michigan in Meridian ($6,000/month).** *(Requires $6,000+)*
 <!-- remembered: home_type, rent -->
 
-Then **Alias**, **Costume** (`recognizable`, `anonymous`, `intimidating`, or `no_mask`), and Thursday night in late December walking past Hollis Street:
+Then **Alias**, **Costume** (`recognizable`, `anonymous`, `intimidating`, `no_mask`, or **5th option: `custom` free-text description**), and Thursday night in late December walking past Hollis Street:
 
 *A building on Hollis Street is starting to come down.*
 

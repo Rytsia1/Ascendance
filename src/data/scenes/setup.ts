@@ -177,6 +177,73 @@ export const SETUP_SCENES: Record<string, SceneNode> = {
       maxLength: 28,
       onSubmit: (state, value) => {
         state.civilian.surname = value.trim() || 'Carter';
+        return 'identity_gender';
+      },
+    },
+  },
+
+  identity_gender: {
+    id: 'identity_gender',
+    actNumber: 1,
+    chapterNumber: 0,
+    chapterTitle: 'Prologue: Before',
+    heading: 'Who You Are',
+    paragraphs: (s) => [
+      `${s.civilian.firstName} ${s.civilian.surname}. How do you define your gender?`,
+    ],
+    choices: [
+      {
+        id: 'gender_male',
+        label: 'Male.',
+        effect: (s) => {
+          s.civilian.gender = 'Male';
+          s.civilian.pronouns = 'he';
+        },
+        nextSceneId: 'identity_pronouns',
+      },
+      {
+        id: 'gender_female',
+        label: 'Female.',
+        effect: (s) => {
+          s.civilian.gender = 'Female';
+          s.civilian.pronouns = 'she';
+        },
+        nextSceneId: 'identity_pronouns',
+      },
+      {
+        id: 'gender_nonbinary',
+        label: 'Non-Binary.',
+        effect: (s) => {
+          s.civilian.gender = 'Non-Binary';
+          s.civilian.pronouns = 'they';
+        },
+        nextSceneId: 'identity_pronouns',
+      },
+      {
+        id: 'gender_custom',
+        label: 'Something else—I want to define my own gender.',
+        nextSceneId: 'identity_gender_custom',
+      },
+    ],
+  },
+
+  identity_gender_custom: {
+    id: 'identity_gender_custom',
+    mode: 'input',
+    actNumber: 1,
+    chapterNumber: 0,
+    chapterTitle: 'Prologue: Before',
+    heading: 'Define Your Gender',
+    paragraphs: () => ['How would you define your gender in your own words?'],
+    input: {
+      id: 'gender_custom_input',
+      prompt: 'Gender',
+      placeholder: 'e.g. Genderfluid, Agender, Demiboy...',
+      defaultValue: (s) => (s.civilian.gender === 'Unspecified' ? '' : s.civilian.gender),
+      submitLabel: 'Confirm Gender',
+      maxLength: 36,
+      onSubmit: (state, value) => {
+        state.civilian.gender = value.trim() || 'Non-Binary';
         return 'identity_pronouns';
       },
     },
@@ -193,11 +260,27 @@ export const SETUP_SCENES: Record<string, SceneNode> = {
     ],
     choices: (['he', 'she', 'they'] as Pronouns[]).map((p) => ({
       id: `pronoun_${p}`,
-      label: p === 'he' ? 'He.' : p === 'she' ? 'She.' : 'They.',
+      label: p === 'he' ? 'He / him.' : p === 'she' ? 'She / her.' : 'They / them.',
       effect: (s) => {
         s.civilian.pronouns = p;
       },
-      nextSceneId: 'prologue_childhood_strength',
+      nextSceneId: 'identity_ethnicity',
     })),
+  },
+
+  identity_ethnicity: {
+    id: 'identity_ethnicity',
+    mode: 'character_creator',
+    actNumber: 1,
+    chapterNumber: 0,
+    chapterTitle: 'Prologue: Before',
+    heading: 'Where Your Family Comes From',
+    paragraphs: (s) => [
+      `Fairfield City is a patchwork of a dozen neighborhoods and twice as many accents. Select one heritage for the ${s.civilian.surname} family, choose multiple if you are mixed, or write it in your own words.`,
+    ],
+    characterCreator: {
+      kind: 'ethnicity',
+      nextSceneId: 'prologue_childhood_strength',
+    },
   },
 };

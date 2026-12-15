@@ -278,11 +278,37 @@ export const SyndicateSchema = z.object({
   readinessBonus: finiteNumber,
 });
 
+export const CharacterAppearanceSchema = z.object({
+  height: z.string().default('Average height'),
+  bodyBuild: z.string().default('Lean & wiry'),
+  face: z.string().default('Weathered & tired'),
+  hairStyle: z.string().default('Short & messy'),
+  hairColor: z.string().default('Dark brown'),
+  eyeColor: z.string().default('Dark brown'),
+  distinguishingMark: z.string().default('None'),
+  everydayClothes: z.string().default('Faded flannel, jeans & scuffed work boots'),
+});
+
+const DEFAULT_APPEARANCE = {
+  height: 'Average height',
+  bodyBuild: 'Lean & wiry',
+  face: 'Weathered & tired',
+  hairStyle: 'Short & messy',
+  hairColor: 'Dark brown',
+  eyeColor: 'Dark brown',
+  distinguishingMark: 'None',
+  everydayClothes: 'Faded flannel, jeans & scuffed work boots',
+};
+
 export const CivilianSchema = z.object({
   firstName: z.string().min(1),
   surname: z.string().min(1),
   alias: z.string().min(1),
+  gender: z.string().default('Unspecified'),
   pronouns: PronounsSchema,
+  ethnicity: z.array(z.string()).default([]),
+  ethnicityCustom: z.string().optional(),
+  appearance: CharacterAppearanceSchema.default(DEFAULT_APPEARANCE),
   occupation: OccupationSchema,
   occupationLabel: z.string(),
   homeType: HomeTypeSchema.optional(),

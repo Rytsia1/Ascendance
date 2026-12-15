@@ -7,6 +7,11 @@ import type {
 } from '../../types/gameState';
 import { ORIGIN_BY_ID } from '../../data/origins';
 import {
+  formatAppearanceSummary,
+  formatEthnicity,
+  formatPronounsLabel,
+} from '../../data/characterCustomization';
+import {
   formatAlignmentName,
   getIdentityTensionProfile,
   getInertiaDriftStatus,
@@ -78,6 +83,15 @@ export const IdentityAndOpsSection: React.FC<IdentityAndOpsSectionProps> = ({ st
     hsParts.push('Kept to yourself');
   }
 
+  const heritageLabel = formatEthnicity(
+    state.civilian.ethnicity ?? [],
+    state.civilian.ethnicityCustom,
+  );
+  const genderDisplay =
+    state.civilian.gender && state.civilian.gender !== 'Unspecified'
+      ? `${state.civilian.gender} (${formatPronounsLabel(state.civilian.pronouns)})`
+      : formatPronounsLabel(state.civilian.pronouns);
+
   return (
     <>
       <section className="stats-section">
@@ -86,6 +100,20 @@ export const IdentityAndOpsSection: React.FC<IdentityAndOpsSectionProps> = ({ st
           <span className="stat-k">Civilian Name</span>
           <span className="stat-v">
             {state.civilian.firstName} {state.civilian.surname} (Age {bg?.age ?? 24})
+          </span>
+          <span className="stat-k">Gender &amp; Pronouns</span>
+          <span className="stat-v">{genderDisplay}</span>
+          {heritageLabel !== 'Unspecified' && (
+            <>
+              <span className="stat-k">Heritage</span>
+              <span className="stat-v">{heritageLabel}</span>
+            </>
+          )}
+          <span className="stat-k">Appearance</span>
+          <span className="stat-v">{formatAppearanceSummary(state.civilian.appearance)}</span>
+          <span className="stat-k">Everyday Clothes</span>
+          <span className="stat-v">
+            {state.civilian.appearance?.everydayClothes || state.civilian.civilianLook}
           </span>
           <span className="stat-k">Hometown Roots</span>
           <span className="stat-v">{CHILDHOOD_LABELS[state.childhoodBackground]}</span>
