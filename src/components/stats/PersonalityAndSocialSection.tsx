@@ -82,7 +82,7 @@ export const PersonalityAndSocialSection: React.FC<PersonalityAndSocialSectionPr
         />
         <PercentBar label="Sal (South Docks Broker)" value={relationships.docksBroker} />
         <PercentBar
-          label="UHA Midwest Liaison (Chicago Desk)"
+          label="Agent Evelyn Park (UHA Midwest Desk)"
           value={relationships.uhaContact}
         />
         <PercentBar label="Fairfield Public Trust" value={factions.publicTrust} />

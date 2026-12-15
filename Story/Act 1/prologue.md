@@ -17,8 +17,9 @@ status: canon
 > - Blocks marked `[if ...]` are variant text; show only the one that matches.
 > - Story time: Section 1 spans ages 11–24; Sections 2–6 take place on Breaking Day (13th anniversary, late September, Age 24); Section 7 is three months later (late December).
 > - Canon Fairfield City districts: **Meridian** (downtown glass towers, UHA regional office), **Old Ward** (old brick quarter, Hollis Street), **Cutler Yards** (industrial side across the river, including East Rail & South Docks).
-> - Fixed family first names (inheriting `{surname}`): Father **Joshua**, Mother **Amanda**, Older Brother **Brian**, Younger Sister **Rosemary** — 16 survival combinations plus living arrangement (`with_player`, `fairfield`, `out_of_city` e.g. New York, or mixed).
-> - High School Crushes (3 female, 3 male + none): **Alice (F)**, **Claire (F)**, **Maya (F)** / **Damian (M)**, **Thomas (M)**, **Julian (M)** / **Nobody**.
+> - Fixed family first names (inheriting `{surname}`): Father **Joshua (~54)** (responsible, vocally protective), Mother **Amanda (~51)** (kind, supportive, gentle peacemaker), Older Brother **Brian (28)** (EMT/community responder, considerate, gentle smile, hides his own fatigue), Younger Sister **Rosemary (16)** (Fairfield Central High student, meek, quiet, respectful, conflict-avoidant, secretly sketches powered heroes) — 16 survival combinations plus living arrangement (`with_player`, `fairfield`, `out_of_city` e.g. New York, or mixed).
+> - High School Crushes (3 female, 3 male + none; all age 24, **100% non-powered ordinary civilians** outside factions; also serves as natural romantic/sexual preference framing; **only the 1 chosen crush becomes the primary RO/civilian anchor** in a playthrough): **Alice (F)** (Meridian analyst/accountant, perfectionist, pragmatic-critical), **Claire (F)** (track coach/physio, pushes herself to stay strong, idealistic), **Maya (F)** (Old Ward illustrator/barista & muralist, impulsive, gray-area tolerant) / **Damian (M)** (gym trainer/ops manager, stubborn ego, idealistic), **Thomas (M)** (municipal archivist/librarian, cynical overthinker, pragmatic-critical), **Julian (M)** (Cutler Yards bartender/mechanic/local courier, hides fear of abandonment behind humor, gray-area tolerant) / **Nobody**.
+> - Old Ward & East Rail Circle (100% non-powered civilians): **Reuben (24, M)** (best friend since age 12, warm/funny, turned down Denver because he sensed the player was struggling, potential closest confidant & optional slow-burn RO), **Elena Ocampo (73, F — "Mrs. Ocampo")** (owner of Ocampo's Wash & Fold, tough love, independent), **Eli Ocampo (10, M)** (Elena's grandson looking up to the player as an older sibling figure), **Samuel Okafor (~58, M — "Mr. Okafor", Unit 3B)** (retired building technician, quiet Old Ward code, suspects Magliblirium and quietly helps as long as the building stays safe), **Mateo Alvarez (~70, M)** (weary East Rail bodega owner; stays open & backs Civic Watch if saved, closes down if extorted).
 > - 7-Tier Money-Gated Housing is chosen in **Section 7 (Three Months Later)** right after Post-HS savings + 3-month wages + Power Forge Wealth.
 
 ---
@@ -112,9 +113,9 @@ For each immediate family member—Father **Joshua {surname}**, Mother **Amanda 
    <!-- remembered: living_arrangement = fairfield_separate -->
 3. **You live alone in Fairfield; they live out of state, in New York.** Different skyline, different time zone, long-distance phone calls on Sunday nights.
    <!-- remembered: living_arrangement = out_of_city_ny -->
-4. `[if Rosemary is alive AND at least one other member is alive]` **Rosemary stays here with you; the rest of the family moved out to New York.**
+4. `[if Rosemary is alive AND at least one other member is alive]` **Rosemary (16) stays here under your roof while finishing high school at Fairfield Central; the rest of the family moved out to New York.**
    <!-- remembered: living_arrangement = mixed_rosemary_here -->
-5. `[if Joshua or Amanda is alive AND Brian or Rosemary is alive]` **Your parent(s) share the place on Hollis Street with you; your sibling(s) left for New York.**
+5. `[if Joshua or Amanda is alive AND Brian is alive]` **Your parent(s) (and Rosemary if alive) share the place on Hollis Street with you; Brian (28) left for New York for an EMT posting.**
    <!-- remembered: living_arrangement = mixed_parents_here -->
 
 High school came and went in four fast winters at Fairfield Central—brick corridors smelling of wet wool, cracked lockers, and fluorescent buzz. There was one person in those hallways you always noticed before you meant to.

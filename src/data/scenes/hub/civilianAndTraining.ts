@@ -134,18 +134,20 @@ export const HUB_CIVILIAN_TRAINING_SCENES: Record<string, SceneNode> = {
     chapterTitle: 'Fairfield City: Mercy Corner Clinic',
     heading: 'Mercy Corner Night Clinic',
     paragraphs: (s) => [
-      `A quiet off-the-books night nurse near South Docks stitches bruises and sets ribs without filing police reports. Current health: ${s.hp}/${s.maxHp} HP.`,
+      `Nadia Reyes—a former senior ER nurse who walked away from hospital bureaucracy—runs this quiet off-the-books night clinic near South Docks. She stitches bruises and sets ribs without filing police reports, under one blunt rule: leave your fights at the curb. Current health: ${s.hp}/${s.maxHp} HP.`,
     ],
     choices: [
       {
         id: 'clinic_heal',
-        label: 'Pay $250 for full trauma patching and IV treatment (Restores 100% HP).',
+        label: 'Pay $250 for full trauma patching and IV treatment from Nadia (Restores 100% HP).',
         selectable: (s) => s.money >= 250,
         disabledReason: 'Needs $250.',
         effect: (s) => {
           s.money -= 250;
           const healed = healHp(s, s.maxHp);
-          s.narrativeFeed.push(`Full medical recovery (+${healed} HP; now ${s.hp}/${s.maxHp}).`);
+          s.narrativeFeed.push(
+            `Nadia stitches and patches you up without asking a single name (+${healed} HP; now ${s.hp}/${s.maxHp}).`,
+          );
         },
         nextSceneId: 'hub_main',
       },

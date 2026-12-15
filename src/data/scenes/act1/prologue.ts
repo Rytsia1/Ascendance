@@ -311,9 +311,9 @@ const HIGH_SCHOOL_CRUSHES: Array<{
     choiceLabel:
       'Alice (F). Always two chapters ahead of the teacher, ink smudges on her thumb, sharp enough to dismantle an argument in three quiet sentences.',
     commuteText:
-      'Alice (F), from Fairfield Central. You haven’t texted since spring. "Breaking Day traffic has Meridian gridlocked. Saw someone who looked like you near the Green Line—still surviving Old Ward? Coffee sometime if you ever stop working."',
+      'Alice (F), from Fairfield Central. You haven’t texted since spring. "Breaking Day traffic has Meridian gridlocked outside my office. Saw someone who looked like you near the Green Line—still surviving Old Ward? Coffee sometime if either of us ever stops working overtime."',
     timeskipFollowUp:
-      'Alice sent one more text in November asking if you were still alive on Hollis Street. You typed half an answer on a cold rooftop and never hit send.',
+      'Alice sent one more measured, polite text in November between late Meridian office audits asking if you were still alive on Hollis Street. You typed half an answer on a cold rooftop and never hit send.',
   },
   {
     id: 'claire',
@@ -323,9 +323,9 @@ const HIGH_SCHOOL_CRUSHES: Array<{
     choiceLabel:
       'Claire (F). Track captain with tape wrapped around her ankles, fierce on the starting blocks, laughing like she never ran out of air.',
     commuteText:
-      'Claire (F), from high school track. "Ran six miles along the lakefront before the parade barriers went up. Thought of the old Fairfield Central bleachers. Tell me you’re not sitting inside all day."',
+      'Claire (F), from high school track. "Ran six miles along the lakefront before my first physio clients and the parade barriers went up. Thought of the old Fairfield Central bleachers. Tell me you’re not sitting inside all day."',
     timeskipFollowUp:
-      'Claire tagged you in an old photo of the Fairfield Central track crew in late November. You stared at how ordinary you looked in it for ten minutes.',
+      'Claire tagged you in an old photo of the Fairfield Central track crew in late November after a long week coaching and taping ankles. You stared at how ordinary you looked in it for ten minutes.',
   },
   {
     id: 'maya',
@@ -335,9 +335,9 @@ const HIGH_SCHOOL_CRUSHES: Array<{
     choiceLabel:
       'Maya (F). Paint under her fingernails, headphones hanging around her neck, warm and a little reckless—the only one in the Old Ward who treated rules like rough drafts.',
     commuteText:
-      'Maya (F), from the Old Ward. "painted a mural on 7th last night before the parade crews could wash the wall. u still on hollis? come look before the city buffs it."',
+      'Maya (F), from the Old Ward. "painted a mural on 7th after my cafe shift last night before the parade crews could wash the wall. u still on hollis? come look before the city buffs it."',
     timeskipFollowUp:
-      'The city buffed Maya’s mural on 7th in October; by December there was already a sharper one painted right over the primer.',
+      'The city buffed Maya’s mural on 7th in October; between freelance sketches and cafe shifts, by December there was already a sharper one painted right over the primer.',
   },
   {
     id: 'damian',
@@ -347,9 +347,9 @@ const HIGH_SCHOOL_CRUSHES: Array<{
     choiceLabel:
       'Damian (M). Varsity jacket worn thin at the elbows, competitive down to the bone, the guy everyone looked to when a game went sideways.',
     commuteText:
-      'Damian (M), from Fairfield Central. "Meridian is a zoo for Breaking Day. Driving past Old Ward later—if you’re off shift early, first round at 6th is on me. Don’t flake."',
+      'Damian (M), from Fairfield Central. "Meridian is a zoo for Breaking Day. Closing up the gym early and driving past Old Ward later—if you’re off shift, first round at 6th is on me. Don’t flake."',
     timeskipFollowUp:
-      'Damian asked twice in November if you were training somewhere because you looked leaner across the shoulders. You blamed the stairs at 412 Hollis.',
+      'Damian asked twice in November if you were training somewhere behind his back because you looked leaner across the shoulders. You blamed the stairs at 412 Hollis.',
   },
   {
     id: 'thomas',
@@ -359,9 +359,9 @@ const HIGH_SCHOOL_CRUSHES: Array<{
     choiceLabel:
       'Thomas (M). Quiet in the back row with dog-eared notebooks, razor-sharp when he actually spoke, seeing angles nobody else caught.',
     commuteText:
-      'Thomas (M), from high school. "Every Breaking Day broadcast quotes the same three UHA talking points. Thought of you—nobody else ever bothered reading the footnotes. How’s Hollis Street holding up?"',
+      'Thomas (M), from high school. "Every Breaking Day broadcast quotes the same three talking points without checking the city archives. Thought of you—nobody else ever bothered reading the footnotes. How’s Hollis Street holding up?"',
     timeskipFollowUp:
-      'Thomas emailed you a link to a buried zoning notice about Hollis Street landlords in November, with a single line: "Thought you’d want to see who owns your block."',
+      'Thomas emailed you a link to a buried zoning notice he pulled from the municipal archive about Hollis Street landlords in November, with a single dry line: "Thought you’d want to see who owns your block."',
   },
   {
     id: 'julian',
@@ -371,9 +371,9 @@ const HIGH_SCHOOL_CRUSHES: Array<{
     choiceLabel:
       'Julian (M). Easy smile, dry humor, always knowing a shortcut through every locked door in school—the kind of charm that got him out of trouble twice a week.',
     commuteText:
-      'Julian (M), from Fairfield Central. "Tell me you’re skipping the parade. I know a rooftop in Cutler Yards with a clean view of Meridian’s fireworks and zero capes. Say the word."',
+      'Julian (M), from Fairfield Central. "Tell me you’re skipping the parade. Before my night shift starts, I know a quiet rooftop in Cutler Yards with a clean view of Meridian’s fireworks and zero crowds. Say the word."',
     timeskipFollowUp:
-      'Julian’s name popped up on your phone once in December—"Heard a rumor Old Ward’s getting loud at night. Stay smart"—and nothing after.',
+      'Julian’s name popped up on your phone once in December after a late shift—"Heard folks at the bar saying Old Ward’s getting loud at night. Stay smart"—and then a quick joke to change the subject.',
   },
 ];
 
@@ -607,7 +607,7 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
       {
         id: 'joshua_alive',
         label:
-          'He’s still here. Gray at the temples now, calloused hands, still the quietest voice in any room he walks into.',
+          'He’s still here. Fifty-four, gray at the temples with calloused hands—deeply responsible and vocally protective, never hesitating to speak up the second he thinks one of his kids is walking into danger.',
         effect: (s) => {
           s.family.joshua = { alive: true, relationship: 64, location: 'fairfield' };
         },
@@ -753,7 +753,7 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
       {
         id: 'amanda_alive',
         label:
-          'She’s still here. Sharp-eyed, practical, still the first person to notice when you’re lying about how tired you are.',
+          'She’s still here. Fifty-one, warm-hearted and endlessly supportive—always the gentle peacemaker softening Joshua’s lectures, defending her children’s choices while quietly watching for every sign you’re worn down.',
         effect: (s) => {
           s.family.amanda = { alive: true, relationship: 68, location: 'fairfield' };
         },
@@ -899,7 +899,7 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
       {
         id: 'brian_alive',
         label:
-          'He’s still here. Still trades dry jokes with you, still works too many hours, still steps in front of trouble before thinking twice.',
+          'He’s still here. Twenty-eight, working as an EMT and community responder—pleasant, deeply considerate, and almost always wearing a gentle smile even while quietly hiding his own exhaustion.',
         effect: (s) => {
           s.family.brian = { alive: true, relationship: 64, location: 'fairfield' };
         },
@@ -940,7 +940,7 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
       {
         id: 'brian_deceased_illness',
         label:
-          'Illness. Double shifts and an undiagnosed heart arrhythmia caught up with him on a Tuesday morning before an ambulance could clear the rail crossing.',
+          'Illness. Back-to-back EMT double shifts and an undiagnosed heart arrhythmia caught up with him on a Tuesday morning before an ambulance could clear the rail crossing.',
         hint: { kind: 'stat', label: 'Kind +4' },
         effect: (s) => {
           s.family.brian = {
@@ -983,7 +983,7 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
       {
         id: 'brian_deceased_criminal',
         label:
-          'Killed by a criminal. He refused to pay protection to an armed shakedown crew outside his garage—so they waited for him in the alley with a steel pipe and a pistol.',
+          'Killed by a criminal. He tried to talk an armed extortion crew down outside his neighborhood clinic—stepping calmly between them and an elderly patient before a shot rang out.',
         hint: { kind: 'stat', label: 'Aggressive +6 · Moral -4' },
         effect: (s) => {
           s.family.brian = {
@@ -1045,7 +1045,7 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
       {
         id: 'rosemary_alive',
         label:
-          'She’s still here. Nineteen, restless, works the counter at a bakery in Cutler Yards, and still sketches skylines in the margins of receipts.',
+          'She’s still here. Sixteen, a quiet and dutiful student at Fairfield Central High—meek, respectful, and eager to avoid conflict, though she secretly fills her notebooks with sketches of Fairfield’s powered heroes.',
         effect: (s) => {
           s.family.rosemary = { alive: true, relationship: 68, location: 'fairfield' };
         },
@@ -1132,7 +1132,7 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
       {
         id: 'rosemary_deceased_criminal',
         label:
-          'Killed by a criminal. A stick-up man hit the Cutler Yards bakery right before closing and pulled the trigger over sixty dollars in the register.',
+          'Killed by a criminal. A stick-up man hit the corner bakery in Cutler Yards while she stopped in for bread after school and pulled the trigger over sixty dollars in the register.',
         hint: { kind: 'stat', label: 'Aggressive +6 · Moral -4' },
         effect: (s) => {
           s.family.rosemary = {
@@ -1158,7 +1158,7 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
       {
         id: 'rosemary_deceased_collateral',
         label:
-          'Collateral damage. She was walking home past the Cutler Yards overpass when UHA hero Frozenstar and the supervillain Meltdown blew the concrete deck apart in a storm of jagged ice and white-hot fire. Both walked away; she didn’t.',
+          'Collateral damage. She was walking home from school past the Cutler Yards overpass when UHA hero Frozenstar and the supervillain Meltdown blew the concrete deck apart in a storm of jagged ice and white-hot fire. Both walked away; she didn’t.',
         hint: { kind: 'stat', label: 'Aggressive +6 · Cautious +4 · UHA -6' },
         effect: (s) => {
           s.family.rosemary = {
@@ -1248,7 +1248,7 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
       {
         id: 'living_mixed_rosemary_here',
         label:
-          'Rosemary stays here with you; the rest of the family moved out to New York. You split the groceries, argue over who forgot to turn off the porch light, and call New York on weekends.',
+          'Rosemary stays here under your roof while she finishes high school at Fairfield Central; the rest of the family moved out to New York. She keeps the kitchen spotless without being asked, and you call New York together on weekends.',
         visible: (s) => s.family.rosemary.alive && getLivingFamilyMembers(s).length >= 2,
         effect: (s) => {
           setAllLivingLocations(s, 'out_of_city', 'New York');
@@ -1260,11 +1260,12 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
       },
       {
         id: 'living_mixed_parents_here',
-        label:
-          'Your parent(s) share the place on Hollis Street with you; your sibling(s) left for New York. Somebody had to stay and keep the place upright.',
+        label: (s) =>
+          s.family.rosemary.alive
+            ? 'Your parent(s) and Rosemary share the place on Hollis Street with you; Brian moved out to New York for an EMT posting. Somebody had to stay and keep the place upright.'
+            : 'Your parent(s) share the place on Hollis Street with you; Brian moved out to New York for an EMT posting. Somebody had to stay and keep the place upright.',
         visible: (s) =>
-          (s.family.joshua.alive || s.family.amanda.alive) &&
-          (s.family.brian.alive || s.family.rosemary.alive),
+          (s.family.joshua.alive || s.family.amanda.alive) && s.family.brian.alive,
         effect: (s) => {
           setAllLivingLocations(s, 'out_of_city', 'New York');
           if (s.family.joshua.alive) {
@@ -1274,6 +1275,10 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
           if (s.family.amanda.alive) {
             s.family.amanda.location = 'with_player';
             s.family.amanda.cityName = undefined;
+          }
+          if (s.family.rosemary.alive) {
+            s.family.rosemary.location = 'with_player';
+            s.family.rosemary.cityName = undefined;
           }
           s.flags['living_arrangement'] = 'mixed_parents_here';
         },
@@ -1760,8 +1765,8 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
         id: 'bond_rosemary',
         label: (s) =>
           s.family.rosemary.location === 'out_of_city'
-            ? 'Rosemary, your little sister. She has never once used a capital letter. "saw the breaking day parade feed from nyc. tell me fairfield isnt losing its mind again. also i need to tell u something later not over text. its fine. mostly"'
-            : 'Rosemary, your little sister. She has never once used a capital letter. "r u coming to the roof for fireworks tonight or are u being old again. also i need to tell u something but not over text. its fine. mostly"',
+            ? 'Rosemary, your sixteen-year-old sister. Polite and careful even over text. "Good morning! I saw the Breaking Day parade on the news from New York. I hope the crowds aren’t making your commute too hard. Also, I finished a new sketch I wanted to show you sometime when Dad isn’t nearby, if you aren’t busy."'
+            : 'Rosemary, your sixteen-year-old sister. Polite and careful even over text. "Good morning! Please don’t worry if you’re tired after work today, I just finished a new sketch I wanted to show you quietly when Dad isn’t hovering. Please stay safe around the parade crowds."',
         visible: (s) => s.family.rosemary.alive,
         hint: { kind: 'relationship', label: 'Rosemary +6' },
         effect: (s) => {
@@ -1782,8 +1787,8 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
         id: 'bond_brian',
         label: (s) =>
           s.family.brian.location === 'out_of_city'
-            ? 'Brian, your older brother. "Breaking Day traffic even out here in Brooklyn. Don’t work a double tonight if you can help it. Call me Sunday."'
-            : 'Brian, your older brother. "Breaking Day. Tavern on 6th after your shift, first round’s on me. Don’t give me tired as an excuse."',
+            ? 'Brian, your older brother. "Breaking Day traffic is wild even out here in Brooklyn. Just checking in—please eat something real before your shift and don’t overwork yourself tonight. Call me Sunday if you’re up for it."'
+            : 'Brian, your older brother. "Just got off an early EMT shift before the parade barriers went up. Dinner at the corner diner is on me tonight—and if you’re worn out, no pressure at all, I can just drop warm food by 412 Hollis."',
         visible: (s) => s.family.brian.alive,
         hint: { kind: 'relationship', label: 'Brian +6' },
         effect: (s) => {
@@ -1803,13 +1808,19 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
       {
         id: 'bond_parent',
         label: (s) => {
-          const parentName = s.family.amanda.alive ? 'Amanda' : 'Joshua';
+          const isAmanda = s.family.amanda.alive;
+          const parentName = isAmanda ? 'Amanda' : 'Joshua';
           const outOfCity =
-            (s.family.amanda.alive && s.family.amanda.location === 'out_of_city') ||
-            (!s.family.amanda.alive && s.family.joshua.location === 'out_of_city');
+            (isAmanda && s.family.amanda.location === 'out_of_city') ||
+            (!isAmanda && s.family.joshua.location === 'out_of_city');
+          if (isAmanda) {
+            return outOfCity
+              ? `${parentName}. "Good morning sweetheart. Saw Fairfield on the morning news from New York. Eat something warm before your shift—I’m proud of how hard you’re working, just don’t forget to rest."`
+              : `${parentName}. "Good morning sweetheart. I already told your father to let you breathe today, just please eat something warm and text me when you’re home from the parade crowds."`;
+          }
           return outOfCity
-            ? `${parentName}. "Good morning sweetheart. Saw Fairfield on the morning news from New York. Eat something real before your shift. Don’t worry about us."`
-            : `${parentName}. "Good morning sweetheart. The hallway light is flickering again and the super says Monday. Don’t stay out too late around the parade crowds."`;
+            ? `${parentName}. "Saw the Breaking Day crowds in Fairfield on the news from New York. Stay out of Meridian after dark if you can help it, and text me the minute you get back inside your door."`
+            : `${parentName}. "Parade crowds always bring out trouble near the transit lines. Keep your head on a swivel today, don’t take shortcuts through East Rail, and call me if anything looks off."`;
         },
         visible: (s) => s.family.amanda.alive || s.family.joshua.alive,
         hint: (s) => ({
@@ -2354,13 +2365,17 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
       const cid = s.background?.highSchoolCrush;
       const bondFollowUp =
         bond === 'family_rosemary'
-          ? 'Rosemary still hasn’t told you the thing she couldn’t say over text. She says it’s handled. She says it the way you say it.'
+          ? 'Rosemary still shuts her sketchbook a little too quickly whenever anyone walks past her desk. You caught a glimpse of a careful pencil study of a caped silhouette before she politely changed the subject to her homework.'
           : bond === 'family_brian'
-            ? 'Brian keeps asking if you’re getting enough sleep, even when you insist you’re fine.'
+            ? 'Brian keeps checking in on you with that same gentle smile, insisting his long EMT shifts are nothing while quietly hiding the dark circles under his own eyes.'
             : bond === 'family_parent'
-              ? 'You still haven’t explained why your knuckles stay scraped in December. They haven’t pushed—yet.'
+              ? s.family.joshua.alive && s.family.amanda.alive
+                ? 'Joshua has already lectured you twice about staying off the streets after dark, while Amanda quietly defends your schedule and slips warm leftovers into your fridge whenever the tension rises.'
+                : s.family.amanda.alive
+                  ? 'Amanda hasn’t pushed you about your scraped knuckles—she just keeps slipping warm leftovers into your fridge and reminding you she’s always in your corner.'
+                  : 'Joshua has already lectured you twice about staying out late in winter, his voice sharp only because he can’t stand the thought of losing anyone else.'
               : bond === 'friend_reuben'
-                ? 'Reuben didn’t take the Denver job. He says it was his own decision. You aren’t sure it was.'
+                ? 'Reuben didn’t take the Denver job. He laughed it off over cheap fries and swore it was his own decision, though you caught the way he checked on you twice that week—like he knew you weren’t quite yourself and couldn’t stand leaving you alone.'
                 : bond === 'hs_crush' && cid && cid !== 'none'
                   ? HIGH_SCHOOL_CRUSH_BY_ID[cid].timeskipFollowUp
                   : 'Eli has decided you’re his friend now. He waits on the laundromat steps for you after school, even in the cold, until Mrs. Ocampo drags him back in.';

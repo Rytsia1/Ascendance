@@ -141,14 +141,16 @@ export const HUB_MAIN_SCENES: Record<string, SceneNode> = {
       },
       {
         id: 'hub_opt_social',
-        label: 'Meet a Fairfield City contact (Detective Halloway, Sal at South Docks, or UHA Liaison).',
+        label:
+          'Meet a Fairfield City contact (Detective Halloway, Sal at South Docks, or Agent Evelyn Park).',
         visible: (s) => s.hubSlotsRemaining > 0,
         hint: { kind: 'relationship', label: '1 Slot · Faction & Street Contacts' },
         nextSceneId: 'hub_social',
       },
       {
         id: 'hub_opt_clinic',
-        label: (s) => `Visit Mercy Corner Clinic to restore your HP (${s.hp}/${s.maxHp}).`,
+        label: (s) =>
+          `Visit Mercy Corner Clinic (Nadia Reyes) to restore your HP (${s.hp}/${s.maxHp}).`,
         visible: (s) => s.hp < s.maxHp,
         hint: { kind: 'cost', label: '$250 Full Heal (Free Slot)' },
         nextSceneId: 'hub_clinic',

@@ -86,8 +86,8 @@ export const HUB_SOCIAL_SCENES: Record<string, SceneNode> = {
           });
           s.narrativeFeed.push(
             s.family.joshua.location === 'out_of_city'
-              ? `Static crackles softly on the line from ${s.family.joshua.cityName ?? 'New York'}. Joshua listens to the traffic beneath your window and says quietly, "Whatever you’re carrying out in Fairfield, kid, don’t let it turn you hollow." (+${healed} HP)`
-              : `Joshua doesn’t ask why your knuckles are scraped—he just hands you a hot mug and says, "Whatever you’re carrying out there, kid, don’t let Fairfield turn you hollow." (+${healed} HP)`,
+              ? `Static crackles softly on the line from ${s.family.joshua.cityName ?? 'New York'}. Joshua hears the exhaustion in your voice and immediately lays into you about staying off East Rail after dark—stern and loud only because protecting his family is the one duty he refuses to fail. (+${healed} HP)`
+              : `Joshua spots your scraped knuckles before the coffee even cools and gives you a sharp, protective lecture about keeping out of East Rail’s crossfire—firm and vocal, yet sliding a hot mug into your hands the moment you promise to be careful. (+${healed} HP)`,
           );
         },
         nextSceneId: 'hub_main',
@@ -118,8 +118,8 @@ export const HUB_SOCIAL_SCENES: Record<string, SceneNode> = {
           });
           s.narrativeFeed.push(
             s.family.amanda.location === 'out_of_city'
-              ? `Even from ${s.family.amanda.cityName ?? 'New York'}, Amanda hears the exhaustion in your voice within ten seconds and stays on the line until you promise to get real sleep. (+${healed} HP)`
-              : `Amanda catches the new bruise along your jawline before you even sit down, presses an ice pack into your palm, and makes you stay until your plate is clean. (+${healed} HP)`,
+              ? `Even from ${s.family.amanda.cityName ?? 'New York'}, Amanda hears the strain in your voice within ten seconds—reassuring you warmly that she’s always on your side and staying on the line until you promise to get real rest. (+${healed} HP)`
+              : `Amanda catches the faint bruise along your jawline before you even sit down, presses a wrapped ice pack into your palm with gentle warmth, and tells you softly that whatever you’re choosing out there, she’ll always be in your corner—just come home whole. (+${healed} HP)`,
           );
         },
         nextSceneId: 'hub_main',
@@ -128,8 +128,8 @@ export const HUB_SOCIAL_SCENES: Record<string, SceneNode> = {
         id: 'family_visit_brian',
         label: (s) =>
           s.family.brian.location === 'out_of_city'
-            ? `Call your older brother, Brian ${s.civilian.surname}, in ${s.family.brian.cityName ?? 'New York'} and trade dry stories over the phone.`
-            : `Shoot pool and swap street rumors at a quiet corner tavern with your older brother, Brian ${s.civilian.surname}.`,
+            ? `Call your older brother, Brian ${s.civilian.surname}, in ${s.family.brian.cityName ?? 'New York'} between his EMT shifts to check in.`
+            : `Grab coffee and late diner food with your older brother, Brian ${s.civilian.surname}, right after his EMT shift.`,
         visible: (s) => s.family.brian.alive,
         hint: { kind: 'relationship', label: '1 Slot · Brian +18, Cautious +6, +15 HP rest' },
         effect: (s) => {
@@ -147,20 +147,20 @@ export const HUB_SOCIAL_SCENES: Record<string, SceneNode> = {
             sceneId: 'hub_family',
           });
           let brianRumor =
-            'Brian laughs over a scratched cue ball and mentions that dockworkers saw Ironjacks runners scrambling out of East Rail after someone in a mask shook them up.';
+            'Brian waves off your questions about his double shifts with a gentle smile, insisting he’s fine—and mentions that neighbors on his ambulance route saw Ironjacks runners scrambling out of East Rail after someone in a mask shook them up.';
           if (hasMemory(s, 'ch1_alvarez_extorted')) {
             markMemoryCalledBack(s, 'ch1_alvarez_extorted');
             brianRumor =
-              'Brian lowers his voice over the pool table, saying guys at the yard heard the new mask in East Rail didn’t just chase off the Ironjacks—they squeezed old man Alvarez for his register too.';
+              'Brian’s gentle smile fades into quiet concern over his coffee cup—he heard from folks near the clinic that the new mask in East Rail didn’t just chase off the Ironjacks, they squeezed old man Alvarez for his register too. "Hard enough watching ordinary people get hurt," he says softly.';
           } else if (hasMemory(s, 'ch1_toby_brutalized')) {
             markMemoryCalledBack(s, 'ch1_toby_brutalized');
             brianRumor =
-              'Brian shakes his head over the pool table: word around East Rail is the new masked heavyweight put two Ironjacks kids in urgent care without blinking.';
+              'Brian rubs his tired eyes before forcing a small smile: his crew treated two badly bruised Ironjacks kids at Fairfield General triage, both too terrified to give real names. "Whoever that new mask is," he murmurs, "I hope they remember there are real people under those bruises."';
           } else if (hasMemory(s, 'ch1_toby_spared_clean') || hasMemory(s, 'ch1_toby_empathic_calm')) {
             markMemoryCalledBack(s, 'ch1_toby_spared_clean');
             markMemoryCalledBack(s, 'ch1_toby_empathic_calm');
             brianRumor =
-              'Brian grins over a scratched cue ball, saying East Rail shopkeepers can’t stop talking about how the new mask actually let a scared neighborhood kid walk away instead of breaking his bones.';
+              'Brian’s tired face lights up with a warm, genuine smile over his coffee—saying East Rail shopkeepers and clinic staff can’t stop talking about how the new mask actually let a frightened neighborhood kid walk away unharmed.';
           }
           s.narrativeFeed.push(`${brianRumor} (+${healed} HP)`);
         },
@@ -170,10 +170,10 @@ export const HUB_SOCIAL_SCENES: Record<string, SceneNode> = {
         id: 'family_visit_rosemary',
         label: (s) =>
           s.family.rosemary.location === 'out_of_city'
-            ? `Video-call your younger sister, Rosemary ${s.civilian.surname}, in ${s.family.rosemary.cityName ?? 'New York'} while she shows you her latest sketches.`
+            ? `Video-call your sixteen-year-old sister, Rosemary ${s.civilian.surname}, in ${s.family.rosemary.cityName ?? 'New York'} while she quietly shows you her latest sketchbook.`
             : s.family.rosemary.location === 'with_player'
-              ? `Split hot cider on the steps outside Hollis Street with your younger sister, Rosemary ${s.civilian.surname}.`
-              : `Walk the lakefront boardwalk and grab hot cider with your younger sister, Rosemary ${s.civilian.surname}.`,
+              ? `Share hot cider at the kitchen table with your sixteen-year-old sister, Rosemary ${s.civilian.surname}, after she finishes her homework.`
+              : `Walk quietly along the lakefront and share hot cider with your sixteen-year-old sister, Rosemary ${s.civilian.surname}, after school.`,
         visible: (s) => s.family.rosemary.alive,
         hint: { kind: 'relationship', label: '1 Slot · Rosemary +18, Kind +8, +15 HP rest' },
         effect: (s) => {
@@ -191,10 +191,10 @@ export const HUB_SOCIAL_SCENES: Record<string, SceneNode> = {
             sceneId: 'hub_family',
           });
           const roseComment = hasMemory(s, 'ch1_alvarez_extorted')
-            ? 'Rosemary sketches the Fairfield skyline and frowns, saying everyone at the bus stop thinks the new East Rail mask is just another shark wearing nicer armor.'
+            ? 'Rosemary hesitantly turns a page of her hidden hero sketchbook and lowers her eyes, whispering that kids at Fairfield Central are saying the new East Rail mask is just another predator—and quickly apologizes in case bringing it up sounded rude.'
             : hasMemory(s, 'ch1_toby_spared_clean') || hasMemory(s, 'ch1_toby_empathic_calm')
-              ? 'Rosemary sketches the Fairfield skyline and smiles faintly, saying her friend’s uncle at the corner bodega swears the new East Rail mask actually cares about regular people.'
-              : 'Rosemary sketches the Fairfield skyline in her pocket notebook and asks softly whether that new masked figure in East Rail is trying to help—or just starting a war.';
+              ? 'Rosemary glances around to make sure Dad isn’t listening, then shyly opens her sketchbook to a careful pencil study of a masked silhouette—smiling softly as she tells you her classmate’s uncle at the corner bodega swears the new East Rail hero actually cares about ordinary people.'
+              : 'Rosemary politely asks if you mind her sketching while you talk, sneaking glances at a quiet drawing of Fairfield’s skyline and a shadowed hero—asking softly whether the new masked figure in East Rail is really trying to help people, and hoping it won’t start a fight.';
           s.narrativeFeed.push(`${roseComment} (+${healed} HP)`);
         },
         nextSceneId: 'hub_main',
@@ -344,9 +344,10 @@ export const HUB_SOCIAL_SCENES: Record<string, SceneNode> = {
       },
       {
         id: 'social_uha_liaison',
-        label: 'Attend an informal rooftop check-in with a United Heroes Alliance (UHA) Midwest liaison passing through from Chicago.',
+        label:
+          'Attend an informal rooftop check-in with Agent Evelyn Park, the United Heroes Alliance (UHA) Midwest liaison passing through from Chicago.',
         visible: (s) => s.alignmentPath !== 'villain',
-        hint: { kind: 'relationship', label: '1 Slot · UHA Desk · Hero +5 · UHA Contact +20, Standing +12' },
+        hint: { kind: 'relationship', label: '1 Slot · UHA Desk · Hero +5 · Evelyn Park +20, Standing +12' },
         effect: (s) => {
           spendHubSlot(s, 'social_uha');
           recordAlignmentAction(s, {
@@ -358,7 +359,7 @@ export const HUB_SOCIAL_SCENES: Record<string, SceneNode> = {
           s.relationships.uhaContact = fairAdd(s.relationships.uhaContact, 20);
           s.factions.uhaStanding = fairAdd(s.factions.uhaStanding, 12);
           s.narrativeFeed.push(
-            'The UHA liaison doesn’t ask for your legal name—no registration, no leash—only offers an encrypted emergency beacon frequency if a disaster hits Fairfield faster than Chicago can scramble.',
+            'Agent Evelyn Park doesn’t ask for your legal name—no registration, no leash—only hands over an encrypted emergency beacon frequency in case a crisis hits Fairfield faster than Chicago can scramble. Still, her calm gaze lingers half a beat too long, as if she can read the exact weight of every truth you leave unsaid.',
           );
         },
         nextSceneId: 'hub_main',

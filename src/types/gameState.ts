@@ -203,10 +203,10 @@ export interface Personality {
 }
 
 export interface Relationships {
-  detectiveHalloway: number; // Fairfield PD Major Crimes
-  armoryDealer: number;      // Ironworks Surplus & Armory
-  docksBroker: number;       // Sal — South Docks underworld broker
-  uhaContact: number;        // United Heroes Alliance Midwest Desk
+  detectiveHalloway: number; // Detective Nora Halloway — Fairfield PD Major Crimes
+  armoryDealer: number;      // Sloane Mercer — Ironworks Surplus & Armory
+  docksBroker: number;       // Salvatore "Sal" Morretti — South Docks underworld broker
+  uhaContact: number;        // Agent Evelyn Park — United Heroes Alliance Midwest Desk
 }
 
 export interface Factions {
