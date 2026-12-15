@@ -10,9 +10,15 @@ import { clearAutoSave, loadAutoSaveResult, saveAutoSave } from '../engine/saveM
 
 const MAX_UNDO_HISTORY = 25;
 
+function prefersReducedMotion(): boolean {
+  if (typeof window === 'undefined') return false;
+  if (document.documentElement.dataset.reduceMotion === 'true') return true;
+  return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+}
+
 function scrollToTop(): void {
   if (typeof window !== 'undefined') {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
   }
 }
 

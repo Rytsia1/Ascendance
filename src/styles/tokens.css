@@ -23,6 +23,14 @@
   --success: #2a6f4e;
   --badge-bg: #ebe7de;
   --badge-text: #3f3b34;
+  --shadow-soft: rgba(28, 27, 24, 0.08);
+  --shadow-hover: rgba(28, 27, 24, 0.12);
+
+  --motion-fast: 150ms;
+  --motion-base: 240ms;
+  --motion-slow: 320ms;
+  --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-gentle: cubic-bezier(0.25, 0.1, 0.25, 1);
 
   --font-serif: Georgia, 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', serif;
   --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
@@ -65,6 +73,8 @@
     --success: #58b083;
     --badge-bg: #2a2e36;
     --badge-text: #d1cdc3;
+    --shadow-soft: rgba(0, 0, 0, 0.28);
+    --shadow-hover: rgba(0, 0, 0, 0.42);
   }
 }
 
@@ -92,6 +102,8 @@
   --success: #58b083;
   --badge-bg: #2a2e36;
   --badge-text: #d1cdc3;
+  --shadow-soft: rgba(0, 0, 0, 0.28);
+  --shadow-hover: rgba(0, 0, 0, 0.42);
 }
 
 :root[data-theme='sepia'] {
@@ -118,6 +130,8 @@
   --success: #356944;
   --badge-bg: #e7d9ba;
   --badge-text: #453522;
+  --shadow-soft: rgba(46, 36, 24, 0.09);
+  --shadow-hover: rgba(46, 36, 24, 0.15);
 }
 
 :root[data-font-family='sans'] {

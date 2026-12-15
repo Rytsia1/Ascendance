@@ -3,6 +3,12 @@ import type { GameState } from '../types/gameState';
 import type { ChoiceOption, SceneNode } from '../types/scene';
 import { formatActChapterKicker } from '../data/bookManifest';
 import { getVisibleChoices, resolveChoiceHint } from '../engine/storyEngine';
+import {
+  ChoiceButton,
+  MotionButton,
+  NoticeStack,
+  SceneStage,
+} from './motion/MotionPrimitives';
 
 interface StoryViewProps {
   scene: SceneNode;
@@ -25,7 +31,7 @@ export const StoryView: React.FC<StoryViewProps> = ({
   const visibleChoices = getVisibleChoices(scene, state);
 
   return (
-    <article>
+    <SceneStage>
       {state.currentSceneId !== 'title_screen' && (
         <div className="chapter-banner">
           <span className="act-kicker-inline">
@@ -36,15 +42,7 @@ export const StoryView: React.FC<StoryViewProps> = ({
       )}
       {heading && <h1 className="scene-heading">{heading}</h1>}
 
-      {state.narrativeFeed.length > 0 && (
-        <div className="notice-stack" role="status" aria-live="polite">
-          {state.narrativeFeed.map((msg, idx) => (
-            <div key={idx} className="notice-box">
-              {msg}
-            </div>
-          ))}
-        </div>
-      )}
+      <NoticeStack messages={state.narrativeFeed} />
 
       <div className="story-prose">
         {paragraphs.map((para, idx) => (
@@ -54,13 +52,12 @@ export const StoryView: React.FC<StoryViewProps> = ({
 
       {visibleChoices.length > 0 && (
         <div className="choice-list" role="group" aria-label="Story choices">
-          {visibleChoices.map(({ choice, label, selectable, disabledReason }) => {
+          {visibleChoices.map(({ choice, label, selectable, disabledReason }, idx) => {
             const hint = showHints ? resolveChoiceHint(choice, state) : undefined;
             return (
-              <button
+              <ChoiceButton
                 key={choice.id}
-                type="button"
-                className="choice-btn"
+                index={idx}
                 disabled={!selectable}
                 onClick={() => onSelectChoice(choice)}
               >
@@ -72,7 +69,7 @@ export const StoryView: React.FC<StoryViewProps> = ({
                     <span className="choice-disabled-reason">{disabledReason}</span>
                   )}
                 </span>
-              </button>
+              </ChoiceButton>
             );
           })}
         </div>
@@ -80,11 +77,11 @@ export const StoryView: React.FC<StoryViewProps> = ({
 
       {scene.mode === 'ending' && onRestart && (
         <div style={{ marginTop: '1.5rem', display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
-          <button type="button" className="btn btn-primary" onClick={onRestart}>
+          <MotionButton className="btn btn-primary" onClick={onRestart}>
             Start a New Playthrough
-          </button>
+          </MotionButton>
         </div>
       )}
-    </article>
+    </SceneStage>
   );
 };

@@ -1,4 +1,5 @@
 import React from 'react';
+import { motion } from 'motion/react';
 import type { GameState } from '../types/gameState';
 import type { ChoiceOption, SceneNode } from '../types/scene';
 import { formatActChapterKicker } from '../data/bookManifest';
@@ -9,6 +10,12 @@ import {
   TRUE_SHIFT_SCORE_LEAD,
 } from '../engine/alignment';
 import { getVisibleChoices, resolveChoiceHint } from '../engine/storyEngine';
+import {
+  ChoiceButton,
+  EDITORIAL_EASE,
+  NoticeStack,
+  SceneStage,
+} from './motion/MotionPrimitives';
 
 interface ChapterCheckpointViewProps {
   scene: SceneNode;
@@ -32,12 +39,21 @@ export const ChapterCheckpointView: React.FC<ChapterCheckpointViewProps> = ({
   const kicker = formatActChapterKicker(state.actNumber, state.chapterNumber);
 
   return (
-    <article>
+    <SceneStage>
       <div className="act-kicker">{kicker} · CHECKPOINT VERDICT</div>
       {heading && <h1 className="scene-heading">{heading}</h1>}
 
       {report && (
-        <section className="checkpoint-card" aria-label="Chapter Alignment Checkpoint">
+        <motion.section
+          className="checkpoint-card"
+          aria-label="Chapter Alignment Checkpoint"
+          initial={{ opacity: 0, y: 10 }}
+          animate={{
+            opacity: 1,
+            y: 0,
+            transition: { duration: 0.26, delay: 0.05, ease: EDITORIAL_EASE },
+          }}
+        >
           <div className="checkpoint-verdict-row">
             <div>
               <div className="checkpoint-label">True Alignment</div>
@@ -73,7 +89,15 @@ export const ChapterCheckpointView: React.FC<ChapterCheckpointViewProps> = ({
           </div>
 
           <div className="perception-grid">
-            <div className="perception-tile">
+            <motion.div
+              className="perception-tile"
+              initial={{ opacity: 0, y: 6 }}
+              animate={{
+                opacity: 1,
+                y: 0,
+                transition: { duration: 0.22, delay: 0.11, ease: EDITORIAL_EASE },
+              }}
+            >
               <div className="checkpoint-label">Fairfield Citizens &amp; Media</div>
               <div className="perception-value">
                 {formatAlignmentName(report.publicPerception)}
@@ -81,8 +105,16 @@ export const ChapterCheckpointView: React.FC<ChapterCheckpointViewProps> = ({
               <div className="perception-sub">
                 Shaped by street witnesses &amp; local press
               </div>
-            </div>
-            <div className="perception-tile">
+            </motion.div>
+            <motion.div
+              className="perception-tile"
+              initial={{ opacity: 0, y: 6 }}
+              animate={{
+                opacity: 1,
+                y: 0,
+                transition: { duration: 0.22, delay: 0.16, ease: EDITORIAL_EASE },
+              }}
+            >
               <div className="checkpoint-label">UHA &amp; Fairfield PD Dossier</div>
               <div className="perception-value">
                 {formatAlignmentName(report.uhaPerception)}
@@ -90,25 +122,25 @@ export const ChapterCheckpointView: React.FC<ChapterCheckpointViewProps> = ({
               <div className="perception-sub">
                 Shaped by Detective Halloway, forensics &amp; UHA intel
               </div>
-            </div>
+            </motion.div>
           </div>
 
-          <div className={`tension-banner severity-${tension.severity}`}>
+          <motion.div
+            className={`tension-banner severity-${tension.severity}`}
+            initial={{ opacity: 0, y: 6 }}
+            animate={{
+              opacity: 1,
+              y: 0,
+              transition: { duration: 0.22, delay: 0.2, ease: EDITORIAL_EASE },
+            }}
+          >
             <strong>{report.tensionTitle}</strong>
             <span>{report.tensionSummary}</span>
-          </div>
-        </section>
+          </motion.div>
+        </motion.section>
       )}
 
-      {state.narrativeFeed.length > 0 && (
-        <div className="notice-stack" role="status" aria-live="polite">
-          {state.narrativeFeed.map((msg, idx) => (
-            <div key={idx} className="notice-box">
-              {msg}
-            </div>
-          ))}
-        </div>
-      )}
+      <NoticeStack messages={state.narrativeFeed} />
 
       <div className="story-prose">
         {paragraphs.map((para, idx) => (
@@ -118,13 +150,12 @@ export const ChapterCheckpointView: React.FC<ChapterCheckpointViewProps> = ({
 
       {visibleChoices.length > 0 && (
         <div className="choice-list" role="group" aria-label="Checkpoint choices">
-          {visibleChoices.map(({ choice, label, selectable, disabledReason }) => {
+          {visibleChoices.map(({ choice, label, selectable, disabledReason }, idx) => {
             const hint = showHints ? resolveChoiceHint(choice, state) : undefined;
             return (
-              <button
+              <ChoiceButton
                 key={choice.id}
-                type="button"
-                className="choice-btn"
+                index={idx}
                 disabled={!selectable}
                 onClick={() => onSelectChoice(choice)}
               >
@@ -136,11 +167,11 @@ export const ChapterCheckpointView: React.FC<ChapterCheckpointViewProps> = ({
                     <span className="choice-disabled-reason">{disabledReason}</span>
                   )}
                 </span>
-              </button>
+              </ChoiceButton>
             );
           })}
         </div>
       )}
-    </article>
+    </SceneStage>
   );
 };

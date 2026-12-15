@@ -408,6 +408,7 @@ export const UserSettingsSchema = z.object({
   fontSize: z.enum(['small', 'medium', 'large']),
   fontFamily: z.enum(['serif', 'sans']),
   showHints: z.boolean(),
+  reduceMotion: z.boolean().default(false),
 });
 
 export function formatZodIssues(error: z.ZodError, maxIssues = 8): string[] {

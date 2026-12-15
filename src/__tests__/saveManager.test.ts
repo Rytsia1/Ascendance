@@ -8,10 +8,12 @@ import {
   isValidGameState,
   listSaveSlotEntries,
   loadAutoSaveResult,
+  loadSettings,
   parseAndRecoverSave,
+  saveSettings,
   writeSaveSlot,
 } from '../engine/saveManager';
-import { AUTOSAVE_KEY, SLOTS_KEY } from '../engine/save/storage';
+import { AUTOSAVE_KEY, SETTINGS_KEY, SLOTS_KEY } from '../engine/save/storage';
 import { buyArmoryItem, craftRecipe, establishSyndicateOrWatch } from '../engine/hubEngine';
 
 function createMemoryStorage(): Storage {
@@ -365,5 +367,29 @@ describe('Resilient Save System (Zod v4, Migrations, Sanitization, Recovery & Qu
     if (recovered.ok) {
       expect(recovered.state.memories).toEqual([]);
     }
+  });
+
+  it('defaults reduceMotion to false for legacy user settings and persists reduceMotion updates', () => {
+    localStorage.setItem(
+      SETTINGS_KEY,
+      JSON.stringify({
+        theme: 'sepia',
+        fontSize: 'large',
+        fontFamily: 'sans',
+        showHints: false,
+      }),
+    );
+
+    const upgraded = loadSettings();
+    expect(upgraded).toEqual({
+      theme: 'sepia',
+      fontSize: 'large',
+      fontFamily: 'sans',
+      showHints: false,
+      reduceMotion: false,
+    });
+
+    saveSettings({ ...upgraded, reduceMotion: true });
+    expect(loadSettings().reduceMotion).toBe(true);
   });
 });

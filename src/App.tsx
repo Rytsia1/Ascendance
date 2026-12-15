@@ -1,4 +1,5 @@
 import React from 'react';
+import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { GameProvider, useGame, useGameSettings, useGameUi } from './store/GameContext';
 import { TopBar } from './components/TopBar';
 import { StoryView } from './components/StoryView';
@@ -11,8 +12,14 @@ import { StatsView } from './components/StatsView';
 import { AchievementsView } from './components/AchievementsView';
 import { SavesModal } from './components/SavesModal';
 import { SettingsModal } from './components/SettingsModal';
+import {
+  EDITORIAL_EASE,
+  MotionButton,
+  PANEL_EXIT_TRANSITION,
+  SCENE_ENTER_TRANSITION,
+} from './components/motion/MotionPrimitives';
 
-const MainStage: React.FC = () => {
+const StoryStage: React.FC = () => {
   const {
     gameState,
     activeScene,
@@ -28,38 +35,39 @@ const MainStage: React.FC = () => {
     restart,
   } = useGame();
   const { settings } = useGameSettings();
-  const { activePanel, setActivePanel } = useGameUi();
 
-  if (activePanel === 'stats') {
-    return <StatsView state={gameState} onReturn={() => setActivePanel('story')} />;
-  }
-  if (activePanel === 'book') {
-    return <BookIndexView state={gameState} onReturn={() => setActivePanel('story')} />;
-  }
-  if (activePanel === 'achievements') {
-    return (
-      <AchievementsView
-        runUnlocked={gameState.unlockedAchievements}
-        onReturn={() => setActivePanel('story')}
-      />
-    );
-  }
   if (sceneLoadError) {
     return (
-      <div className="notice-box" role="alert">
+      <motion.div
+        key="scene-error"
+        className="notice-box"
+        role="alert"
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0, transition: SCENE_ENTER_TRANSITION }}
+      >
         <p style={{ margin: '0 0 0.65rem' }}>Could not load chapter content: {sceneLoadError}</p>
-        <button type="button" className="btn btn-primary" onClick={retrySceneLoad}>
+        <MotionButton className="btn btn-primary" onClick={retrySceneLoad}>
           Retry Loading Chapter
-        </button>
-      </div>
+        </MotionButton>
+      </motion.div>
     );
   }
   if (isSceneLoading || !activeScene) {
-    return <p className="topbar-subtitle">Loading chapter...</p>;
+    return (
+      <motion.p
+        key="scene-loading"
+        className="topbar-subtitle"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1, transition: { duration: 0.2, ease: EDITORIAL_EASE } }}
+      >
+        Loading chapter...
+      </motion.p>
+    );
   }
   if (activeScene.mode === 'input' && activeScene.input) {
     return (
       <TextInputStep
+        key={activeScene.id}
         scene={activeScene}
         state={gameState}
         onSubmitValue={(val) => void submitTextInput(val)}
@@ -69,6 +77,7 @@ const MainStage: React.FC = () => {
   if (activeScene.mode === 'power_forge') {
     return (
       <PowerForgeView
+        key={activeScene.id}
         scene={activeScene}
         state={gameState}
         onBuyPower={buyPower}
@@ -80,6 +89,7 @@ const MainStage: React.FC = () => {
   if (activeScene.mode === 'combat' && gameState.activeCombat) {
     return (
       <CombatView
+        key={`${activeScene.id}:${gameState.activeCombat.enemyId}`}
         scene={activeScene}
         state={gameState}
         showHints={settings.showHints}
@@ -90,6 +100,7 @@ const MainStage: React.FC = () => {
   if (activeScene.mode === 'checkpoint') {
     return (
       <ChapterCheckpointView
+        key={activeScene.id}
         scene={activeScene}
         state={gameState}
         showHints={settings.showHints}
@@ -99,6 +110,7 @@ const MainStage: React.FC = () => {
   }
   return (
     <StoryView
+      key={`${activeScene.id}:${gameState.hubCycle}:${gameState.hubSlotsRemaining}`}
       scene={activeScene}
       state={gameState}
       showHints={settings.showHints}
@@ -108,20 +120,70 @@ const MainStage: React.FC = () => {
   );
 };
 
+const MainStage: React.FC = () => {
+  const { gameState } = useGame();
+  const { activePanel, setActivePanel } = useGameUi();
+
+  return (
+    <AnimatePresence mode="wait" initial={false}>
+      {activePanel === 'stats' && (
+        <StatsView
+          key="panel-stats"
+          state={gameState}
+          onReturn={() => setActivePanel('story')}
+        />
+      )}
+      {activePanel === 'book' && (
+        <BookIndexView
+          key="panel-book"
+          state={gameState}
+          onReturn={() => setActivePanel('story')}
+        />
+      )}
+      {activePanel === 'achievements' && (
+        <AchievementsView
+          key="panel-achievements"
+          runUnlocked={gameState.unlockedAchievements}
+          onReturn={() => setActivePanel('story')}
+        />
+      )}
+      {activePanel === 'story' && (
+        <motion.div
+          key="panel-story"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1, transition: { duration: 0.18, ease: EDITORIAL_EASE } }}
+          exit={{ opacity: 0, y: -4, transition: PANEL_EXIT_TRANSITION }}
+        >
+          <StoryStage />
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+};
+
+const AppShell: React.FC = () => {
+  const { settings } = useGameSettings();
+
+  return (
+    <MotionConfig reducedMotion={settings.reduceMotion ? 'always' : 'user'}>
+      <div className="app-shell">
+        <TopBar />
+        <main className="reader-main">
+          <MainStage />
+        </main>
+        <footer className="footer-bar">
+          Ascendance · 4-Act Interactive Novel (Act I: Prologue, Chapter 1 &amp; Interlude Hub) ·
+          Auto-saved locally in your browser
+        </footer>
+        <SavesModal />
+        <SettingsModal />
+      </div>
+    </MotionConfig>
+  );
+};
+
 export const App: React.FC = () => (
   <GameProvider>
-    <div className="app-shell">
-      <TopBar />
-      <main className="reader-main">
-        <MainStage />
-      </main>
-      <footer className="footer-bar">
-        Ascendance · 4-Act Interactive Novel (Act I: Prologue, Chapter 1 &amp; Interlude Hub) ·
-        Auto-saved locally in your browser
-      </footer>
-      <SavesModal />
-      <SettingsModal />
-    </div>
+    <AppShell />
   </GameProvider>
 );
-

@@ -15,6 +15,7 @@ export function applySettingsToDocument(settings: UserSettings): void {
   }
   root.dataset.fontSize = settings.fontSize;
   root.dataset.fontFamily = settings.fontFamily;
+  root.dataset.reduceMotion = settings.reduceMotion ? 'true' : 'false';
 }
 
 export function useSettings() {

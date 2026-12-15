@@ -9,6 +9,7 @@ export interface UserSettings {
   fontSize: FontSizeSetting;
   fontFamily: FontFamilySetting;
   showHints: boolean;
+  reduceMotion: boolean;
 }
 
 export interface SaveSlot {

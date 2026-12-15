@@ -1,7 +1,16 @@
 import React from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import type { GameState } from '../types/gameState';
 import type { SceneNode } from '../types/scene';
 import { getAvailableCombatActions, type CombatActionId } from '../engine/combat';
+import {
+  BAR_SPRING,
+  ChoiceButton,
+  EDITORIAL_EASE,
+  NoticeStack,
+  SceneStage,
+  TACTILE_SPRING,
+} from './motion/MotionPrimitives';
 
 interface CombatViewProps {
   scene: SceneNode;
@@ -9,6 +18,18 @@ interface CombatViewProps {
   showHints: boolean;
   onAction: (actionId: CombatActionId) => void;
 }
+
+const StatusPill: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <motion.span
+    layout
+    className="tag-pill"
+    initial={{ opacity: 0, scale: 0.88 }}
+    animate={{ opacity: 1, scale: 1, transition: TACTILE_SPRING }}
+    exit={{ opacity: 0, scale: 0.88, transition: { duration: 0.14, ease: EDITORIAL_EASE } }}
+  >
+    {children}
+  </motion.span>
+);
 
 export const CombatView: React.FC<CombatViewProps> = ({
   scene,
@@ -26,21 +47,13 @@ export const CombatView: React.FC<CombatViewProps> = ({
     typeof scene.heading === 'function' ? scene.heading(state) : scene.heading;
 
   return (
-    <article>
+    <SceneStage>
       <div className="chapter-banner">
         {state.chapterTitle} · Combat Round {combat.round}
       </div>
       {heading && <h1 className="scene-heading">{heading}</h1>}
 
-      {state.narrativeFeed.length > 0 && (
-        <div className="notice-stack" role="status" aria-live="polite">
-          {state.narrativeFeed.map((msg, idx) => (
-            <div key={idx} className="notice-box">
-              {msg}
-            </div>
-          ))}
-        </div>
-      )}
+      <NoticeStack messages={state.narrativeFeed} />
 
       <div className="combat-status-box" aria-label="Combat status">
         <div>
@@ -49,22 +62,31 @@ export const CombatView: React.FC<CombatViewProps> = ({
             HP: {state.hp}/{state.maxHp} · Armor: {state.powers.armorStrength}
           </div>
           <div className="hp-bar-track" aria-label={`Your health ${playerPct}%`}>
-            <div className="hp-bar-fill" style={{ width: `${playerPct}%` }} />
+            <motion.div
+              className="hp-bar-fill"
+              initial={false}
+              animate={{ scaleX: playerPct / 100 }}
+              transition={BAR_SPRING}
+            />
           </div>
           <div className="combat-tags">
-            {combat.berserkActive && <span className="tag-pill">Berserk (2x STR)</span>}
-            {combat.invisibleActive && <span className="tag-pill">Unseen (+Ambush)</span>}
-            {combat.superRayCharged && <span className="tag-pill">Super Ray Charged!</span>}
-            {combat.telepathyReadActive && (
-              <span className="tag-pill">Mind Read (+Dodge/Acc)</span>
-            )}
-            {state.powers.hasPhotoMemory && combat.round >= 2 && (
-              <span className="tag-pill">Pattern Locked (+10)</span>
-            )}
-            {state.powers.hasNightVision && combat.isDarkEncounter && (
-              <span className="tag-pill">Night Vision</span>
-            )}
-            {state.powers.regenTier >= 2 && <span className="tag-pill">Regenerating</span>}
+            <AnimatePresence mode="popLayout" initial={false}>
+              {combat.berserkActive && <StatusPill key="berserk">Berserk (2x STR)</StatusPill>}
+              {combat.invisibleActive && <StatusPill key="invisible">Unseen (+Ambush)</StatusPill>}
+              {combat.superRayCharged && (
+                <StatusPill key="superray">Super Ray Charged!</StatusPill>
+              )}
+              {combat.telepathyReadActive && (
+                <StatusPill key="telepathy">Mind Read (+Dodge/Acc)</StatusPill>
+              )}
+              {state.powers.hasPhotoMemory && combat.round >= 2 && (
+                <StatusPill key="photomem">Pattern Locked (+10)</StatusPill>
+              )}
+              {state.powers.hasNightVision && combat.isDarkEncounter && (
+                <StatusPill key="nightvis">Night Vision</StatusPill>
+              )}
+              {state.powers.regenTier >= 2 && <StatusPill key="regen">Regenerating</StatusPill>}
+            </AnimatePresence>
           </div>
         </div>
 
@@ -78,44 +100,68 @@ export const CombatView: React.FC<CombatViewProps> = ({
             · PSY: {combat.enemyPsyche}
           </div>
           <div className="hp-bar-track" aria-label={`${combat.enemyName} health ${enemyPct}%`}>
-            <div className="hp-bar-fill enemy" style={{ width: `${enemyPct}%` }} />
+            <motion.div
+              className="hp-bar-fill enemy"
+              initial={false}
+              animate={{ scaleX: enemyPct / 100 }}
+              transition={BAR_SPRING}
+            />
           </div>
           <div className="combat-tags">
-            <span className="tag-pill">{combat.enemyTitle}</span>
-            {combat.enemyStunnedRounds > 0 && (
-              <span className="tag-pill">Stunned ({combat.enemyStunnedRounds}r)</span>
-            )}
-            {combat.enemySlowedRounds > 0 && (
-              <span className="tag-pill">Slowed ({combat.enemySlowedRounds}r)</span>
-            )}
-            {combat.enemyEmotionDisruptedRounds > 0 && (
-              <span className="tag-pill">
-                Emotion Rattled ({combat.enemyEmotionDisruptedRounds}r)
-              </span>
-            )}
-            {combat.enemyDrowsyRounds > 0 && (
-              <span className="tag-pill">Waking Haze ({combat.enemyDrowsyRounds}r)</span>
-            )}
-            {combat.enemyGearJammedRounds > 0 && (
-              <span className="tag-pill">Gear Jammed ({combat.enemyGearJammedRounds}r)</span>
-            )}
-            {combat.enemyExposed && <span className="tag-pill">Guard Exposed (+25% Dmg)</span>}
+            <AnimatePresence mode="popLayout" initial={false}>
+              <StatusPill key="enemy-title">{combat.enemyTitle}</StatusPill>
+              {combat.enemyStunnedRounds > 0 && (
+                <StatusPill key="stunned">Stunned ({combat.enemyStunnedRounds}r)</StatusPill>
+              )}
+              {combat.enemySlowedRounds > 0 && (
+                <StatusPill key="slowed">Slowed ({combat.enemySlowedRounds}r)</StatusPill>
+              )}
+              {combat.enemyEmotionDisruptedRounds > 0 && (
+                <StatusPill key="emotion">
+                  Emotion Rattled ({combat.enemyEmotionDisruptedRounds}r)
+                </StatusPill>
+              )}
+              {combat.enemyDrowsyRounds > 0 && (
+                <StatusPill key="drowsy">Waking Haze ({combat.enemyDrowsyRounds}r)</StatusPill>
+              )}
+              {combat.enemyGearJammedRounds > 0 && (
+                <StatusPill key="jammed">
+                  Gear Jammed ({combat.enemyGearJammedRounds}r)
+                </StatusPill>
+              )}
+              {combat.enemyExposed && (
+                <StatusPill key="exposed">Guard Exposed (+25% Dmg)</StatusPill>
+              )}
+            </AnimatePresence>
           </div>
         </div>
       </div>
 
       <div className="story-prose" aria-live="polite">
         {combat.combatLog.map((line, idx) => (
-          <p key={idx}>{line}</p>
+          <motion.p
+            key={`${combat.round}-${idx}`}
+            initial={{ opacity: 0, y: 6 }}
+            animate={{
+              opacity: 1,
+              y: 0,
+              transition: {
+                duration: 0.2,
+                delay: Math.min(idx * 0.035, 0.16),
+                ease: EDITORIAL_EASE,
+              },
+            }}
+          >
+            {line}
+          </motion.p>
         ))}
       </div>
 
       <div className="choice-list" role="group" aria-label="Combat actions">
-        {actions.map((act) => (
-          <button
+        {actions.map((act, idx) => (
+          <ChoiceButton
             key={act.id}
-            type="button"
-            className="choice-btn"
+            index={idx}
             disabled={act.disabled}
             onClick={() => onAction(act.id)}
           >
@@ -124,9 +170,9 @@ export const CombatView: React.FC<CombatViewProps> = ({
               <span>{act.label}</span>
               {showHints && act.hint && <span className="choice-hint">[{act.hint}]</span>}
             </span>
-          </button>
+          </ChoiceButton>
         ))}
       </div>
-    </article>
+    </SceneStage>
   );
 };

@@ -40,6 +40,7 @@ export const DEFAULT_SETTINGS: UserSettings = {
   fontSize: 'medium',
   fontFamily: 'serif',
   showHints: true,
+  reduceMotion: false,
 };
 
 /**

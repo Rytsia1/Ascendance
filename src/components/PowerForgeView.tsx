@@ -1,8 +1,19 @@
 import React, { useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import type { GameState, PowerCategory } from '../types/gameState';
 import type { SceneNode } from '../types/scene';
 import { ORIGIN_BY_ID } from '../data/origins';
 import { getPowersForCategory } from '../engine/powerSystem';
+import {
+  EDITORIAL_EASE,
+  MotionButton,
+  NoticeStack,
+  PANEL_EXIT_TRANSITION,
+  SceneStage,
+  SlidingTabButton,
+  StaggerItem,
+  TACTILE_SPRING,
+} from './motion/MotionPrimitives';
 
 const CATEGORY_TABS: Array<{ id: PowerCategory; label: string }> = [
   { id: 'movement', label: 'Movement' },
@@ -36,21 +47,13 @@ export const PowerForgeView: React.FC<PowerForgeViewProps> = ({
   const items = getPowersForCategory(state, activeCat);
 
   return (
-    <article>
+    <SceneStage>
       <div className="chapter-banner">{state.chapterTitle}</div>
       <h1 className="scene-heading">
         {typeof scene.heading === 'function' ? scene.heading(state) : scene.heading}
       </h1>
 
-      {state.narrativeFeed.length > 0 && (
-        <div className="notice-stack" role="status" aria-live="polite">
-          {state.narrativeFeed.map((msg, idx) => (
-            <div key={idx} className="notice-box">
-              {msg}
-            </div>
-          ))}
-        </div>
-      )}
+      <NoticeStack messages={state.narrativeFeed} />
 
       <div className="story-prose">
         {scene.paragraphs(state).map((p, i) => (
@@ -60,9 +63,14 @@ export const PowerForgeView: React.FC<PowerForgeViewProps> = ({
 
       <div className="forge-header-bar">
         <div>
-          <div className="forge-points">
+          <motion.div
+            key={state.heroPointsRemaining}
+            className="forge-points"
+            initial={{ opacity: 0.65, y: -3 }}
+            animate={{ opacity: 1, y: 0, transition: TACTILE_SPRING }}
+          >
             Hero Points Remaining: {state.heroPointsRemaining} / {state.startingHeroPoints}
-          </div>
+          </motion.div>
           <div className="topbar-subtitle">
             Origin: {originName}
             {state.allForOneUnlocked ? ' · AllForOne (All 10 Origins Unlocked)' : ''} · Owned:{' '}
@@ -72,81 +80,89 @@ export const PowerForgeView: React.FC<PowerForgeViewProps> = ({
         </div>
 
         <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap' }}>
-          <button
-            type="button"
+          <MotionButton
             className="btn"
             disabled={state.powers.purchasedIds.length === 0}
             onClick={onResetPowers}
           >
             Reset Selections
-          </button>
-          <button type="button" className="btn btn-primary" onClick={onFinishForge}>
+          </MotionButton>
+          <MotionButton className="btn btn-primary" onClick={onFinishForge}>
             Finish Selecting Powers
-          </button>
+          </MotionButton>
         </div>
       </div>
 
       <div className="tab-strip" role="tablist" aria-label="Power categories">
         {CATEGORY_TABS.map((tab) => (
-          <button
+          <SlidingTabButton
             key={tab.id}
-            type="button"
             role="tab"
             aria-selected={activeCat === tab.id}
-            className={`btn ${activeCat === tab.id ? 'btn-active' : ''}`}
+            active={activeCat === tab.id}
+            layoutId="forge-category-pill"
             onClick={() => setActiveCat(tab.id)}
           >
             {tab.label}
-          </button>
+          </SlidingTabButton>
         ))}
       </div>
 
-      <div role="tabpanel">
-        {items.length === 0 ? (
-          <p className="topbar-subtitle">
-            No powers from your current Origin belong to this category. Try another category tab!
-          </p>
-        ) : (
-          items.map(({ power, owned, eligible, reason }) => (
-            <div key={power.id} className={`power-card ${owned ? 'owned' : ''}`}>
-              <div>
-                <div className="power-card-name">
-                  <span>{power.name}</span>
-                  <span className="tag-pill">{power.cost} pts</span>
-                  {power.isDlcVariant && <span className="tag-pill">Expanded</span>}
-                  {owned && <span className="tag-pill">Owned</span>}
-                </div>
-                <div className="power-card-desc">{power.summary}</div>
-                {power.mechanicNote && (
-                  <div className="choice-hint" style={{ marginTop: '0.25rem' }}>
-                    Note: {power.mechanicNote}
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.div
+          key={activeCat}
+          role="tabpanel"
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0, transition: { duration: 0.2, ease: EDITORIAL_EASE } }}
+          exit={{ opacity: 0, y: -4, transition: PANEL_EXIT_TRANSITION }}
+        >
+          {items.length === 0 ? (
+            <p className="topbar-subtitle">
+              No powers from your current Origin belong to this category. Try another category tab!
+            </p>
+          ) : (
+            items.map(({ power, owned, eligible, reason }, idx) => (
+              <StaggerItem key={power.id} index={idx}>
+                <div className={`power-card ${owned ? 'owned' : ''}`}>
+                  <div>
+                    <div className="power-card-name">
+                      <span>{power.name}</span>
+                      <span className="tag-pill">{power.cost} pts</span>
+                      {power.isDlcVariant && <span className="tag-pill">Expanded</span>}
+                      {owned && <span className="tag-pill">Owned</span>}
+                    </div>
+                    <div className="power-card-desc">{power.summary}</div>
+                    {power.mechanicNote && (
+                      <div className="choice-hint" style={{ marginTop: '0.25rem' }}>
+                        Note: {power.mechanicNote}
+                      </div>
+                    )}
+                    {!owned && !eligible && reason && (
+                      <div className="choice-disabled-reason" style={{ marginTop: '0.2rem' }}>
+                        {reason}
+                      </div>
+                    )}
                   </div>
-                )}
-                {!owned && !eligible && reason && (
-                  <div className="choice-disabled-reason" style={{ marginTop: '0.2rem' }}>
-                    {reason}
-                  </div>
-                )}
-              </div>
 
-              <button
-                type="button"
-                className={`btn ${eligible ? 'btn-primary' : ''}`}
-                disabled={!eligible}
-                onClick={() => onBuyPower(power.id)}
-              >
-                {owned ? 'Owned' : `Buy (${power.cost})`}
-              </button>
-            </div>
-          ))
-        )}
-      </div>
+                  <MotionButton
+                    className={`btn ${eligible ? 'btn-primary' : ''}`}
+                    disabled={!eligible}
+                    onClick={() => onBuyPower(power.id)}
+                  >
+                    {owned ? 'Owned' : `Buy (${power.cost})`}
+                  </MotionButton>
+                </div>
+              </StaggerItem>
+            ))
+          )}
+        </motion.div>
+      </AnimatePresence>
 
       <div style={{ marginTop: '1.4rem', display: 'flex', justifyContent: 'flex-end' }}>
-        <button type="button" className="btn btn-primary" onClick={onFinishForge}>
+        <MotionButton className="btn btn-primary" onClick={onFinishForge}>
           I am done selecting my powers →
-        </button>
+        </MotionButton>
       </div>
-    </article>
+    </SceneStage>
   );
 };

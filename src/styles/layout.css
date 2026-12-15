@@ -13,6 +13,9 @@ body {
   font-family: var(--font-sans);
   accent-color: var(--accent);
   -webkit-font-smoothing: antialiased;
+  transition:
+    background-color var(--motion-base) var(--ease-gentle),
+    color var(--motion-base) var(--ease-gentle);
 }
 
 .app-shell {
@@ -29,6 +32,9 @@ body {
   background-color: var(--bg-surface);
   border-bottom: 1px solid var(--border-color);
   padding: 0.65rem 1rem;
+  transition:
+    background-color var(--motion-base) var(--ease-gentle),
+    border-color var(--motion-base) var(--ease-gentle);
 }
 
 .topbar-inner {
@@ -76,12 +82,17 @@ body {
   padding: 0.42rem 0.72rem;
   border-radius: 4px;
   cursor: pointer;
-  transition: background-color 0.12s ease, border-color 0.12s ease;
+  transition:
+    background-color var(--motion-fast) var(--ease-gentle),
+    border-color var(--motion-fast) var(--ease-gentle),
+    color var(--motion-fast) var(--ease-gentle),
+    box-shadow var(--motion-fast) var(--ease-gentle);
 }
 
 .btn:hover:not(:disabled) {
   background-color: var(--bg-hover);
   border-color: var(--border-strong);
+  box-shadow: 0 2px 6px var(--shadow-soft);
 }
 
 .btn:focus-visible {
@@ -104,6 +115,7 @@ body {
 .btn-primary:hover:not(:disabled) {
   background-color: var(--accent-hover);
   border-color: var(--accent-hover);
+  box-shadow: 0 3px 10px var(--shadow-hover);
 }
 
 .btn-active {
@@ -111,6 +123,36 @@ body {
   border-color: var(--accent);
   color: var(--accent);
   font-weight: 600;
+}
+
+.btn-sliding {
+  position: relative;
+  isolation: isolate;
+}
+
+.btn-sliding.btn-active {
+  background-color: transparent;
+  border-color: transparent;
+}
+
+.btn-sliding.btn-active:hover:not(:disabled) {
+  background-color: transparent;
+  border-color: transparent;
+}
+
+.btn-sliding-bg {
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  background-color: var(--bg-subtle);
+  border: 1px solid var(--accent);
+  z-index: 0;
+  pointer-events: none;
+}
+
+.btn-sliding-label {
+  position: relative;
+  z-index: 1;
 }
 
 .btn-danger {
@@ -160,6 +202,10 @@ body {
   padding: 0.6rem 0.85rem;
   font-size: 0.9rem;
   line-height: 1.45;
+  transition:
+    background-color var(--motion-base) var(--ease-gentle),
+    border-color var(--motion-base) var(--ease-gentle),
+    color var(--motion-base) var(--ease-gentle);
 }
 
 .story-prose {
@@ -196,12 +242,17 @@ body {
   font-size: calc(var(--reading-size) * 0.94);
   line-height: 1.48;
   cursor: pointer;
-  transition: background-color 0.12s ease, border-color 0.12s ease;
+  transition:
+    background-color var(--motion-fast) var(--ease-gentle),
+    border-color var(--motion-fast) var(--ease-gentle),
+    color var(--motion-base) var(--ease-gentle),
+    box-shadow var(--motion-fast) var(--ease-gentle);
 }
 
 .choice-btn:hover:not(:disabled) {
   background-color: var(--bg-subtle);
   border-color: var(--accent);
+  box-shadow: 0 3px 10px var(--shadow-soft);
 }
 
 .choice-btn:focus-visible {
@@ -222,13 +273,23 @@ body {
   margin-top: 0.25rem;
   border-radius: 50%;
   border: 2px solid var(--border-strong);
-  transition: border-color 0.12s ease, background-color 0.12s ease;
+  transition:
+    border-color var(--motion-fast) var(--ease-gentle),
+    background-color var(--motion-fast) var(--ease-gentle),
+    box-shadow var(--motion-fast) var(--ease-gentle),
+    transform var(--motion-fast) var(--ease-editorial);
 }
 
 .choice-btn:hover:not(:disabled) .choice-bullet {
   border-color: var(--accent);
   background-color: var(--accent);
   box-shadow: inset 0 0 0 2px var(--bg-surface);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-reduce-motion='true']) .choice-btn:hover:not(:disabled) .choice-bullet {
+    transform: scale(1.12);
+  }
 }
 
 .choice-body {
@@ -260,6 +321,9 @@ body {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
+  transition:
+    background-color var(--motion-base) var(--ease-gentle),
+    border-color var(--motion-base) var(--ease-gentle);
 }
 
 .input-label {
@@ -277,6 +341,11 @@ body {
   background-color: var(--bg-page);
   border: 1px solid var(--border-strong);
   border-radius: 4px;
+  transition:
+    background-color var(--motion-base) var(--ease-gentle),
+    border-color var(--motion-fast) var(--ease-gentle),
+    color var(--motion-base) var(--ease-gentle),
+    box-shadow var(--motion-fast) var(--ease-gentle);
 }
 
 .text-input:focus {
@@ -324,9 +393,10 @@ body {
 }
 
 .hp-bar-fill {
+  width: 100%;
   height: 100%;
   background-color: var(--success);
-  transition: width 0.2s ease;
+  transform-origin: left center;
 }
 
 .hp-bar-fill.enemy {
@@ -399,11 +469,18 @@ body {
   border-radius: 3px;
   overflow: hidden;
   display: flex;
+  transition: background-color var(--motion-base) var(--ease-gentle);
+}
+
+.stat-bar-track.is-opposed {
+  background-color: var(--bar-opposed-right);
 }
 
 .stat-bar-fill {
+  width: 100%;
   height: 100%;
   background-color: var(--bar-fill);
+  transform-origin: left center;
 }
 
 .stat-bar-fill-right {
@@ -447,6 +524,15 @@ body {
   background-color: var(--bg-surface);
   border: 1px solid var(--border-color);
   border-radius: 5px;
+  transition:
+    background-color var(--motion-base) var(--ease-gentle),
+    border-color var(--motion-fast) var(--ease-gentle),
+    box-shadow var(--motion-fast) var(--ease-gentle);
+}
+
+.power-card:hover {
+  border-color: var(--border-strong);
+  box-shadow: 0 2px 8px var(--shadow-soft);
 }
 
 .power-card.owned {
@@ -470,7 +556,7 @@ body {
   line-height: 1.42;
 }
 
-/* Native Modal Dialogs */
+/* Native Modal Dialogs with Top-Layer Transitions */
 dialog.app-dialog {
   width: min(540px, calc(100vw - 2rem));
   max-height: calc(100vh - 3rem);
@@ -481,11 +567,64 @@ dialog.app-dialog {
   border-radius: 6px;
   padding: 1.25rem;
   box-shadow: 0 12px 36px rgba(0, 0, 0, 0.28);
+  opacity: 0;
+  transition-property: opacity, transform, display, overlay, background-color, color, border-color;
+  transition-duration: var(--motion-base);
+  transition-timing-function: var(--ease-editorial);
+  transition-behavior: allow-discrete;
+}
+
+dialog.app-dialog[open]:where(:not([data-closing])) {
+  opacity: 1;
+
+  @starting-style {
+    opacity: 0;
+  }
 }
 
 dialog.app-dialog::backdrop {
+  background-color: rgba(0, 0, 0, 0);
+  backdrop-filter: blur(0px);
+  transition-property: background-color, backdrop-filter, display, overlay;
+  transition-duration: var(--motion-base);
+  transition-timing-function: var(--ease-editorial);
+  transition-behavior: allow-discrete;
+}
+
+dialog.app-dialog[open]:where(:not([data-closing]))::backdrop {
   background-color: rgba(0, 0, 0, 0.52);
   backdrop-filter: blur(2px);
+
+  @starting-style {
+    background-color: rgba(0, 0, 0, 0);
+    backdrop-filter: blur(0px);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-reduce-motion='true']) dialog.app-dialog {
+    transform: translateY(10px) scale(0.97);
+  }
+
+  :root:not([data-reduce-motion='true']) dialog.app-dialog[open]:where(:not([data-closing])) {
+    transform: translateY(0) scale(1);
+
+    @starting-style {
+      transform: translateY(10px) scale(0.97);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  dialog.app-dialog,
+  dialog.app-dialog::backdrop {
+    transition-duration: 100ms;
+  }
+}
+
+:root[data-reduce-motion='true'] dialog.app-dialog,
+:root[data-reduce-motion='true'] dialog.app-dialog::backdrop {
+  transition-duration: 100ms;
 }
 
 .dialog-header {
@@ -513,6 +652,14 @@ dialog.app-dialog::backdrop {
   border-radius: 4px;
   margin-bottom: 0.55rem;
   background-color: var(--bg-page);
+  transition:
+    background-color var(--motion-base) var(--ease-gentle),
+    border-color var(--motion-fast) var(--ease-gentle),
+    box-shadow var(--motion-fast) var(--ease-gentle);
+}
+
+.slot-card:hover {
+  border-color: var(--border-strong);
 }
 
 .slot-meta {
@@ -548,6 +695,10 @@ dialog.app-dialog::backdrop {
   font-size: 0.76rem;
   color: var(--text-muted);
   border-top: 1px solid var(--border-color);
+  transition:
+    background-color var(--motion-base) var(--ease-gentle),
+    border-color var(--motion-base) var(--ease-gentle),
+    color var(--motion-base) var(--ease-gentle);
 }
 
 /* Book-First Editorial: Act/Chapter Kickers, Checkpoint Card & 4-Act Index */
@@ -699,6 +850,10 @@ dialog.app-dialog::backdrop {
   border: 1px solid var(--border-color);
   border-radius: 5px;
   font-family: var(--font-sans);
+  transition:
+    background-color var(--motion-base) var(--ease-gentle),
+    border-color var(--motion-fast) var(--ease-gentle),
+    box-shadow var(--motion-fast) var(--ease-gentle);
 }
 
 .book-act-header {
@@ -738,6 +893,9 @@ dialog.app-dialog::backdrop {
   background-color: var(--bg-page);
   border: 1px solid var(--border-color);
   border-radius: 4px;
+  transition:
+    background-color var(--motion-base) var(--ease-gentle),
+    border-color var(--motion-fast) var(--ease-gentle);
 }
 
 .book-chapter-row.is-current {
@@ -783,4 +941,18 @@ dialog.app-dialog::backdrop {
   font-size: 0.72rem;
   font-weight: 600;
   color: var(--text-muted);
+}
+
+.combat-status-box,
+.forge-header-bar,
+.checkpoint-card,
+.perception-tile,
+.tension-banner,
+.chronicle-item,
+.tag-pill,
+.scene-heading {
+  transition:
+    background-color var(--motion-base) var(--ease-gentle),
+    border-color var(--motion-base) var(--ease-gentle),
+    color var(--motion-base) var(--ease-gentle);
 }

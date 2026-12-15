@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import type { GameState } from '../types/gameState';
 import { IdentityAndOpsSection } from './stats/IdentityAndOpsSection';
 import { AttributesAndSkillsSection } from './stats/AttributesAndSkillsSection';
@@ -6,6 +7,13 @@ import { PersonalityAndSocialSection } from './stats/PersonalityAndSocialSection
 import { PowersListSection } from './stats/PowersListSection';
 import { GearInventoryTab } from './stats/GearInventoryTab';
 import { AttributeGuideTab } from './stats/AttributeGuideTab';
+import {
+  EDITORIAL_EASE,
+  MotionButton,
+  PANEL_EXIT_TRANSITION,
+  SceneStage,
+  SlidingTabButton,
+} from './motion/MotionPrimitives';
 
 interface StatsViewProps {
   state: GameState;
@@ -18,7 +26,7 @@ export const StatsView: React.FC<StatsViewProps> = ({ state, onReturn }) => {
   const [tab, setTab] = useState<StatsTab>('main');
 
   return (
-    <article>
+    <SceneStage>
       <div
         style={{
           display: 'flex',
@@ -32,47 +40,63 @@ export const StatsView: React.FC<StatsViewProps> = ({ state, onReturn }) => {
         <h1 className="scene-heading" style={{ margin: 0, borderBottom: 'none', paddingBottom: 0 }}>
           {state.civilian.alias} — Character Stats
         </h1>
-        <button type="button" className="btn btn-primary" onClick={onReturn}>
+        <MotionButton className="btn btn-primary" onClick={onReturn}>
           Return to Story
-        </button>
+        </MotionButton>
       </div>
 
       <div className="tab-strip" role="tablist">
-        <button
-          type="button"
-          className={`btn ${tab === 'main' ? 'btn-active' : ''}`}
+        <SlidingTabButton
+          role="tab"
+          aria-selected={tab === 'main'}
+          active={tab === 'main'}
+          layoutId="stats-tab-pill"
           onClick={() => setTab('main')}
         >
-          Main Stats & Powers
-        </button>
-        <button
-          type="button"
-          className={`btn ${tab === 'gear' ? 'btn-active' : ''}`}
+          Main Stats &amp; Powers
+        </SlidingTabButton>
+        <SlidingTabButton
+          role="tab"
+          aria-selected={tab === 'gear'}
+          active={tab === 'gear'}
+          layoutId="stats-tab-pill"
           onClick={() => setTab('gear')}
         >
-          Weapons & Inventory
-        </button>
-        <button
-          type="button"
-          className={`btn ${tab === 'guide' ? 'btn-active' : ''}`}
+          Weapons &amp; Inventory
+        </SlidingTabButton>
+        <SlidingTabButton
+          role="tab"
+          aria-selected={tab === 'guide'}
+          active={tab === 'guide'}
+          layoutId="stats-tab-pill"
           onClick={() => setTab('guide')}
         >
           Attribute Guide
-        </button>
+        </SlidingTabButton>
       </div>
 
-      {tab === 'main' && (
-        <>
-          <IdentityAndOpsSection state={state} />
-          <AttributesAndSkillsSection attributes={state.attributes} skills={state.skills} />
-          <PersonalityAndSocialSection state={state} />
-          <PowersListSection purchasedIds={state.powers.purchasedIds} />
-        </>
-      )}
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.div
+          key={tab}
+          role="tabpanel"
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0, transition: { duration: 0.22, ease: EDITORIAL_EASE } }}
+          exit={{ opacity: 0, y: -4, transition: PANEL_EXIT_TRANSITION }}
+        >
+          {tab === 'main' && (
+            <>
+              <IdentityAndOpsSection state={state} />
+              <AttributesAndSkillsSection attributes={state.attributes} skills={state.skills} />
+              <PersonalityAndSocialSection state={state} />
+              <PowersListSection purchasedIds={state.powers.purchasedIds} />
+            </>
+          )}
 
-      {tab === 'gear' && <GearInventoryTab state={state} />}
+          {tab === 'gear' && <GearInventoryTab state={state} />}
 
-      {tab === 'guide' && <AttributeGuideTab />}
-    </article>
+          {tab === 'guide' && <AttributeGuideTab />}
+        </motion.div>
+      </AnimatePresence>
+    </SceneStage>
   );
 };

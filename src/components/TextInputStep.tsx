@@ -1,6 +1,13 @@
 import React, { useEffect, useState } from 'react';
+import { motion } from 'motion/react';
 import type { GameState } from '../types/gameState';
 import type { SceneNode } from '../types/scene';
+import {
+  EDITORIAL_EASE,
+  MotionButton,
+  NoticeStack,
+  SceneStage,
+} from './motion/MotionPrimitives';
 
 interface TextInputStepProps {
   scene: SceneNode;
@@ -36,18 +43,10 @@ export const TextInputStep: React.FC<TextInputStepProps> = ({
   };
 
   return (
-    <article>
+    <SceneStage>
       {heading && <h1 className="scene-heading">{heading}</h1>}
 
-      {state.narrativeFeed.length > 0 && (
-        <div className="notice-stack" role="status" aria-live="polite">
-          {state.narrativeFeed.map((msg, idx) => (
-            <div key={idx} className="notice-box">
-              {msg}
-            </div>
-          ))}
-        </div>
-      )}
+      <NoticeStack messages={state.narrativeFeed} />
 
       <div className="story-prose">
         {paragraphs.map((para, idx) => (
@@ -55,7 +54,16 @@ export const TextInputStep: React.FC<TextInputStepProps> = ({
         ))}
       </div>
 
-      <form className="input-panel" onSubmit={handleSubmit}>
+      <motion.form
+        className="input-panel"
+        onSubmit={handleSubmit}
+        initial={{ opacity: 0, y: 8 }}
+        animate={{
+          opacity: 1,
+          y: 0,
+          transition: { duration: 0.24, delay: 0.06, ease: EDITORIAL_EASE },
+        }}
+      >
         <label className="input-label" htmlFor={inputCfg.id}>
           {inputCfg.prompt}
         </label>
@@ -70,15 +78,15 @@ export const TextInputStep: React.FC<TextInputStepProps> = ({
           autoFocus
         />
         <div>
-          <button
+          <MotionButton
             type="submit"
             className="btn btn-primary"
             disabled={!inputCfg.allowEmpty && !value.trim()}
           >
             {inputCfg.submitLabel}
-          </button>
+          </MotionButton>
         </div>
-      </form>
-    </article>
+      </motion.form>
+    </SceneStage>
   );
 };

@@ -1,4 +1,5 @@
-import React, { useEffect, useId, useRef, useState } from 'react';
+import React, { useCallback, useId, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import type { CorruptBackupEntry, SaveSlotEntry } from '../types/save';
 import {
   clearCorruptBackup,
@@ -12,6 +13,13 @@ import {
 } from '../engine/saveManager';
 import { GAME_STATE_VERSION } from '../engine/initialState';
 import { useGame, useGameUi } from '../store/GameContext';
+import { useDialogMotion } from '../utils/dialogTransition';
+import {
+  EDITORIAL_EASE,
+  MotionButton,
+  PANEL_EXIT_TRANSITION,
+  TACTILE_SPRING,
+} from './motion/MotionPrimitives';
 
 function downloadJsonBlob(content: string, filename: string): void {
   const blob = new Blob([content], { type: 'application/json' });
@@ -40,37 +48,14 @@ export const SavesModal: React.FC = () => {
 
   const checkpointResult = open ? loadChapterCheckpointResult() : null;
 
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-    if (open) {
-      setEntries(listSaveSlotEntries());
-      setCorruptBackup(getCorruptBackup());
-      setStatusMsg('');
-      setErrorIssues([]);
-      if (!dialog.open) dialog.showModal();
-    } else if (dialog.open) {
-      dialog.close();
-    }
-  }, [open]);
-
-  // Safari fallback for <dialog closedby="any"> light-dismiss
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog || 'closedBy' in HTMLDialogElement.prototype) return;
-    const onClick = (event: MouseEvent) => {
-      if (event.target !== dialog) return;
-      const rect = dialog.getBoundingClientRect();
-      const inside =
-        rect.top <= event.clientY &&
-        event.clientY <= rect.top + rect.height &&
-        rect.left <= event.clientX &&
-        event.clientX <= rect.left + rect.width;
-      if (!inside) dialog.close();
-    };
-    dialog.addEventListener('click', onClick);
-    return () => dialog.removeEventListener('click', onClick);
+  const refreshModalData = useCallback(() => {
+    setEntries(listSaveSlotEntries());
+    setCorruptBackup(getCorruptBackup());
+    setStatusMsg('');
+    setErrorIssues([]);
   }, []);
+
+  useDialogMotion(dialogRef, open, refreshModalData);
 
   const handleSaveSlot = (index: number) => {
     writeSaveSlot(index, state);
@@ -139,24 +124,34 @@ export const SavesModal: React.FC = () => {
       {...({ closedby: 'any' } as Record<string, string>)}
     >
       <div className="dialog-header">
-        <h2 id={titleId}>Saves & Checkpoints</h2>
-        <button type="button" className="btn" onClick={onClose}>
+        <h2 id={titleId}>Saves &amp; Checkpoints</h2>
+        <MotionButton className="btn" onClick={onClose}>
           Close
-        </button>
+        </MotionButton>
       </div>
 
-      {statusMsg && (
-        <div className="notice-box" style={{ marginBottom: '0.85rem' }} role="status">
-          <div>{statusMsg}</div>
-          {errorIssues.length > 0 && (
-            <ul style={{ margin: '0.4rem 0 0', paddingLeft: '1.15rem', fontSize: '0.8rem' }}>
-              {errorIssues.map((issue, i) => (
-                <li key={i}>{issue}</li>
-              ))}
-            </ul>
-          )}
-        </div>
-      )}
+      <AnimatePresence initial={false}>
+        {statusMsg && (
+          <motion.div
+            key={statusMsg}
+            className="notice-box"
+            style={{ marginBottom: '0.85rem' }}
+            role="status"
+            initial={{ opacity: 0, y: -6 }}
+            animate={{ opacity: 1, y: 0, transition: { duration: 0.2, ease: EDITORIAL_EASE } }}
+            exit={{ opacity: 0, y: -4, transition: PANEL_EXIT_TRANSITION }}
+          >
+            <div>{statusMsg}</div>
+            {errorIssues.length > 0 && (
+              <ul style={{ margin: '0.4rem 0 0', paddingLeft: '1.15rem', fontSize: '0.8rem' }}>
+                {errorIssues.map((issue, i) => (
+                  <li key={i}>{issue}</li>
+                ))}
+              </ul>
+            )}
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {corruptBackup && (
         <div
@@ -176,8 +171,7 @@ export const SavesModal: React.FC = () => {
             ))}
           </div>
           <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap' }}>
-            <button
-              type="button"
+            <MotionButton
               className="btn"
               onClick={() =>
                 downloadJsonBlob(
@@ -187,9 +181,8 @@ export const SavesModal: React.FC = () => {
               }
             >
               Export Raw
-            </button>
-            <button
-              type="button"
+            </MotionButton>
+            <MotionButton
               className="btn btn-danger"
               onClick={() => {
                 clearCorruptBackup();
@@ -198,7 +191,7 @@ export const SavesModal: React.FC = () => {
               }}
             >
               Dismiss
-            </button>
+            </MotionButton>
           </div>
         </div>
       )}
@@ -211,8 +204,7 @@ export const SavesModal: React.FC = () => {
               {checkpointResult.state.chapterTitle} · {checkpointResult.state.civilian.alias}
             </span>
           </div>
-          <button
-            type="button"
+          <MotionButton
             className="btn"
             onClick={() => {
               loadSavedState(
@@ -224,7 +216,7 @@ export const SavesModal: React.FC = () => {
             }}
           >
             Restore Checkpoint
-          </button>
+          </MotionButton>
         </div>
       )}
 
@@ -249,8 +241,7 @@ export const SavesModal: React.FC = () => {
                   ))}
                 </div>
                 <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap' }}>
-                  <button
-                    type="button"
+                  <MotionButton
                     className="btn"
                     onClick={() =>
                       downloadJsonBlob(
@@ -260,14 +251,13 @@ export const SavesModal: React.FC = () => {
                     }
                   >
                     Export Raw
-                  </button>
-                  <button
-                    type="button"
+                  </MotionButton>
+                  <MotionButton
                     className="btn btn-danger"
                     onClick={() => handleDeleteSlot(entry.slotIndex)}
                   >
                     Clear
-                  </button>
+                  </MotionButton>
                 </div>
               </div>
             );
@@ -291,29 +281,26 @@ export const SavesModal: React.FC = () => {
                 </span>
               </div>
               <div style={{ display: 'flex', gap: '0.35rem' }}>
-                <button
-                  type="button"
+                <MotionButton
                   className="btn btn-primary"
                   onClick={() => handleSaveSlot(entry.slotIndex)}
                 >
                   Save
-                </button>
+                </MotionButton>
                 {entry.status === 'valid' && (
                   <>
-                    <button
-                      type="button"
+                    <MotionButton
                       className="btn"
                       onClick={() => handleLoadEntry(entry)}
                     >
                       Load
-                    </button>
-                    <button
-                      type="button"
+                    </MotionButton>
+                    <MotionButton
                       className="btn btn-danger"
                       onClick={() => handleDeleteSlot(entry.slotIndex)}
                     >
                       Clear
-                    </button>
+                    </MotionButton>
                   </>
                 )}
               </div>
@@ -325,10 +312,15 @@ export const SavesModal: React.FC = () => {
       <div style={{ borderTop: '1px solid var(--border-color)', paddingTop: '0.85rem' }}>
         <h3 style={{ margin: '0 0 0.5rem', fontSize: '0.9rem' }}>Export / Import Save JSON</h3>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.65rem' }}>
-          <button type="button" className="btn" onClick={handleExportDownload}>
+          <MotionButton className="btn" onClick={handleExportDownload}>
             Download JSON Backup
-          </button>
-          <label className="btn" style={{ display: 'inline-block' }}>
+          </MotionButton>
+          <motion.label
+            className="btn"
+            style={{ display: 'inline-block' }}
+            whileHover={{ y: -1, transition: TACTILE_SPRING }}
+            whileTap={{ scale: 0.97, transition: TACTILE_SPRING }}
+          >
             Upload JSON File
             <input
               type="file"
@@ -336,7 +328,7 @@ export const SavesModal: React.FC = () => {
               onChange={handleImportFile}
               style={{ display: 'none' }}
             />
-          </label>
+          </motion.label>
         </div>
         <textarea
           rows={3}
@@ -347,14 +339,13 @@ export const SavesModal: React.FC = () => {
           style={{ fontSize: '0.8rem', fontFamily: 'var(--font-mono)' }}
         />
         <div style={{ marginTop: '0.45rem' }}>
-          <button
-            type="button"
+          <MotionButton
             className="btn"
             disabled={!importText.trim()}
             onClick={() => handleImportText(importText, 'pasted JSON')}
           >
             Import Pasted JSON
-          </button>
+          </MotionButton>
         </div>
       </div>
     </dialog>
