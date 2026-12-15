@@ -409,6 +409,7 @@ export const MemorySubjectSchema = z.enum([
   'sledge',
   'halloway',
   'sal',
+  'sloane',
   'uha',
   'okafor',
   'ocampo',
@@ -443,6 +444,20 @@ export const MemoryCategorySchema = z.enum([
   'vow',
 ]);
 
+export const MemoryMethodSchema = z.enum([
+  'violence',
+  'stealth',
+  'bribery',
+  'persuasion',
+  'intimidation',
+  'psychic',
+  'forensics',
+  'vigilantism',
+  'organization',
+]);
+
+export const RumorChannelSchema = z.enum(['street', 'news', 'underworld', 'precinct']);
+
 export const ChoiceMemoryRecordSchema = z.object({
   id: z.string().min(1),
   actNumber: z.number().int().min(1),
@@ -452,6 +467,9 @@ export const ChoiceMemoryRecordSchema = z.object({
   category: MemoryCategorySchema,
   visibility: z.enum(['witnessed', 'rumored', 'secret']),
   sentiment: z.enum(['positive', 'negative', 'uneasy', 'neutral']),
+  method: MemoryMethodSchema.optional(),
+  rumorChannels: z.array(RumorChannelSchema).optional(),
+  summary: z.string().optional(),
   rippleEcho: z.string().optional(),
   calledBack: z.boolean().default(false),
 });

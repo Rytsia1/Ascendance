@@ -620,19 +620,19 @@ describe('Ascendance 4-Act Book Integrity, Dynamic Lazy Loading & End-to-End Flo
     state = await executeChoiceAsync(state, hallowayReply, false);
     expect(state.currentSceneId).toBe('hub_main');
 
-    // Verify Sal and Evelyn Park interactive hub contact scenes also return cleanly to hub_main
-    state = await transitionToSceneAsync(state, 'hub_social', false);
-    const meetSal = registry.hub_social.choices!.find((c) => c.id === 'social_sal_broker')!;
-    state = await executeChoiceAsync(state, meetSal, false);
-    expect(state.currentSceneId).toBe('hub_social_sal');
-    state = await executeChoiceAsync(state, registry.hub_social_sal.choices![0], false);
-    expect(state.currentSceneId).toBe('hub_main');
-
+    // Verify Evelyn Park (Evening 2 before Chicago train) and Sal (Final Evening) interactive hub contact scenes
     state = await transitionToSceneAsync(state, 'hub_social', false);
     const meetUha = registry.hub_social.choices!.find((c) => c.id === 'social_uha_liaison')!;
     state = await executeChoiceAsync(state, meetUha, false);
     expect(state.currentSceneId).toBe('hub_social_uha');
     state = await executeChoiceAsync(state, registry.hub_social_uha.choices![0], false);
+    expect(state.currentSceneId).toBe('hub_main');
+
+    state = await transitionToSceneAsync(state, 'hub_social', false);
+    const meetSal = registry.hub_social.choices!.find((c) => c.id === 'social_sal_broker')!;
+    state = await executeChoiceAsync(state, meetSal, false);
+    expect(state.currentSceneId).toBe('hub_social_sal');
+    state = await executeChoiceAsync(state, registry.hub_social_sal.choices![0], false);
     expect(state.currentSceneId).toBe('hub_main');
 
     // Never visited living family -> ch1_end_summary silently records family neglect & renders Unseen Ripples

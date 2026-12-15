@@ -399,6 +399,7 @@ export type MemorySubject =
   | 'sledge'
   | 'halloway'
   | 'sal'
+  | 'sloane'
   | 'uha'
   | 'okafor'
   | 'ocampo'
@@ -431,6 +432,19 @@ export type MemoryCategory =
   | 'coverup'
   | 'vow';
 
+export type MemoryMethod =
+  | 'violence'
+  | 'stealth'
+  | 'bribery'
+  | 'persuasion'
+  | 'intimidation'
+  | 'psychic'
+  | 'forensics'
+  | 'vigilantism'
+  | 'organization';
+
+export type RumorChannel = 'street' | 'news' | 'underworld' | 'precinct';
+
 export type MemoryVisibility = 'witnessed' | 'rumored' | 'secret';
 export type MemorySentiment = 'positive' | 'negative' | 'uneasy' | 'neutral';
 
@@ -443,6 +457,9 @@ export interface ChoiceMemoryRecord {
   category: MemoryCategory;
   visibility: MemoryVisibility;
   sentiment: MemorySentiment;
+  method?: MemoryMethod;
+  rumorChannels?: RumorChannel[];
+  summary?: string;
   rippleEcho?: string;
   calledBack: boolean;
 }

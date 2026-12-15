@@ -2,9 +2,11 @@ import type {
   ChoiceMemoryRecord,
   GameState,
   MemoryCategory,
+  MemoryMethod,
   MemorySentiment,
   MemorySubject,
   MemoryVisibility,
+  RumorChannel,
 } from '../types/gameState';
 
 export interface RecordHiddenMemoryInput {
@@ -13,6 +15,9 @@ export interface RecordHiddenMemoryInput {
   category: MemoryCategory;
   visibility: MemoryVisibility;
   sentiment: MemorySentiment;
+  method?: MemoryMethod;
+  rumorChannels?: RumorChannel[];
+  summary?: string;
   sceneId?: string;
   actNumber?: number;
   chapterNumber?: number;
@@ -51,6 +56,14 @@ export function recordHiddenMemory(
     category: input.category,
     visibility: input.visibility,
     sentiment: input.sentiment,
+    method: input.method,
+    rumorChannels:
+      input.visibility === 'secret'
+        ? []
+        : input.rumorChannels
+          ? Array.from(new Set(input.rumorChannels))
+          : undefined,
+    summary: input.summary,
     rippleEcho: input.rippleEcho,
     calledBack: false,
   };
@@ -93,6 +106,81 @@ export function markMemoryCalledBack(state: GameState, id: string): boolean {
   if (!entry) return false;
   entry.calledBack = true;
   return true;
+}
+
+export function getMemoriesByMethod(
+  state: GameState,
+  method: MemoryMethod,
+): ChoiceMemoryRecord[] {
+  return state.memories.filter((m) => m.method === method);
+}
+
+export function getDominantMethod(state: GameState): MemoryMethod | null {
+  const counts = new Map<MemoryMethod, number>();
+  for (const mem of state.memories) {
+    if (!mem.method) continue;
+    counts.set(mem.method, (counts.get(mem.method) ?? 0) + 1);
+  }
+  let best: MemoryMethod | null = null;
+  let bestCount = 0;
+  for (const [method, count] of counts.entries()) {
+    if (count > bestCount) {
+      best = method;
+      bestCount = count;
+    }
+  }
+  return best;
+}
+
+function rumorResolvedFlag(npcKey: string, memoryId: string): string {
+  return `rumor_resolved_${npcKey}_${memoryId}`;
+}
+
+export function hasNpcResolvedRumor(
+  state: GameState,
+  npcKey: string,
+  memoryId: string,
+): boolean {
+  return Boolean(state.flags[rumorResolvedFlag(npcKey, memoryId)]);
+}
+
+export function markRumorResolvedForNpc(
+  state: GameState,
+  npcKey: string,
+  memoryId: string,
+): boolean {
+  state.flags[rumorResolvedFlag(npcKey, memoryId)] = true;
+  return markMemoryCalledBack(state, memoryId);
+}
+
+/**
+ * Returns non-secret memories (`witnessed` or `rumored`) propagating on any of the
+ * requested rumor channels, ordered most-recent first.
+ *
+ * STRICT SECRET SILENCE: Memories with `visibility === 'secret'` are NEVER returned.
+ */
+export function getIndirectRumorMemories(
+  state: GameState,
+  channels: readonly RumorChannel[],
+  options: {
+    npcKey?: string;
+    excludeSubjects?: readonly MemorySubject[];
+  } = {},
+): ChoiceMemoryRecord[] {
+  const channelSet = new Set<RumorChannel>(channels);
+  const excludedSubjects = new Set<MemorySubject>(options.excludeSubjects ?? []);
+
+  const matches: ChoiceMemoryRecord[] = [];
+  for (let i = state.memories.length - 1; i >= 0; i -= 1) {
+    const mem = state.memories[i];
+    if (mem.visibility === 'secret') continue;
+    if (excludedSubjects.has(mem.subject)) continue;
+    if (!mem.rumorChannels || mem.rumorChannels.length === 0) continue;
+    if (!mem.rumorChannels.some((ch) => channelSet.has(ch))) continue;
+    if (options.npcKey && hasNpcResolvedRumor(state, options.npcKey, mem.id)) continue;
+    matches.push(mem);
+  }
+  return matches;
 }
 
 /**

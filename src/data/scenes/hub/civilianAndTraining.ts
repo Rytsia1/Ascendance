@@ -1,5 +1,6 @@
 import type { SceneNode } from '../../../types/scene';
 import { addSkill, fairAdd, healHp } from '../../../engine/stats';
+import { getHubTimeSnapshot } from '../../../engine/hubTime';
 import { spendHubSlot } from './helpers';
 
 export const HUB_CIVILIAN_TRAINING_SCENES: Record<string, SceneNode> = {
@@ -9,10 +10,19 @@ export const HUB_CIVILIAN_TRAINING_SCENES: Record<string, SceneNode> = {
     chapterNumber: 1,
     chapterTitle: 'Fairfield City: Civilian Life',
     heading: 'Civilian Identity & Finances',
-    paragraphs: (s) => [
-      `Employer: Lakeshore Development & Infrastructure (LDI) · Role: ${s.civilian.occupationLabel} ($${s.civilian.monthlySalary}/mo salary) · Home: ${s.civilian.apartment}.`,
-      `Current assignment: ${s.civilian.workProjectName} (${s.civilian.workProgress}% complete). Keeping your numbers above Jessica Penrose’s strict cutoff—and giving Mattias Cole no fresh ammunition with HR—keeps your civilian cover intact. Monthly Rent ($${s.civilian.monthlyRent}): ${s.civilian.rentPaid ? 'PAID' : 'DUE'}.`,
-    ],
+    paragraphs: (s) => {
+      const clock = getHubTimeSnapshot(s);
+      const lines = [
+        `Employer: Lakeshore Development & Infrastructure (LDI) · Role: ${s.civilian.occupationLabel} ($${s.civilian.monthlySalary}/mo salary) · Home: ${s.civilian.apartment}.`,
+        `Current assignment: ${s.civilian.workProjectName} (${s.civilian.workProgress}% complete). Keeping your numbers above Jessica Penrose’s strict cutoff—and giving Mattias Cole no fresh ammunition with HR—keeps your civilian cover intact. Monthly Rent ($${s.civilian.monthlyRent}): ${s.civilian.rentPaid ? 'PAID' : 'DUE'}.`,
+      ];
+      if (clock.ldiDeadlineUrgent) {
+        lines.push(
+          'Urgent HR Note: Catherine Silvestri flagged your file after two evenings away from your desk—Jessica Penrose expects visible progress by Monday morning.',
+        );
+      }
+      return lines;
+    },
     choices: [
       {
         id: 'job_work_shift',
@@ -68,8 +78,8 @@ export const HUB_CIVILIAN_TRAINING_SCENES: Record<string, SceneNode> = {
     paragraphs: (s) => [
       'A Magliblirium awakening gives you raw power—not discipline. Where will you drill tonight in Fairfield City?',
       s.powers.hasEnhancedLearning
-        ? 'Your Enhanced Learning ability doubles all skill gains from training!'
-        : 'Tip: Training costs 1 Action Slot and permanently improves your skills.',
+        ? 'Your Enhanced Learning ability doubles all skill gains from training—though every night spent drilling is a night Fairfield’s people and trails move on without you.'
+        : 'Tip: Training costs 1 Action Slot and permanently improves your skills—while advancing the evening across Fairfield City.',
     ],
     choices: [
       {

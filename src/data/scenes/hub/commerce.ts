@@ -3,6 +3,8 @@ import type { SceneNode } from '../../../types/scene';
 import { ARMORY_ITEMS, CRAFTING_RECIPES } from '../../gear';
 import { buyArmoryItem, craftRecipe } from '../../../engine/hubEngine';
 import { addSkill, fairAdd } from '../../../engine/stats';
+import { markRumorResolvedForNpc, recordHiddenMemory } from '../../../engine/memory';
+import { getNpcRumorBeat } from '../rumorNetwork';
 import { spendHubSlot } from './helpers';
 
 export const HUB_COMMERCE_SCENES: Record<string, SceneNode> = {
@@ -12,10 +14,19 @@ export const HUB_COMMERCE_SCENES: Record<string, SceneNode> = {
     chapterNumber: 1,
     chapterTitle: 'Fairfield City: Ironworks Armory',
     heading: 'Ironworks Surplus & Armory',
-    paragraphs: (s) => [
-      `Fluorescent tubes buzz above racks of carbon blades, Kevlar vests, and locked firearm cases on the edge of South Docks. Behind the counter stands ${s.dealerName}, wiping oil from a slide. "Got $${s.money.toLocaleString()} to spend tonight? Let’s see what keeps you breathing."`,
-      `Current gear — Melee: ${s.meleeWeapon?.name ?? 'None'} | Ranged: ${s.rangedWeapon?.name ?? 'None'} | Armor: ${s.powers.armorStrength} | Firearms Permit: ${s.hasWeaponPermit ? 'Cleared' : 'Required for Guns'}.`,
-    ],
+    paragraphs: (s) => {
+      const rumor = getNpcRumorBeat(s, 'sloane');
+      const lines = [
+        `Fluorescent tubes buzz above racks of carbon blades, Kevlar vests, and locked firearm cases on the edge of South Docks. Behind the counter stands ${s.dealerName}, wiping oil from a slide. "Got $${s.money.toLocaleString()} to spend tonight? Let’s see what keeps you breathing."`,
+      ];
+      if (rumor) {
+        lines.push(rumor.npcComment);
+      }
+      lines.push(
+        `Current gear — Melee: ${s.meleeWeapon?.name ?? 'None'} | Ranged: ${s.rangedWeapon?.name ?? 'None'} | Armor: ${s.powers.armorStrength} | Firearms Permit: ${s.hasWeaponPermit ? 'Cleared' : 'Required for Guns'}.`,
+      );
+      return lines;
+    },
     choices: [
       {
         id: 'armory_bribe',
@@ -29,6 +40,17 @@ export const HUB_COMMERCE_SCENES: Record<string, SceneNode> = {
           s.hasWeaponPermit = true;
           s.relationships.armoryDealer = fairAdd(s.relationships.armoryDealer, 15);
           s.personality.moralAxis = fairAdd(s.personality.moralAxis, -8);
+          recordHiddenMemory(s, {
+            id: 'hub_armory_bribed_permit',
+            subject: 'sloane',
+            category: 'deception',
+            visibility: 'rumored',
+            sentiment: 'neutral',
+            method: 'bribery',
+            rumorChannels: ['underworld'],
+            summary: 'paid off the Ironworks Armory paperwork jar for no-questions-asked firearms',
+            sceneId: 'hub_armory',
+          });
           s.narrativeFeed.push(`${s.dealerName} pockets the cash and unlocks the firearm cabinet.`);
         },
         nextSceneId: 'hub_armory',
@@ -61,6 +83,22 @@ export const HUB_COMMERCE_SCENES: Record<string, SceneNode> = {
         },
         nextSceneId: 'hub_armory',
       })),
+      {
+        id: 'armory_rumor_reply',
+        label: (s) => getNpcRumorBeat(s, 'sloane')?.replyChoiceLabel ?? '',
+        hint: (s) => {
+          const beat = getNpcRumorBeat(s, 'sloane');
+          return beat ? { kind: 'background', label: beat.replyHintLabel } : undefined;
+        },
+        visible: (s) => Boolean(getNpcRumorBeat(s, 'sloane')),
+        effect: (s) => {
+          const beat = getNpcRumorBeat(s, 'sloane');
+          if (!beat) return;
+          markRumorResolvedForNpc(s, 'sloane', beat.memoryId);
+          s.narrativeFeed.push(beat.replyReaction);
+        },
+        nextSceneId: 'hub_armory',
+      },
       {
         id: 'armory_back',
         label: 'Leave Ironworks Armory and return to the Fairfield City Hub.',

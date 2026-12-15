@@ -107,6 +107,9 @@ export function buildPostDefeatChoices(config: PostDefeatConfig): ChoiceOption[]
           category: 'mercy',
           visibility: 'witnessed',
           sentiment: 'positive',
+          method: 'persuasion',
+          rumorChannels: ['street'],
+          summary: `spared ${enemyName} and let them walk away`,
           sceneId,
           rippleEcho: ripples.spare,
         });
@@ -142,6 +145,9 @@ export function buildPostDefeatChoices(config: PostDefeatConfig): ChoiceOption[]
           category: 'loyalty',
           visibility: 'witnessed',
           sentiment: 'positive',
+          method: 'vigilantism',
+          rumorChannels: ['precinct', 'news', 'street'],
+          summary: `restrained ${enemyName} cleanly for Fairfield PD`,
           sceneId,
           rippleEcho: ripples.arrest,
         });
@@ -180,6 +186,9 @@ export function buildPostDefeatChoices(config: PostDefeatConfig): ChoiceOption[]
           category: 'cruelty',
           visibility: 'witnessed',
           sentiment: 'uneasy',
+          method: 'intimidation',
+          rumorChannels: ['underworld', 'street'],
+          summary: `pinned down and interrogated ${enemyName} for crew intel`,
           sceneId,
           rippleEcho: ripples.threaten,
         });
@@ -226,6 +235,9 @@ export function buildPostDefeatChoices(config: PostDefeatConfig): ChoiceOption[]
           category: 'cruelty',
           visibility: 'witnessed',
           sentiment: 'negative',
+          method: 'violence',
+          rumorChannels: ['precinct', 'news', 'underworld', 'street'],
+          summary: `killed ${enemyName} on the street`,
           sceneId,
           rippleEcho: ripples.kill,
         });
@@ -286,6 +298,9 @@ export function buildPostDefeatChoices(config: PostDefeatConfig): ChoiceOption[]
             category: 'mental_intrusion',
             visibility: 'secret',
             sentiment: 'uneasy',
+            method: 'psychic',
+            rumorChannels: [],
+            summary: `mind-controlled ${enemyName} to surrender`,
             sceneId,
             rippleEcho: ripples.power_bonus,
           });
@@ -307,6 +322,9 @@ export function buildPostDefeatChoices(config: PostDefeatConfig): ChoiceOption[]
             category: 'mental_intrusion',
             visibility: 'secret',
             sentiment: 'neutral',
+            method: 'psychic',
+            rumorChannels: [],
+            summary: `telepathically skimmed ${enemyName}’s surface thoughts`,
             sceneId,
             rippleEcho: ripples.power_bonus,
           });
@@ -328,6 +346,9 @@ export function buildPostDefeatChoices(config: PostDefeatConfig): ChoiceOption[]
             category: 'mercy',
             visibility: 'witnessed',
             sentiment: 'positive',
+            method: 'persuasion',
+            rumorChannels: ['street'],
+            summary: `dissolved ${enemyName}’s bravado with empathic remorse`,
             sceneId,
             rippleEcho: ripples.power_bonus,
           });
@@ -349,6 +370,9 @@ export function buildPostDefeatChoices(config: PostDefeatConfig): ChoiceOption[]
             category: 'mental_intrusion',
             visibility: 'secret',
             sentiment: 'uneasy',
+            method: 'psychic',
+            rumorChannels: [],
+            summary: `planted a waking nightmare warning in ${enemyName}`,
             sceneId,
             rippleEcho: ripples.power_bonus,
           });

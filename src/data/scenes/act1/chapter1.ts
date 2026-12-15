@@ -9,6 +9,7 @@ import {
 } from '../../../engine/stats';
 import { formatAlignmentName, getIdentityTensionProfile } from '../../../engine/alignment';
 import { recordHiddenMemory, selectUnseenRipples } from '../../../engine/memory';
+import { buildInterludeFalloutSummary } from '../../../engine/hubTime';
 import { buildPostDefeatChoices } from '../../../engine/combat';
 import {
   buildAftermathPersonalityChoices,
@@ -211,6 +212,9 @@ export const CHAPTER1_SCENES: Record<string, SceneNode> = {
             category: 'mercy',
             visibility: 'witnessed',
             sentiment: 'positive',
+            method: 'persuasion',
+            rumorChannels: ['street'],
+            summary: 'de-escalated the bodega holdup without a single blow',
             sceneId: 'ch1_bodega_dilemma',
             rippleEcho:
               'In a narrow East Rail kitchenette, a nineteen-year-old kid keeps an unloaded receipt folded in his jacket pocket, still wondering how a stranger in the rain knew how terrified he was.',
@@ -241,6 +245,9 @@ export const CHAPTER1_SCENES: Record<string, SceneNode> = {
             category: 'mental_intrusion',
             visibility: 'witnessed',
             sentiment: 'uneasy',
+            method: 'psychic',
+            rumorChannels: ['street'],
+            summary: 'seized both bodega collectors’ minds in plain sight',
             sceneId: 'ch1_bodega_dilemma',
             rippleEcho:
               'Behind Alvarez’s locked shutter, the old grocer checks the alley twice before turning off the sign—grateful for the rescue, yet unable to shake the hollow look in those two boys’ eyes as they walked away.',
@@ -272,6 +279,9 @@ export const CHAPTER1_SCENES: Record<string, SceneNode> = {
             category: 'mercy',
             visibility: 'witnessed',
             sentiment: 'positive',
+            method: 'persuasion',
+            rumorChannels: ['street'],
+            summary: 'disarmed Toby cleanly and told him to get his life back',
             sceneId: 'ch1_bodega_dilemma',
             rippleEcho:
               'Somewhere off 11th Street, a nineteen-year-old boy who expected to wake up in county lockup instead sits beside his mother’s clinic bed—remembering the masked stranger who told him to run.',
@@ -302,6 +312,9 @@ export const CHAPTER1_SCENES: Record<string, SceneNode> = {
             category: 'cruelty',
             visibility: 'witnessed',
             sentiment: 'negative',
+            method: 'violence',
+            rumorChannels: ['street', 'underworld'],
+            summary: 'made a brutal example of Frankie and Toby behind Alvarez’s Bodega',
             sceneId: 'ch1_bodega_dilemma',
             rippleEcho:
               'At Fairfield General’s triage desk, two bruised runners give fake names and refuse to speak above a whisper—spreading a cold rumor down East Rail that the new mask doesn’t care who begs.',
@@ -336,6 +349,9 @@ export const CHAPTER1_SCENES: Record<string, SceneNode> = {
             category: 'extortion',
             visibility: 'witnessed',
             sentiment: 'negative',
+            method: 'intimidation',
+            rumorChannels: ['street', 'underworld', 'precinct'],
+            summary: 'claimed Alvarez’s register envelope and demanded East Rail protection money',
             sceneId: 'ch1_bodega_dilemma',
             rippleEcho:
               'Mateo Alvarez quietly installs a second deadbolt on his delivery door, telling neighbors only that East Rail didn’t lose a gang last night—it traded one.',
@@ -452,6 +468,9 @@ export const CHAPTER1_SCENES: Record<string, SceneNode> = {
             category: 'deception',
             visibility: 'secret',
             sentiment: 'uneasy',
+            method: 'bribery',
+            rumorChannels: [],
+            summary: 'cut a quiet back-alley territorial deal with Sledge Kovac',
             sceneId: 'ch1_sledge_standoff',
             rippleEcho:
               'Beneath the South Docks trestles, Sledge Kovac nurses a glass of cheap rye and quietly passes word to his lieutenants that the new mask in East Rail is willing to talk business.',
@@ -740,6 +759,9 @@ export const CHAPTER1_SCENES: Record<string, SceneNode> = {
             category: 'loyalty',
             visibility: 'witnessed',
             sentiment: 'positive',
+            method: 'persuasion',
+            rumorChannels: ['precinct'],
+            summary: 'turned in Sledge’s cash duffel cleanly to Detective Halloway',
             sceneId: 'ch1_gray_aftermath',
             rippleEcho:
               'On the fourth floor of Precinct 4, Detective Halloway locks the evidence bag away and slides a single sticky note onto your slim file: "Kept hands clean. Watch closely."',
@@ -779,6 +801,9 @@ export const CHAPTER1_SCENES: Record<string, SceneNode> = {
             category: 'deception',
             visibility: 'witnessed',
             sentiment: 'uneasy',
+            method: 'vigilantism',
+            rumorChannels: ['precinct', 'street'],
+            summary: 'tossed Sledge’s cash back into East Rail shopkeepers’ hands and vanished',
             sceneId: 'ch1_gray_aftermath',
             rippleEcho:
               'Detective Halloway counts the empty alley floor twice before filing an inconclusive report—knowing full well that money vanished into East Rail pockets before her cruiser stopped rolling.',
@@ -813,6 +838,9 @@ export const CHAPTER1_SCENES: Record<string, SceneNode> = {
             category: 'betrayal',
             visibility: 'witnessed',
             sentiment: 'negative',
+            method: 'violence',
+            rumorChannels: ['precinct', 'underworld'],
+            summary: 'snatched the entire $1,500 Ironjacks duffel right in front of Halloway',
             sceneId: 'ch1_gray_aftermath',
             rippleEcho:
               'Detective Halloway pins a grainy dashcam still of your silhouette to the Major Crimes board and circles it once in red ink.',
@@ -845,6 +873,9 @@ export const CHAPTER1_SCENES: Record<string, SceneNode> = {
             category: 'coverup',
             visibility: 'secret',
             sentiment: 'uneasy',
+            method: 'psychic',
+            rumorChannels: [],
+            summary: 'fogged Detective Halloway’s short-term recollection to slip away with $800',
             sceneId: 'ch1_gray_aftermath',
             rippleEcho:
               'At Precinct 4, Detective Halloway stares at a three-second blank gap in her own East Rail notes, unable to shake the cold feeling that something in that alley didn’t add up.',
@@ -900,6 +931,7 @@ export const CHAPTER1_SCENES: Record<string, SceneNode> = {
     heading: 'Word Travels Fast',
     onEnter: (s) => {
       s.hubSlotsRemaining = 3;
+      s.flags['hub_evenings_spent'] = 0;
     },
     paragraphs: (s) => [
       `By sunrise, local radio is already talking about ${isUnmasked(s) ? 'an unmasked newcomer' : 'a masked newcomer'} named ${s.civilian.alias} breaking an Ironjacks shakedown in East Rail. Callers argue over whether Fairfield just gained a protector, a loose cannon, or a new shark moving into East Rail’s waters.`,
@@ -1017,6 +1049,11 @@ export const CHAPTER1_SCENES: Record<string, SceneNode> = {
         opsSummary,
       ];
 
+      const fallout = buildInterludeFalloutSummary(s);
+      if (fallout) {
+        summaryParagraphs.push(fallout);
+      }
+
       if (ripples.length > 0) {
         summaryParagraphs.push(`Unseen Ripples — ${ripples.join(' ')}`);
       }
@@ -1033,6 +1070,7 @@ export const CHAPTER1_SCENES: Record<string, SceneNode> = {
         label: 'Continue exploring Fairfield City Interlude Hub (+3 Bonus Action Slots).',
         effect: (s) => {
           s.hubSlotsRemaining += 3;
+          s.flags['hub_freeplay_active'] = true;
         },
         nextSceneId: 'hub_main',
       },

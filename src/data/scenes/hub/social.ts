@@ -7,8 +7,15 @@ import {
   healHp,
   recordAlignmentAction,
 } from '../../../engine/stats';
-import { hasMemory, markMemoryCalledBack, recordHiddenMemory } from '../../../engine/memory';
+import {
+  hasMemory,
+  markMemoryCalledBack,
+  markRumorResolvedForNpc,
+  recordHiddenMemory,
+} from '../../../engine/memory';
+import { getNpcRumorBeat } from '../rumorNetwork';
 import { canAccessOfficialContact } from '../../../engine/alignment';
+import { getHubTimeSnapshot } from '../../../engine/hubTime';
 import {
   buildHubContactPersonalityChoices,
   getContactVoiceNote,
@@ -65,6 +72,16 @@ export const HUB_SOCIAL_SCENES: Record<string, SceneNode> = {
           .join(' · ')}.`,
         getFamilyOpeningFlavor(s),
       ];
+      const clock = getHubTimeSnapshot(s);
+      if (clock.familyDinnerMissed && !s.flags['visited_family_hub']) {
+        lines.push(
+          'You already missed Saturday’s family dinner while running Fairfield’s nights. The dishes are cleared and the house is quieter now—showing up tonight is an apology as much as a visit.',
+        );
+      } else if (clock.familyDinnerUrgent) {
+        lines.push(
+          'Saturday dinner is still waiting tonight—if you spend this evening elsewhere, the weekend will slip by without seeing them.',
+        );
+      }
       if (deceased.length > 0) {
         lines.push(
           `Even on warm evenings, the empty chairs left by ${deceased.map((d) => d.firstName).join(', ')} linger quietly in the corners of the room.`,
@@ -90,8 +107,11 @@ export const HUB_SOCIAL_SCENES: Record<string, SceneNode> = {
         visible: (s) => s.family.joshua.alive,
         hint: { kind: 'relationship', label: '1 Slot · Joshua +18, Kind +6, +15 HP rest' },
         effect: (s) => {
-          spendHubSlot(s, 'family_joshua');
+          const makingAmends =
+            Boolean(s.flags['hub_missed_family_dinner']) && !s.flags['made_amends_family_dinner'];
+          if (makingAmends) s.flags['made_amends_family_dinner'] = true;
           s.flags['visited_family_hub'] = true;
+          spendHubSlot(s, 'family_joshua');
           s.family.joshua.relationship = fairAdd(s.family.joshua.relationship, 18);
           s.personality.kind = fairAdd(s.personality.kind, 6);
           s.personality.openness = fairAdd(s.personality.openness, 4);
@@ -104,12 +124,15 @@ export const HUB_SOCIAL_SCENES: Record<string, SceneNode> = {
             sentiment: 'positive',
             sceneId: 'hub_family',
           });
+          const amendsNote = makingAmends
+            ? ' He lets out a long breath over missing Saturday dinner—"Just tell me next time, kid. An empty chair gets loud fast." '
+            : ' ';
           const joshuaBase =
             s.family.joshua.location === 'out_of_city'
               ? `Static crackles softly on the line from ${s.family.joshua.cityName ?? 'New York'}. Joshua hears the exhaustion in your voice and immediately lays into you about staying off East Rail after dark—stern and loud only because protecting his family is the one duty he refuses to fail.`
               : `Joshua spots your scraped knuckles before the coffee even cools and gives you a sharp, protective lecture about keeping out of East Rail’s crossfire—firm and vocal, yet sliding a hot mug into your hands the moment you promise to be careful.`;
           s.narrativeFeed.push(
-            `${joshuaBase}${getFamilyMemberExtraNote(s, 'joshua')} (+${healed} HP)`,
+            `${joshuaBase}${amendsNote.trimEnd()}${getFamilyMemberExtraNote(s, 'joshua')} (+${healed} HP)`,
           );
         },
         nextSceneId: 'hub_main',
@@ -125,8 +148,11 @@ export const HUB_SOCIAL_SCENES: Record<string, SceneNode> = {
         visible: (s) => s.family.amanda.alive,
         hint: { kind: 'relationship', label: '1 Slot · Amanda +18, Kind +8, +20 HP rest' },
         effect: (s) => {
-          spendHubSlot(s, 'family_amanda');
+          const makingAmends =
+            Boolean(s.flags['hub_missed_family_dinner']) && !s.flags['made_amends_family_dinner'];
+          if (makingAmends) s.flags['made_amends_family_dinner'] = true;
           s.flags['visited_family_hub'] = true;
+          spendHubSlot(s, 'family_amanda');
           s.family.amanda.relationship = fairAdd(s.family.amanda.relationship, 18);
           s.personality.kind = fairAdd(s.personality.kind, 8);
           s.personality.openness = fairAdd(s.personality.openness, 4);
@@ -139,12 +165,15 @@ export const HUB_SOCIAL_SCENES: Record<string, SceneNode> = {
             sentiment: 'positive',
             sceneId: 'hub_family',
           });
+          const amendsNote = makingAmends
+            ? ' She pulls out the foil-wrapped plate she saved from Saturday without a word of blame, hugging you half a second longer than usual.'
+            : '';
           const amandaBase =
             s.family.amanda.location === 'out_of_city'
               ? `Even from ${s.family.amanda.cityName ?? 'New York'}, Amanda hears the strain in your voice within ten seconds—reassuring you warmly that she’s always on your side and staying on the line until you promise to get real rest.`
               : `Amanda catches the faint bruise along your jawline before you even sit down, presses a wrapped ice pack into your palm with gentle warmth, and tells you softly that whatever you’re choosing out there, she’ll always be in your corner—just come home whole.`;
           s.narrativeFeed.push(
-            `${amandaBase}${getFamilyMemberExtraNote(s, 'amanda')} (+${healed} HP)`,
+            `${amandaBase}${amendsNote}${getFamilyMemberExtraNote(s, 'amanda')} (+${healed} HP)`,
           );
         },
         nextSceneId: 'hub_main',
@@ -158,8 +187,11 @@ export const HUB_SOCIAL_SCENES: Record<string, SceneNode> = {
         visible: (s) => s.family.brian.alive,
         hint: { kind: 'relationship', label: '1 Slot · Brian +18, Cautious +6, +15 HP rest' },
         effect: (s) => {
-          spendHubSlot(s, 'family_brian');
+          const makingAmends =
+            Boolean(s.flags['hub_missed_family_dinner']) && !s.flags['made_amends_family_dinner'];
+          if (makingAmends) s.flags['made_amends_family_dinner'] = true;
           s.flags['visited_family_hub'] = true;
+          spendHubSlot(s, 'family_brian');
           s.family.brian.relationship = fairAdd(s.family.brian.relationship, 18);
           s.personality.cautious = fairAdd(s.personality.cautious, 6);
           s.personality.openness = fairAdd(s.personality.openness, 4);
@@ -172,6 +204,9 @@ export const HUB_SOCIAL_SCENES: Record<string, SceneNode> = {
             sentiment: 'positive',
             sceneId: 'hub_family',
           });
+          const amendsNote = makingAmends
+            ? ' He gives you a quiet, forgiving nod about missing Saturday dinner—"I know what double shifts feel like, just don’t disappear on us."'
+            : '';
           const streetTag = isUnmasked(s) ? 'bare-faced newcomer' : 'new mask';
           let brianRumor = isUnmasked(s)
             ? 'Brian waves off your questions about his double shifts with a gentle smile, insisting he’s fine—and mentions that neighbors on his ambulance route saw Ironjacks runners scrambling out of East Rail after an unmasked newcomer shook them up.'
@@ -187,8 +222,13 @@ export const HUB_SOCIAL_SCENES: Record<string, SceneNode> = {
             markMemoryCalledBack(s, 'ch1_toby_empathic_calm');
             brianRumor = `Brian’s tired face lights up with a warm, genuine smile over his coffee—saying East Rail shopkeepers and clinic staff can’t stop talking about how the ${streetTag} actually let a frightened neighborhood kid walk away unharmed.`;
           }
+          const brianIndirect = getNpcRumorBeat(s, 'brian');
+          const brianHubRumor = brianIndirect ? ` ${brianIndirect.npcComment}` : '';
+          if (brianIndirect) {
+            markRumorResolvedForNpc(s, 'brian', brianIndirect.memoryId);
+          }
           s.narrativeFeed.push(
-            `${brianRumor}${getFamilyMemberExtraNote(s, 'brian')} (+${healed} HP)`,
+            `${brianRumor}${amendsNote}${brianHubRumor}${getFamilyMemberExtraNote(s, 'brian')} (+${healed} HP)`,
           );
         },
         nextSceneId: 'hub_main',
@@ -204,8 +244,11 @@ export const HUB_SOCIAL_SCENES: Record<string, SceneNode> = {
         visible: (s) => s.family.rosemary.alive,
         hint: { kind: 'relationship', label: '1 Slot · Rosemary +18, Kind +8, +15 HP rest' },
         effect: (s) => {
-          spendHubSlot(s, 'family_rosemary');
+          const makingAmends =
+            Boolean(s.flags['hub_missed_family_dinner']) && !s.flags['made_amends_family_dinner'];
+          if (makingAmends) s.flags['made_amends_family_dinner'] = true;
           s.flags['visited_family_hub'] = true;
+          spendHubSlot(s, 'family_rosemary');
           s.family.rosemary.relationship = fairAdd(s.family.rosemary.relationship, 18);
           s.personality.kind = fairAdd(s.personality.kind, 8);
           s.personality.openness = fairAdd(s.personality.openness, 4);
@@ -218,14 +261,22 @@ export const HUB_SOCIAL_SCENES: Record<string, SceneNode> = {
             sentiment: 'positive',
             sceneId: 'hub_family',
           });
+          const amendsNote = makingAmends
+            ? ' She brightens immediately even though you missed Saturday dinner, quietly pouring you the first mug of cider.'
+            : '';
           const roseFigure = isUnmasked(s) ? 'bare-faced hero' : 'masked silhouette';
           const roseComment = hasMemory(s, 'ch1_alvarez_extorted')
             ? `Rosemary hesitantly turns a page of her hidden hero sketchbook and lowers her eyes, whispering that kids at Fairfield Central are saying the new East Rail ${isUnmasked(s) ? 'vigilante' : 'mask'} is just another predator—and quickly apologizes in case bringing it up sounded rude.`
             : hasMemory(s, 'ch1_toby_spared_clean') || hasMemory(s, 'ch1_toby_empathic_calm')
               ? `Rosemary glances around to make sure Dad isn’t listening, then shyly opens her sketchbook to a careful pencil study of a ${roseFigure}—smiling softly as she tells you her classmate’s uncle at the corner bodega swears the new East Rail hero actually cares about ordinary people.`
               : `Rosemary politely asks if you mind her sketching while you talk, sneaking glances at a quiet drawing of Fairfield’s skyline and a shadowed hero—asking softly whether the new ${isUnmasked(s) ? 'unmasked figure' : 'masked figure'} in East Rail is really trying to help people, and hoping it won’t start a fight.`;
+          const roseIndirect = getNpcRumorBeat(s, 'rosemary');
+          const roseHubRumor = roseIndirect ? ` ${roseIndirect.npcComment}` : '';
+          if (roseIndirect) {
+            markRumorResolvedForNpc(s, 'rosemary', roseIndirect.memoryId);
+          }
           s.narrativeFeed.push(
-            `${roseComment}${getFamilyMemberExtraNote(s, 'rosemary')} (+${healed} HP)`,
+            `${roseComment}${amendsNote}${roseHubRumor}${getFamilyMemberExtraNote(s, 'rosemary')} (+${healed} HP)`,
           );
         },
         nextSceneId: 'hub_main',
@@ -297,9 +348,28 @@ export const HUB_SOCIAL_SCENES: Record<string, SceneNode> = {
     chapterNumber: 1,
     chapterTitle: 'Fairfield City: Contacts',
     heading: 'Meet a Contact in Fairfield City',
-    paragraphs: () => [
-      'Fairfield City runs on quiet favors—from Precinct 4 detectives to South Docks brokers and visiting UHA staff. Who will you meet tonight?',
-    ],
+    paragraphs: (s) => {
+      const clock = getHubTimeSnapshot(s);
+      const lines = [
+        'Fairfield City runs on quiet favors—from Precinct 4 detectives to South Docks brokers and visiting UHA staff. Who will you meet tonight?',
+      ];
+      if (canAccessOfficialContact(s.alignment)) {
+        if (clock.evelynMissed) {
+          lines.push(
+            'Agent Evelyn Park’s two-evening layover has ended—she already boarded the southbound train back to Chicago, leaving only local Fairfield contacts available tonight.',
+          );
+        } else if (clock.evelynLastNight) {
+          lines.push(
+            'Tonight is Agent Evelyn Park’s final evening in Fairfield before her Chicago train departs.',
+          );
+        } else if (clock.eveningNumber === 1 && !s.hubCompletedActivities.includes('social_uha')) {
+          lines.push(
+            'Agent Evelyn Park is only passing through Fairfield for the first two evenings before returning to Chicago.',
+          );
+        }
+      }
+      return lines;
+    },
     choices: [
       {
         id: 'social_halloway',
@@ -378,7 +448,21 @@ export const HUB_SOCIAL_SCENES: Record<string, SceneNode> = {
         label:
           'Attend an informal rooftop check-in with Agent Evelyn Park, the United Heroes Alliance (UHA) Midwest liaison passing through from Chicago.',
         visible: (s) => canAccessOfficialContact(s.alignment),
-        hint: { kind: 'relationship', label: '1 Slot · UHA Desk · Hero +5 · Evelyn Park +20, Standing +12' },
+        selectable: (s) => !getHubTimeSnapshot(s).evelynMissed,
+        disabledReason:
+          'Missed Window — Agent Evelyn Park already boarded the late train back to Chicago after Evening 2.',
+        hint: (s) => {
+          const clock = getHubTimeSnapshot(s);
+          const windowTag = clock.evelynMissed
+            ? 'Window Missed — Departed'
+            : clock.evelynLastNight
+              ? 'Last Night Before Chicago Train'
+              : 'Evening 1–2 Only';
+          return {
+            kind: 'relationship',
+            label: `1 Slot · ${windowTag} · Hero +5 · Evelyn Park +20, Standing +12`,
+          };
+        },
         effect: (s) => {
           spendHubSlot(s, 'social_uha');
           recordAlignmentAction(s, {
@@ -416,6 +500,10 @@ export const HUB_SOCIAL_SCENES: Record<string, SceneNode> = {
       ];
       if (origin) {
         lines.push(origin.hubHallowayBias);
+      }
+      const hallowayRumor = getNpcRumorBeat(s, 'halloway');
+      if (hallowayRumor) {
+        lines.push(hallowayRumor.npcComment);
       }
       lines.push(
         getContactVoiceNote(s, 'halloway'),
@@ -466,6 +554,22 @@ export const HUB_SOCIAL_SCENES: Record<string, SceneNode> = {
         nextSceneId: 'hub_main',
       },
       ...buildHubContactPersonalityChoices('halloway'),
+      {
+        id: 'halloway_rumor_reply',
+        label: (s) => getNpcRumorBeat(s, 'halloway')?.replyChoiceLabel ?? '',
+        hint: (s) => {
+          const beat = getNpcRumorBeat(s, 'halloway');
+          return beat ? { kind: 'background', label: beat.replyHintLabel } : undefined;
+        },
+        visible: (s) => Boolean(getNpcRumorBeat(s, 'halloway')),
+        effect: (s) => {
+          const beat = getNpcRumorBeat(s, 'halloway');
+          if (!beat) return;
+          markRumorResolvedForNpc(s, 'halloway', beat.memoryId);
+          s.narrativeFeed.push(beat.replyReaction);
+        },
+        nextSceneId: 'hub_main',
+      },
     ],
   },
 
@@ -482,6 +586,10 @@ export const HUB_SOCIAL_SCENES: Record<string, SceneNode> = {
       ];
       if (origin) {
         lines.push(origin.hubSalBias);
+      }
+      const salRumor = getNpcRumorBeat(s, 'sal');
+      if (salRumor) {
+        lines.push(salRumor.npcComment);
       }
       lines.push(
         getContactVoiceNote(s, 'sal'),
@@ -529,6 +637,22 @@ export const HUB_SOCIAL_SCENES: Record<string, SceneNode> = {
         nextSceneId: 'hub_main',
       },
       ...buildHubContactPersonalityChoices('sal'),
+      {
+        id: 'sal_rumor_reply',
+        label: (s) => getNpcRumorBeat(s, 'sal')?.replyChoiceLabel ?? '',
+        hint: (s) => {
+          const beat = getNpcRumorBeat(s, 'sal');
+          return beat ? { kind: 'background', label: beat.replyHintLabel } : undefined;
+        },
+        visible: (s) => Boolean(getNpcRumorBeat(s, 'sal')),
+        effect: (s) => {
+          const beat = getNpcRumorBeat(s, 'sal');
+          if (!beat) return;
+          markRumorResolvedForNpc(s, 'sal', beat.memoryId);
+          s.narrativeFeed.push(beat.replyReaction);
+        },
+        nextSceneId: 'hub_main',
+      },
     ],
   },
 
@@ -545,6 +669,10 @@ export const HUB_SOCIAL_SCENES: Record<string, SceneNode> = {
       ];
       if (origin) {
         lines.push(origin.hubUhaBias);
+      }
+      const uhaRumor = getNpcRumorBeat(s, 'uha');
+      if (uhaRumor) {
+        lines.push(uhaRumor.npcComment);
       }
       lines.push(
         getContactVoiceNote(s, 'uha'),
@@ -592,6 +720,22 @@ export const HUB_SOCIAL_SCENES: Record<string, SceneNode> = {
         nextSceneId: 'hub_main',
       },
       ...buildHubContactPersonalityChoices('uha'),
+      {
+        id: 'uha_rumor_reply',
+        label: (s) => getNpcRumorBeat(s, 'uha')?.replyChoiceLabel ?? '',
+        hint: (s) => {
+          const beat = getNpcRumorBeat(s, 'uha');
+          return beat ? { kind: 'background', label: beat.replyHintLabel } : undefined;
+        },
+        visible: (s) => Boolean(getNpcRumorBeat(s, 'uha')),
+        effect: (s) => {
+          const beat = getNpcRumorBeat(s, 'uha');
+          if (!beat) return;
+          markRumorResolvedForNpc(s, 'uha', beat.memoryId);
+          s.narrativeFeed.push(beat.replyReaction);
+        },
+        nextSceneId: 'hub_main',
+      },
     ],
   },
 };

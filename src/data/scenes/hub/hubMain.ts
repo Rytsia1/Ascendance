@@ -1,5 +1,7 @@
 import type { SceneNode } from '../../../types/scene';
 import { getLivingFamilyMembers } from '../../../engine/stats';
+import { getHubTimeSnapshot } from '../../../engine/hubTime';
+import { canAccessOfficialContact } from '../../../engine/alignment';
 
 export const HUB_MAIN_SCENES: Record<string, SceneNode> = {
   hub_main: {
@@ -8,10 +10,13 @@ export const HUB_MAIN_SCENES: Record<string, SceneNode> = {
     chapterNumber: 1,
     chapterTitle: 'Act I Interlude: Fairfield City Hub',
     isCheckpoint: true,
-    heading: (s) =>
-      `Fairfield City — Between Nights (${s.hubSlotsRemaining} ${s.hubSlotsRemaining === 1 ? 'Action Slot' : 'Action Slots'} Remaining)`,
+    heading: (s) => {
+      const clock = getHubTimeSnapshot(s);
+      return `Fairfield City — ${clock.eveningTitle} (${s.hubSlotsRemaining} ${s.hubSlotsRemaining === 1 ? 'Action Slot' : 'Action Slots'} Remaining)`;
+    },
     paragraphs: (s) => {
       const living = getLivingFamilyMembers(s);
+      const clock = getHubTimeSnapshot(s);
       const lines = [
         `Dusk settles over ${s.civilian.apartment} in Fairfield City. You have $${s.money.toLocaleString()} on hand, ${s.hp}/${s.maxHp} HP, and ${s.resourcePoints} Workshop Resource Points.`,
       ];
@@ -27,9 +32,69 @@ export const HUB_MAIN_SCENES: Record<string, SceneNode> = {
       }
 
       if (living.length > 0) {
-        lines.push(
-          `Checking in with ${living.map((m) => m.firstName).join(', ')} keeps you grounded when the mask starts feeling too heavy.`,
+        if (clock.familyDinnerMissed && !s.flags['visited_family_hub']) {
+          lines.push(
+            `An unread text from ${living[0].firstName} sits at the top of your screen—you already missed Saturday’s family dinner while running Fairfield’s streets. Showing up tonight won’t turn the clock back, though it might soften the distance.`,
+          );
+        } else if (clock.familyDinnerUrgent) {
+          lines.push(
+            `${living[0].firstName} texted earlier about keeping a plate warm tonight—if you skip family again, the weekend dinner will slip away.`,
+          );
+        } else {
+          lines.push(
+            `Checking in with ${living.map((m) => m.firstName).join(', ')} keeps you grounded when the double life starts feeling too heavy.`,
+          );
+        }
+      }
+
+      // Live city clock & cross-category time pressure
+      const clockNotes: string[] = [];
+      if (clock.leadState === 'hot') {
+        clockNotes.push(
+          'East Rail chatter is still fresh after Sledge’s clash—your Ironjacks investigation lead is hot tonight, though waiting will let them shift their couriers.',
         );
+      } else if (clock.leadState === 'cooling') {
+        clockNotes.push(
+          'A night has already slipped past: Ironjacks runners are rotating drop spots, and the investigation trail is starting to cool.',
+        );
+      } else if (clock.leadState === 'burned') {
+        clockNotes.push(
+          'Your loud East Rail street op spooked the Ironjacks—their diner clerks have skipped town, burning easy bribery leads and tightening their perimeter.',
+        );
+      }
+
+      if (clock.evelynMissed) {
+        clockNotes.push(
+          'Agent Evelyn Park already boarded the late southbound train back to Chicago; her UHA window has closed.',
+        );
+      } else if (clock.evelynLastNight) {
+        clockNotes.push(
+          'Tonight is Agent Evelyn Park’s last evening in Fairfield before her Chicago train leaves.',
+        );
+      } else if (
+        clock.eveningNumber === 1 &&
+        canAccessOfficialContact(s.alignment) &&
+        !s.hubCompletedActivities.includes('social_uha')
+      ) {
+        clockNotes.push(
+          'Agent Evelyn Park (UHA) is only passing through Fairfield for the first two evenings before heading back to Chicago.',
+        );
+      }
+
+      if (clock.ldiDeadlineUrgent) {
+        clockNotes.push(
+          'Catherine Silvestri’s HR warning sits flagged in your inbox—Jessica Penrose expects progress on your LDI project before Monday.',
+        );
+      }
+
+      if (clock.eastRailEscalated) {
+        clockNotes.push(
+          'With East Rail unpatrolled for two nights, police scanner chatter reports Ironjacks runners growing bolder around 11th Street.',
+        );
+      }
+
+      if (clockNotes.length > 0 && s.hubSlotsRemaining > 0) {
+        lines.push(clockNotes.join(' '));
       }
 
       if (s.hp < s.maxHp * 0.85) {
@@ -44,7 +109,7 @@ export const HUB_MAIN_SCENES: Record<string, SceneNode> = {
         );
       } else {
         lines.push(
-          'How will you spend your evening in Fairfield City? (Visiting Ironworks Armory, Mercy Corner Clinic, and paying rent are free; major outings, training, family visits, and crafting take 1 Action Slot.)',
+          'Every evening you spend in one corner of Fairfield costs you time in another—choose what matters most tonight. (Buying gear at Ironworks Armory, visiting Mercy Corner Clinic, and paying rent are free; outings, training, shifts, family visits, and scavenging each advance the evening by 1 Action Slot.)',
         );
       }
 
@@ -69,7 +134,16 @@ export const HUB_MAIN_SCENES: Record<string, SceneNode> = {
             : 'Visit the quiet lakeside memorial bench to remember Joshua, Amanda, Brian, and Rosemary.';
         },
         visible: (s) => s.hubSlotsRemaining > 0,
-        hint: { kind: 'relationship', label: '1 Slot · Family Bonds & Rest' },
+        hint: (s) => {
+          const clock = getHubTimeSnapshot(s);
+          if (clock.familyDinnerMissed && !s.flags['visited_family_hub']) {
+            return { kind: 'relationship', label: '1 Slot · Missed Dinner — Make Amends' };
+          }
+          if (clock.familyDinnerUrgent) {
+            return { kind: 'relationship', label: '1 Slot · Dinner Tonight Before Window Slips' };
+          }
+          return { kind: 'relationship', label: '1 Slot · Family Bonds & Rest' };
+        },
         nextSceneId: 'hub_family',
       },
       {
@@ -79,14 +153,33 @@ export const HUB_MAIN_SCENES: Record<string, SceneNode> = {
             ? 'Investigate East Rail leads & infiltrate sleeping minds (Dream-Walk, Telepathy, Forensics).'
             : 'Investigate East Rail leads (Telepathy, Mind Control, Emotion, Forensic & Technical Sweep).',
         visible: (s) => s.hubSlotsRemaining > 0,
-        hint: { kind: 'power', label: '1 Slot · Non-Combat Powers, Intel, Cash & Resource Points' },
+        hint: (s) => {
+          const clock = getHubTimeSnapshot(s);
+          const tag =
+            clock.leadState === 'hot'
+              ? 'Hot Lead'
+              : clock.leadState === 'cooling'
+                ? 'Cooling Lead'
+                : clock.leadState === 'burned'
+                  ? 'Burned Trail'
+                  : 'Supply Mapped';
+          return { kind: 'power', label: `1 Slot · ${tag} · Intel, Cash & Resource Points` };
+        },
         nextSceneId: 'hub_investigate',
       },
       {
         id: 'hub_opt_patrol',
         label: 'Patrol East Rail & South Docks after dark to curb Ironjacks street crews.',
         visible: (s) => s.hubSlotsRemaining > 0,
-        hint: { kind: 'path', label: '1 Slot · Optional Combat · Hero/Vigilante & Cash' },
+        hint: (s) => {
+          const clock = getHubTimeSnapshot(s);
+          return {
+            kind: 'path',
+            label: clock.eastRailEscalated
+              ? '1 Slot · East Rail Escalating · Optional Combat'
+              : '1 Slot · Optional Combat · Hero/Vigilante & Cash',
+          };
+        },
         nextSceneId: 'hub_patrol',
       },
       {
@@ -110,7 +203,15 @@ export const HUB_MAIN_SCENES: Record<string, SceneNode> = {
         id: 'hub_opt_job',
         label: (s) =>
           `Tend to your civilian life (${s.civilian.occupationLabel} — work project ${s.civilian.workProgress}%, rent $${s.civilian.monthlyRent}).`,
-        hint: { kind: 'cost', label: 'Pay Rent (Free) or Work Shift (1 Slot)' },
+        hint: (s) => {
+          const clock = getHubTimeSnapshot(s);
+          return {
+            kind: 'cost',
+            label: clock.ldiDeadlineUrgent
+              ? 'HR Deadline Urgent · Pay Rent (Free) or Work Shift (1 Slot)'
+              : 'Pay Rent (Free) or Work Shift (1 Slot)',
+          };
+        },
         nextSceneId: 'hub_day_job',
       },
       {
@@ -144,7 +245,16 @@ export const HUB_MAIN_SCENES: Record<string, SceneNode> = {
         label:
           'Meet a Fairfield City contact (Detective Halloway, Sal at South Docks, or Agent Evelyn Park).',
         visible: (s) => s.hubSlotsRemaining > 0,
-        hint: { kind: 'relationship', label: '1 Slot · Faction & Street Contacts' },
+        hint: (s) => {
+          const clock = getHubTimeSnapshot(s);
+          if (clock.evelynMissed) {
+            return { kind: 'relationship', label: '1 Slot · Evelyn Departed · Halloway & Sal Open' };
+          }
+          if (clock.evelynLastNight) {
+            return { kind: 'relationship', label: '1 Slot · Last Night for Evelyn Park · Contacts' };
+          }
+          return { kind: 'relationship', label: '1 Slot · Evelyn (Evening 1–2) · Halloway & Sal' };
+        },
         nextSceneId: 'hub_social',
       },
       {
