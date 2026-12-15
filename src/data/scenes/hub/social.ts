@@ -8,7 +8,24 @@ import {
   recordAlignmentAction,
 } from '../../../engine/stats';
 import { hasMemory, markMemoryCalledBack, recordHiddenMemory } from '../../../engine/memory';
+import { canAccessOfficialContact } from '../../../engine/alignment';
+import {
+  buildHubContactPersonalityChoices,
+  getContactVoiceNote,
+} from '../../../engine/personalityVoice';
 import { spendHubSlot } from './helpers';
+import {
+  getFamilyMemberExtraNote,
+  getFamilyOpeningFlavor,
+  getHallowayHubProfileLine,
+  getHallowayProfileChoice,
+  getOriginReactivity,
+  getSalProfileChoice,
+  getSalProfileLine,
+  getUhaProfileChoice,
+  getUhaProfileLine,
+  isUnmasked,
+} from '../characterReactivity';
 
 export const HUB_SOCIAL_SCENES: Record<string, SceneNode> = {
   // --- FAMILY VISITS (JOSHUA, AMANDA, BRIAN, ROSEMARY) ---
@@ -27,7 +44,8 @@ export const HUB_SOCIAL_SCENES: Record<string, SceneNode> = {
       if (living.length === 0) {
         const soloLines = [
           'Lake Michigan wind bites through your jacket as you sit on the weathered cedar bench overlooking Fairfield’s breakwater. No one waiting at home; no missed calls from family.',
-          `You think of Joshua, Amanda, Brian, and Rosemary ${s.civilian.surname}—and quietly ask yourself what they would think of the person you are becoming behind the mask.`,
+          `You think of Joshua, Amanda, Brian, and Rosemary ${s.civilian.surname}—and quietly ask yourself what they would think of the person you are becoming${isUnmasked(s) ? ' out on these streets' : ' behind the mask'}.`,
+          getFamilyOpeningFlavor(s),
         ];
         if (deceased.some((d) => d.lossCategory === 'collateral_frozenstar_meltdown')) {
           soloLines.push(
@@ -42,9 +60,10 @@ export const HUB_SOCIAL_SCENES: Record<string, SceneNode> = {
       }
 
       const lines = [
-        `Stepping out of the mask for an evening reminds you what is actually at stake. Your surviving family: ${living
+        `${isUnmasked(s) ? 'Stepping away from the streets' : 'Stepping out of the mask'} for an evening reminds you what is actually at stake. Your surviving family: ${living
           .map((m) => `${m.firstName} (${m.role} · ${formatFamilyLocation(m)}, Bond ${m.relationship}%)`)
           .join(' · ')}.`,
+        getFamilyOpeningFlavor(s),
       ];
       if (deceased.length > 0) {
         lines.push(
@@ -75,6 +94,7 @@ export const HUB_SOCIAL_SCENES: Record<string, SceneNode> = {
           s.flags['visited_family_hub'] = true;
           s.family.joshua.relationship = fairAdd(s.family.joshua.relationship, 18);
           s.personality.kind = fairAdd(s.personality.kind, 6);
+          s.personality.openness = fairAdd(s.personality.openness, 4);
           const healed = healHp(s, 15);
           recordHiddenMemory(s, {
             id: 'hub_family_visited_joshua',
@@ -84,10 +104,12 @@ export const HUB_SOCIAL_SCENES: Record<string, SceneNode> = {
             sentiment: 'positive',
             sceneId: 'hub_family',
           });
-          s.narrativeFeed.push(
+          const joshuaBase =
             s.family.joshua.location === 'out_of_city'
-              ? `Static crackles softly on the line from ${s.family.joshua.cityName ?? 'New York'}. Joshua hears the exhaustion in your voice and immediately lays into you about staying off East Rail after dark—stern and loud only because protecting his family is the one duty he refuses to fail. (+${healed} HP)`
-              : `Joshua spots your scraped knuckles before the coffee even cools and gives you a sharp, protective lecture about keeping out of East Rail’s crossfire—firm and vocal, yet sliding a hot mug into your hands the moment you promise to be careful. (+${healed} HP)`,
+              ? `Static crackles softly on the line from ${s.family.joshua.cityName ?? 'New York'}. Joshua hears the exhaustion in your voice and immediately lays into you about staying off East Rail after dark—stern and loud only because protecting his family is the one duty he refuses to fail.`
+              : `Joshua spots your scraped knuckles before the coffee even cools and gives you a sharp, protective lecture about keeping out of East Rail’s crossfire—firm and vocal, yet sliding a hot mug into your hands the moment you promise to be careful.`;
+          s.narrativeFeed.push(
+            `${joshuaBase}${getFamilyMemberExtraNote(s, 'joshua')} (+${healed} HP)`,
           );
         },
         nextSceneId: 'hub_main',
@@ -107,6 +129,7 @@ export const HUB_SOCIAL_SCENES: Record<string, SceneNode> = {
           s.flags['visited_family_hub'] = true;
           s.family.amanda.relationship = fairAdd(s.family.amanda.relationship, 18);
           s.personality.kind = fairAdd(s.personality.kind, 8);
+          s.personality.openness = fairAdd(s.personality.openness, 4);
           const healed = healHp(s, 20);
           recordHiddenMemory(s, {
             id: 'hub_family_visited_amanda',
@@ -116,10 +139,12 @@ export const HUB_SOCIAL_SCENES: Record<string, SceneNode> = {
             sentiment: 'positive',
             sceneId: 'hub_family',
           });
-          s.narrativeFeed.push(
+          const amandaBase =
             s.family.amanda.location === 'out_of_city'
-              ? `Even from ${s.family.amanda.cityName ?? 'New York'}, Amanda hears the strain in your voice within ten seconds—reassuring you warmly that she’s always on your side and staying on the line until you promise to get real rest. (+${healed} HP)`
-              : `Amanda catches the faint bruise along your jawline before you even sit down, presses a wrapped ice pack into your palm with gentle warmth, and tells you softly that whatever you’re choosing out there, she’ll always be in your corner—just come home whole. (+${healed} HP)`,
+              ? `Even from ${s.family.amanda.cityName ?? 'New York'}, Amanda hears the strain in your voice within ten seconds—reassuring you warmly that she’s always on your side and staying on the line until you promise to get real rest.`
+              : `Amanda catches the faint bruise along your jawline before you even sit down, presses a wrapped ice pack into your palm with gentle warmth, and tells you softly that whatever you’re choosing out there, she’ll always be in your corner—just come home whole.`;
+          s.narrativeFeed.push(
+            `${amandaBase}${getFamilyMemberExtraNote(s, 'amanda')} (+${healed} HP)`,
           );
         },
         nextSceneId: 'hub_main',
@@ -137,6 +162,7 @@ export const HUB_SOCIAL_SCENES: Record<string, SceneNode> = {
           s.flags['visited_family_hub'] = true;
           s.family.brian.relationship = fairAdd(s.family.brian.relationship, 18);
           s.personality.cautious = fairAdd(s.personality.cautious, 6);
+          s.personality.openness = fairAdd(s.personality.openness, 4);
           const healed = healHp(s, 15);
           recordHiddenMemory(s, {
             id: 'hub_family_visited_brian',
@@ -146,23 +172,24 @@ export const HUB_SOCIAL_SCENES: Record<string, SceneNode> = {
             sentiment: 'positive',
             sceneId: 'hub_family',
           });
-          let brianRumor =
-            'Brian waves off your questions about his double shifts with a gentle smile, insisting he’s fine—and mentions that neighbors on his ambulance route saw Ironjacks runners scrambling out of East Rail after someone in a mask shook them up.';
+          const streetTag = isUnmasked(s) ? 'bare-faced newcomer' : 'new mask';
+          let brianRumor = isUnmasked(s)
+            ? 'Brian waves off your questions about his double shifts with a gentle smile, insisting he’s fine—and mentions that neighbors on his ambulance route saw Ironjacks runners scrambling out of East Rail after an unmasked newcomer shook them up.'
+            : 'Brian waves off your questions about his double shifts with a gentle smile, insisting he’s fine—and mentions that neighbors on his ambulance route saw Ironjacks runners scrambling out of East Rail after someone in a mask shook them up.';
           if (hasMemory(s, 'ch1_alvarez_extorted')) {
             markMemoryCalledBack(s, 'ch1_alvarez_extorted');
-            brianRumor =
-              'Brian’s gentle smile fades into quiet concern over his coffee cup—he heard from folks near the clinic that the new mask in East Rail didn’t just chase off the Ironjacks, they squeezed old man Alvarez for his register too. "Hard enough watching ordinary people get hurt," he says softly.';
+            brianRumor = `Brian’s gentle smile fades into quiet concern over his coffee cup—he heard from folks near the clinic that the ${streetTag} in East Rail didn’t just chase off the Ironjacks, they squeezed old man Alvarez for his register too. "Hard enough watching ordinary people get hurt," he says softly.`;
           } else if (hasMemory(s, 'ch1_toby_brutalized')) {
             markMemoryCalledBack(s, 'ch1_toby_brutalized');
-            brianRumor =
-              'Brian rubs his tired eyes before forcing a small smile: his crew treated two badly bruised Ironjacks kids at Fairfield General triage, both too terrified to give real names. "Whoever that new mask is," he murmurs, "I hope they remember there are real people under those bruises."';
+            brianRumor = `Brian rubs his tired eyes before forcing a small smile: his crew treated two badly bruised Ironjacks kids at Fairfield General triage, both too terrified to give real names. "Whoever that ${streetTag} is," he murmurs, "I hope they remember there are real people under those bruises."`;
           } else if (hasMemory(s, 'ch1_toby_spared_clean') || hasMemory(s, 'ch1_toby_empathic_calm')) {
             markMemoryCalledBack(s, 'ch1_toby_spared_clean');
             markMemoryCalledBack(s, 'ch1_toby_empathic_calm');
-            brianRumor =
-              'Brian’s tired face lights up with a warm, genuine smile over his coffee—saying East Rail shopkeepers and clinic staff can’t stop talking about how the new mask actually let a frightened neighborhood kid walk away unharmed.';
+            brianRumor = `Brian’s tired face lights up with a warm, genuine smile over his coffee—saying East Rail shopkeepers and clinic staff can’t stop talking about how the ${streetTag} actually let a frightened neighborhood kid walk away unharmed.`;
           }
-          s.narrativeFeed.push(`${brianRumor} (+${healed} HP)`);
+          s.narrativeFeed.push(
+            `${brianRumor}${getFamilyMemberExtraNote(s, 'brian')} (+${healed} HP)`,
+          );
         },
         nextSceneId: 'hub_main',
       },
@@ -181,6 +208,7 @@ export const HUB_SOCIAL_SCENES: Record<string, SceneNode> = {
           s.flags['visited_family_hub'] = true;
           s.family.rosemary.relationship = fairAdd(s.family.rosemary.relationship, 18);
           s.personality.kind = fairAdd(s.personality.kind, 8);
+          s.personality.openness = fairAdd(s.personality.openness, 4);
           const healed = healHp(s, 15);
           recordHiddenMemory(s, {
             id: 'hub_family_visited_rosemary',
@@ -190,12 +218,15 @@ export const HUB_SOCIAL_SCENES: Record<string, SceneNode> = {
             sentiment: 'positive',
             sceneId: 'hub_family',
           });
+          const roseFigure = isUnmasked(s) ? 'bare-faced hero' : 'masked silhouette';
           const roseComment = hasMemory(s, 'ch1_alvarez_extorted')
-            ? 'Rosemary hesitantly turns a page of her hidden hero sketchbook and lowers her eyes, whispering that kids at Fairfield Central are saying the new East Rail mask is just another predator—and quickly apologizes in case bringing it up sounded rude.'
+            ? `Rosemary hesitantly turns a page of her hidden hero sketchbook and lowers her eyes, whispering that kids at Fairfield Central are saying the new East Rail ${isUnmasked(s) ? 'vigilante' : 'mask'} is just another predator—and quickly apologizes in case bringing it up sounded rude.`
             : hasMemory(s, 'ch1_toby_spared_clean') || hasMemory(s, 'ch1_toby_empathic_calm')
-              ? 'Rosemary glances around to make sure Dad isn’t listening, then shyly opens her sketchbook to a careful pencil study of a masked silhouette—smiling softly as she tells you her classmate’s uncle at the corner bodega swears the new East Rail hero actually cares about ordinary people.'
-              : 'Rosemary politely asks if you mind her sketching while you talk, sneaking glances at a quiet drawing of Fairfield’s skyline and a shadowed hero—asking softly whether the new masked figure in East Rail is really trying to help people, and hoping it won’t start a fight.';
-          s.narrativeFeed.push(`${roseComment} (+${healed} HP)`);
+              ? `Rosemary glances around to make sure Dad isn’t listening, then shyly opens her sketchbook to a careful pencil study of a ${roseFigure}—smiling softly as she tells you her classmate’s uncle at the corner bodega swears the new East Rail hero actually cares about ordinary people.`
+              : `Rosemary politely asks if you mind her sketching while you talk, sneaking glances at a quiet drawing of Fairfield’s skyline and a shadowed hero—asking softly whether the new ${isUnmasked(s) ? 'unmasked figure' : 'masked figure'} in East Rail is really trying to help people, and hoping it won’t start a fight.`;
+          s.narrativeFeed.push(
+            `${roseComment}${getFamilyMemberExtraNote(s, 'rosemary')} (+${healed} HP)`,
+          );
         },
         nextSceneId: 'hub_main',
       },
@@ -247,7 +278,7 @@ export const HUB_SOCIAL_SCENES: Record<string, SceneNode> = {
           s.personality.cautious = fairAdd(s.personality.cautious, 8);
           const healed = healHp(s, 20);
           s.narrativeFeed.push(
-            `You linger by the cold lake water until the noise in your head quiets down. (+${healed} HP)`,
+            `You linger by the cold lake water until the noise in your head quiets down.${getFamilyMemberExtraNote(s, 'memorial')} (+${healed} HP)`,
           );
         },
         nextSceneId: 'hub_main',
@@ -273,7 +304,7 @@ export const HUB_SOCIAL_SCENES: Record<string, SceneNode> = {
       {
         id: 'social_halloway',
         label: 'Meet Detective Nora Halloway behind Precinct 4 to share notes on Ironjacks suppliers.',
-        visible: (s) => s.alignmentPath !== 'villain',
+        visible: (s) => canAccessOfficialContact(s.alignment),
         hint: { kind: 'relationship', label: '1 Slot · PD/UHA · Hero +4 · Halloway +18, Public Trust +8' },
         effect: (s) => {
           spendHubSlot(s, 'social_halloway');
@@ -306,7 +337,7 @@ export const HUB_SOCIAL_SCENES: Record<string, SceneNode> = {
           }
           s.narrativeFeed.push(hallowayLine);
         },
-        nextSceneId: 'hub_main',
+        nextSceneId: 'hub_social_halloway',
       },
       {
         id: 'social_sal_broker',
@@ -340,13 +371,13 @@ export const HUB_SOCIAL_SCENES: Record<string, SceneNode> = {
           }
           s.narrativeFeed.push(salLine);
         },
-        nextSceneId: 'hub_main',
+        nextSceneId: 'hub_social_sal',
       },
       {
         id: 'social_uha_liaison',
         label:
           'Attend an informal rooftop check-in with Agent Evelyn Park, the United Heroes Alliance (UHA) Midwest liaison passing through from Chicago.',
-        visible: (s) => s.alignmentPath !== 'villain',
+        visible: (s) => canAccessOfficialContact(s.alignment),
         hint: { kind: 'relationship', label: '1 Slot · UHA Desk · Hero +5 · Evelyn Park +20, Standing +12' },
         effect: (s) => {
           spendHubSlot(s, 'social_uha');
@@ -362,13 +393,205 @@ export const HUB_SOCIAL_SCENES: Record<string, SceneNode> = {
             'Agent Evelyn Park doesn’t ask for your legal name—no registration, no leash—only hands over an encrypted emergency beacon frequency in case a crisis hits Fairfield faster than Chicago can scramble. Still, her calm gaze lingers half a beat too long, as if she can read the exact weight of every truth you leave unsaid.',
           );
         },
-        nextSceneId: 'hub_main',
+        nextSceneId: 'hub_social_uha',
       },
       {
         id: 'social_back',
         label: 'Return to the Fairfield City Hub.',
         nextSceneId: 'hub_main',
       },
+    ],
+  },
+
+  hub_social_halloway: {
+    id: 'hub_social_halloway',
+    chapterNumber: 1,
+    chapterTitle: 'Fairfield City: Contacts',
+    heading: 'Behind Precinct 4 — Detective Nora Halloway',
+    paragraphs: (s) => {
+      const origin = getOriginReactivity(s);
+      const lines = [
+        'Steam curls from two paper cups under the flickering service bulb behind Precinct 4. Distant dispatch chatter crackles faintly from Halloway’s parked sedan.',
+        getHallowayHubProfileLine(s),
+      ];
+      if (origin) {
+        lines.push(origin.hubHallowayBias);
+      }
+      lines.push(
+        getContactVoiceNote(s, 'halloway'),
+        'Halloway takes a slow sip and waits to see how you answer.',
+      );
+      return lines;
+    },
+    choices: [
+      {
+        id: 'halloway_reply_origin',
+        label: (s) => getOriginReactivity(s)?.hubHallowayExclusive.choiceLabel ?? '',
+        hint: (s) => {
+          const origin = getOriginReactivity(s);
+          return origin
+            ? { kind: 'origin', label: origin.hubHallowayExclusive.hintLabel }
+            : undefined;
+        },
+        visible: (s) => Boolean(getOriginReactivity(s)),
+        effect: (s) => {
+          const origin = getOriginReactivity(s);
+          if (origin) {
+            s.narrativeFeed.push(origin.hubHallowayExclusive.reaction);
+          }
+        },
+        nextSceneId: 'hub_main',
+      },
+      {
+        id: 'halloway_reply_profile',
+        label: (s) => getHallowayProfileChoice(s, 'hub').choiceLabel,
+        hint: (s) => ({
+          kind: 'background',
+          label: getHallowayProfileChoice(s, 'hub').hintLabel,
+        }),
+        effect: (s) => {
+          s.narrativeFeed.push(getHallowayProfileChoice(s, 'hub').reaction);
+        },
+        nextSceneId: 'hub_main',
+      },
+      {
+        id: 'halloway_reply_standard',
+        label:
+          '"Keep the wire summaries coming, Detective. Fairfield needs both of us watching the rail corridors."',
+        effect: (s) => {
+          s.narrativeFeed.push(
+            'Halloway crushes her empty cup and tosses it cleanly into the bin. "Stay out of my captain’s line of fire—and keep your scanner tuned."',
+          );
+        },
+        nextSceneId: 'hub_main',
+      },
+      ...buildHubContactPersonalityChoices('halloway'),
+    ],
+  },
+
+  hub_social_sal: {
+    id: 'hub_social_sal',
+    chapterNumber: 1,
+    chapterTitle: 'Fairfield City: Contacts',
+    heading: 'The Half-Anchor Lounge — Sal Morretti',
+    paragraphs: (s) => {
+      const origin = getOriginReactivity(s);
+      const lines = [
+        'Low neon buzzes over the back booth of the Half-Anchor while Lake Michigan wind rattles the bolted dockside shutters. Sal Morretti swirls two fingers of rye and studies you like an investment.',
+        getSalProfileLine(s),
+      ];
+      if (origin) {
+        lines.push(origin.hubSalBias);
+      }
+      lines.push(
+        getContactVoiceNote(s, 'sal'),
+        'Sal leans forward on his elbows, waiting for your read.',
+      );
+      return lines;
+    },
+    choices: [
+      {
+        id: 'sal_reply_origin',
+        label: (s) => getOriginReactivity(s)?.hubSalExclusive.choiceLabel ?? '',
+        hint: (s) => {
+          const origin = getOriginReactivity(s);
+          return origin
+            ? { kind: 'origin', label: origin.hubSalExclusive.hintLabel }
+            : undefined;
+        },
+        visible: (s) => Boolean(getOriginReactivity(s)),
+        effect: (s) => {
+          const origin = getOriginReactivity(s);
+          if (origin) {
+            s.narrativeFeed.push(origin.hubSalExclusive.reaction);
+          }
+        },
+        nextSceneId: 'hub_main',
+      },
+      {
+        id: 'sal_reply_profile',
+        label: (s) => getSalProfileChoice(s).choiceLabel,
+        hint: (s) => ({ kind: 'background', label: getSalProfileChoice(s).hintLabel }),
+        effect: (s) => {
+          s.narrativeFeed.push(getSalProfileChoice(s).reaction);
+        },
+        nextSceneId: 'hub_main',
+      },
+      {
+        id: 'sal_reply_standard',
+        label:
+          '"Keep your ear on South Docks, Sal. If Chicago crews make a move, I want to hear it first."',
+        effect: (s) => {
+          s.narrativeFeed.push(
+            'Sal taps the table twice and pockets his lighter. "You bring clean intel, I keep the cash flowing. Don’t get sloppy out there."',
+          );
+        },
+        nextSceneId: 'hub_main',
+      },
+      ...buildHubContactPersonalityChoices('sal'),
+    ],
+  },
+
+  hub_social_uha: {
+    id: 'hub_social_uha',
+    chapterNumber: 1,
+    chapterTitle: 'Fairfield City: Contacts',
+    heading: 'Meridian Rooftop — Agent Evelyn Park (UHA)',
+    paragraphs: (s) => {
+      const origin = getOriginReactivity(s);
+      const lines = [
+        'Twenty stories above Meridian’s wet traffic, Agent Evelyn Park stands clear of the stairwell floodlight with a folded encrypted slate tucked beneath her arm.',
+        getUhaProfileLine(s),
+      ];
+      if (origin) {
+        lines.push(origin.hubUhaBias);
+      }
+      lines.push(
+        getContactVoiceNote(s, 'uha'),
+        'Her calm eyes stay level on yours, offering you the floor.',
+      );
+      return lines;
+    },
+    choices: [
+      {
+        id: 'uha_reply_origin',
+        label: (s) => getOriginReactivity(s)?.hubUhaExclusive.choiceLabel ?? '',
+        hint: (s) => {
+          const origin = getOriginReactivity(s);
+          return origin
+            ? { kind: 'origin', label: origin.hubUhaExclusive.hintLabel }
+            : undefined;
+        },
+        visible: (s) => Boolean(getOriginReactivity(s)),
+        effect: (s) => {
+          const origin = getOriginReactivity(s);
+          if (origin) {
+            s.narrativeFeed.push(origin.hubUhaExclusive.reaction);
+          }
+        },
+        nextSceneId: 'hub_main',
+      },
+      {
+        id: 'uha_reply_profile',
+        label: (s) => getUhaProfileChoice(s).choiceLabel,
+        hint: (s) => ({ kind: 'background', label: getUhaProfileChoice(s).hintLabel }),
+        effect: (s) => {
+          s.narrativeFeed.push(getUhaProfileChoice(s).reaction);
+        },
+        nextSceneId: 'hub_main',
+      },
+      {
+        id: 'uha_reply_standard',
+        label:
+          '"I’ll keep the emergency frequency close, Agent Park—just make sure Chicago treats Fairfield like a city, not a footnote."',
+        effect: (s) => {
+          s.narrativeFeed.push(
+            'Agent Park nods once and steps back toward the stairwell door. "Fairfield’s on my desk now. Don’t hesitate to ping the beacon if the roof starts falling."',
+          );
+        },
+        nextSceneId: 'hub_main',
+      },
+      ...buildHubContactPersonalityChoices('uha'),
     ],
   },
 };

@@ -10,6 +10,29 @@ import {
 import { formatAlignmentName, getIdentityTensionProfile } from '../../../engine/alignment';
 import { recordHiddenMemory, selectUnseenRipples } from '../../../engine/memory';
 import { buildPostDefeatChoices } from '../../../engine/combat';
+import {
+  buildAftermathPersonalityChoices,
+  buildBodegaPersonalityChoices,
+  buildSledgePersonalityChoices,
+  getAftermathVoiceLine,
+  getBodegaVoiceLine,
+  getCh1StartVoiceLine,
+  getEndSummaryVoiceLine,
+  getSledgeVoiceLine,
+} from '../../../engine/personalityVoice';
+import {
+  getBodegaAppearanceAndHeritageLine,
+  getBodegaProfileChoice,
+  getFieldSilhouetteParagraph,
+  getHallowayAftermathProfileLine,
+  getHallowayProfileChoice,
+  getIdentityDescriptor,
+  getOriginReactivity,
+  getRadioVisualDescription,
+  getSledgeAppearanceAndHeritageLine,
+  getSledgeProfileChoice,
+  isUnmasked,
+} from '../characterReactivity';
 
 export const CHAPTER1_SCENES: Record<string, SceneNode> = {
   ch1_start: {
@@ -28,16 +51,27 @@ export const CHAPTER1_SCENES: Record<string, SceneNode> = {
           ? `Your phone buzzes beside your coffee mug—a morning text from ${living[0].firstName}: "Stay off East Rail after dark if you can. Word is the Ironjacks have a powered heavy leaning on the corner shops again. Text me when you get home." You type back a quick "I will" and lock the screen, glancing at your ${s.civilian.costumeSummary.toLowerCase()} stuffed inside the hall closet.`
           : `Rain taps against the blinds of your ${s.civilian.apartment}. On the dresser sits a faded photograph of ${deceased.map((d) => d.firstName).join(', ')}—four faces that still make the room feel too wide. Beside the radio, your ${s.civilian.costumeSummary.toLowerCase()} lies folded and ready.`;
 
-      return [
+      const origin = getOriginReactivity(s);
+      const lines = [
         morningLine,
         'Fairfield City sits forty minutes outside Chicago—close enough to catch big-city freight and spillover gangs, far enough that the United Heroes Alliance rarely drops by unless a skyscraper is falling. Lately, a local crew called the Ironjacks has stopped using crowbars and started using an enforcer named Rusk "Sledge" Kovac, rumored to have found a scrap of Magliblirium years ago.',
-        'Three months of solitary practice are over. Tonight, the storm clouds roll in off Lake Michigan, and East Rail is waiting.',
       ];
+      if (origin) {
+        lines.push(origin.ch1ReadyTell);
+      }
+      lines.push(
+        getCh1StartVoiceLine(s),
+        'Three months of solitary practice are over. Tonight, the storm clouds roll in off Lake Michigan, and East Rail is waiting.',
+      );
+      return lines;
     },
     choices: [
       {
         id: 'ch1_head_out_careful',
-        label: 'Suit up as your alias, tune a pocket scanner to Fairfield PD, and scout East Rail methodically.',
+        label: (s) =>
+          isUnmasked(s)
+            ? `Head out as ${s.civilian.alias}—bare-faced—tune a pocket scanner to Fairfield PD, and scout East Rail methodically.`
+            : 'Suit up as your alias, tune a pocket scanner to Fairfield PD, and scout East Rail methodically.',
         hint: { kind: 'stat', label: 'Cautious +6, Journalism +4' },
         effect: (s) => {
           s.personality.cautious = fairAdd(s.personality.cautious, 6);
@@ -47,7 +81,10 @@ export const CHAPTER1_SCENES: Record<string, SceneNode> = {
       },
       {
         id: 'ch1_head_out_direct',
-        label: 'Pull on your mask and head straight for East Rail—the Ironjacks only understand people who show up uninvited.',
+        label: (s) =>
+          isUnmasked(s)
+            ? 'Pull on your coat and head straight for East Rail without a mask—the Ironjacks only understand people who show up uninvited.'
+            : 'Pull on your mask and head straight for East Rail—the Ironjacks only understand people who show up uninvited.',
         hint: { kind: 'stat', label: 'Aggressive +6, Fighting +4' },
         effect: (s) => {
           s.personality.aggressive = fairAdd(s.personality.aggressive, 6);
@@ -64,10 +101,20 @@ export const CHAPTER1_SCENES: Record<string, SceneNode> = {
     chapterNumber: 1,
     chapterTitle: 'Chapter 1: Cold Rain Over East Rail',
     heading: 'East Rail After Midnight',
-    paragraphs: (s) => [
-      `Cold rain beads across your ${s.civilian.costumeSummary.toLowerCase()} as you move along the rusted steel elevated tracks cutting through East Rail. Sodium streetlights buzz over shuttered storefronts and wet brick alleys.`,
-      'Two blocks ahead, shouting echoes from the delivery lane behind Alvarez’s Bodega—followed by the sharp crack of a crate splintering against concrete.',
-    ],
+    paragraphs: (s) => {
+      const origin = getOriginReactivity(s);
+      const lines = [
+        `Cold rain beads across your ${s.civilian.costumeSummary.toLowerCase()} as you move along the rusted steel elevated tracks cutting through East Rail. Sodium streetlights buzz over shuttered storefronts and wet brick alleys.`,
+        getFieldSilhouetteParagraph(s),
+      ];
+      if (origin) {
+        lines.push(origin.ch1RainTell);
+      }
+      lines.push(
+        'Two blocks ahead, shouting echoes from the delivery lane behind Alvarez’s Bodega—followed by the sharp crack of a crate splintering against concrete.',
+      );
+      return lines;
+    },
     choices: [
       {
         id: 'patrol_aerial_or_speed',
@@ -125,11 +172,22 @@ export const CHAPTER1_SCENES: Record<string, SceneNode> = {
     chapterNumber: 1,
     chapterTitle: 'Chapter 1: Cold Rain Over East Rail',
     heading: 'Alvarez’s Bodega',
-    paragraphs: (s) => [
-      'Behind the dumpsters, elderly grocer Mateo Alvarez clutches his ribs beside spilled produce crates. Two Ironjacks collectors stand over him: Frankie Delgado, a scarred veteran waving a tire iron, and a kid barely out of high school holding a trembling .38 revolver.',
-      '"Toby, grab the register envelope!" Frankie barks. The kid—Toby—barely meets Mr. Alvarez’s eyes. "Mr. Alvarez, I’m sorry—my mom’s dialysis bill hit collections, they said one week of runs and I’m square—"',
-      `Before Frankie can swing again, both of them spot ${s.civilian.alias} stepping out of the rain. Eyewitnesses are watching from the bodega doorway—how do you handle them?`,
-    ],
+    paragraphs: (s) => {
+      const origin = getOriginReactivity(s);
+      const lines = [
+        'Behind the dumpsters, elderly grocer Mateo Alvarez clutches his ribs beside spilled produce crates. Two Ironjacks collectors stand over him: Frankie Delgado, a scarred veteran waving a tire iron, and a kid barely out of high school holding a trembling .38 revolver.',
+        '"Toby, grab the register envelope!" Frankie barks. The kid—Toby—barely meets Mr. Alvarez’s eyes. "Mr. Alvarez, I’m sorry—my mom’s dialysis bill hit collections, they said one week of runs and I’m square—"',
+        `Before Frankie can swing again, both of them spot ${s.civilian.alias} stepping out of the rain. ${getBodegaAppearanceAndHeritageLine(s)}`,
+      ];
+      if (origin) {
+        lines.push(origin.bodegaAuraLine);
+      }
+      lines.push(
+        getBodegaVoiceLine(s),
+        'Eyewitnesses are watching from the bodega doorway—how do you handle them?',
+      );
+      return lines;
+    },
     choices: [
       {
         id: 'bodega_empathic_defuse',
@@ -270,6 +328,7 @@ export const CHAPTER1_SCENES: Record<string, SceneNode> = {
           s.factions.publicTrust = fairAdd(s.factions.publicTrust, -10);
           s.personality.aggressive = fairAdd(s.personality.aggressive, 8);
           s.personality.moralAxis = fairAdd(s.personality.moralAxis, -12);
+          s.personality.openness = fairAdd(s.personality.openness, -8);
           s.flags['ch1_extorted_bodega'] = true;
           recordHiddenMemory(s, {
             id: 'ch1_alvarez_extorted',
@@ -287,6 +346,36 @@ export const CHAPTER1_SCENES: Record<string, SceneNode> = {
         },
         nextSceneId: 'ch1_sledge_standoff',
       },
+      {
+        id: 'bodega_origin_dialogue',
+        label: (s) => getOriginReactivity(s)?.bodegaExclusive.choiceLabel ?? '',
+        hint: (s) => {
+          const origin = getOriginReactivity(s);
+          return origin
+            ? { kind: 'origin', label: origin.bodegaExclusive.hintLabel }
+            : undefined;
+        },
+        visible: (s) => Boolean(getOriginReactivity(s)) && !s.flags['ch1_bodega_origin_beat'],
+        effect: (s) => {
+          const origin = getOriginReactivity(s);
+          if (!origin) return;
+          s.flags['ch1_bodega_origin_beat'] = true;
+          s.narrativeFeed.push(origin.bodegaExclusive.reaction);
+        },
+        nextSceneId: 'ch1_bodega_dilemma',
+      },
+      {
+        id: 'bodega_profile_dialogue',
+        label: (s) => getBodegaProfileChoice(s).choiceLabel,
+        hint: (s) => ({ kind: 'background', label: getBodegaProfileChoice(s).hintLabel }),
+        visible: (s) => !s.flags['ch1_bodega_profile_beat'],
+        effect: (s) => {
+          s.flags['ch1_bodega_profile_beat'] = true;
+          s.narrativeFeed.push(getBodegaProfileChoice(s).reaction);
+        },
+        nextSceneId: 'ch1_bodega_dilemma',
+      },
+      ...buildBodegaPersonalityChoices(),
     ],
   },
 
@@ -296,11 +385,22 @@ export const CHAPTER1_SCENES: Record<string, SceneNode> = {
     chapterNumber: 1,
     chapterTitle: 'Chapter 1: Cold Rain Over East Rail',
     heading: 'Rusk "Sledge" Kovac',
-    paragraphs: (s) => [
-      'A heavy chain-link gate screeches open at the far end of the delivery lane. Stepping out from under the rusted rail overpass is a broad-shouldered man in a rain-darkened dock coat, a stuffed canvas cash duffel slung over one shoulder.',
-      'Rusk "Sledge" Kovac flexes his knuckles; pale mineral striations—faint gray veins left by his Magliblirium awakening years ago—harden across his forearms like rebar under skin. He sets the duffel gently atop a steel drum.',
-      `"New mask in East Rail," Sledge rumbles, spitting into the puddle. "Don't know who you think you are, ${s.civilian.alias}, and I don't care if the UHA sent you or if you're trying to muscle in. Either walk off my block right now, or see how well your ribs hold up."`,
-    ],
+    paragraphs: (s) => {
+      const origin = getOriginReactivity(s);
+      const introTerm =
+        getIdentityDescriptor(s).charAt(0).toUpperCase() + getIdentityDescriptor(s).slice(1);
+      const lines = [
+        'A heavy chain-link gate screeches open at the far end of the delivery lane. Stepping out from under the rusted rail overpass is a broad-shouldered man in a rain-darkened dock coat, a stuffed canvas cash duffel slung over one shoulder.',
+        'Rusk "Sledge" Kovac flexes his knuckles; pale mineral striations—faint gray veins left by his Magliblirium awakening years ago—harden across his forearms like rebar under skin. He sets the duffel gently atop a steel drum.',
+        `"${introTerm} in East Rail," Sledge rumbles, spitting into the puddle. "Don't know who you think you are, ${s.civilian.alias}, and I don't care if the UHA sent you or if you're trying to muscle in. Either walk off my block right now, or see how well your ribs hold up."`,
+        getSledgeAppearanceAndHeritageLine(s),
+      ];
+      if (origin) {
+        lines.push(origin.sledgePrejudice);
+      }
+      lines.push(getSledgeVoiceLine(s));
+      return lines;
+    },
     choices: [
       {
         id: 'sledge_engage_combat',
@@ -362,6 +462,36 @@ export const CHAPTER1_SCENES: Record<string, SceneNode> = {
         },
         nextSceneId: 'ch1_sledge_parley',
       },
+      {
+        id: 'sledge_origin_clapback',
+        label: (s) => getOriginReactivity(s)?.sledgeExclusive.choiceLabel ?? '',
+        hint: (s) => {
+          const origin = getOriginReactivity(s);
+          return origin
+            ? { kind: 'origin', label: origin.sledgeExclusive.hintLabel }
+            : undefined;
+        },
+        visible: (s) => Boolean(getOriginReactivity(s)) && !s.flags['ch1_sledge_origin_clapback'],
+        effect: (s) => {
+          const origin = getOriginReactivity(s);
+          if (!origin) return;
+          s.flags['ch1_sledge_origin_clapback'] = true;
+          s.narrativeFeed.push(origin.sledgeExclusive.reaction);
+        },
+        nextSceneId: 'ch1_sledge_standoff',
+      },
+      {
+        id: 'sledge_profile_clapback',
+        label: (s) => getSledgeProfileChoice(s).choiceLabel,
+        hint: (s) => ({ kind: 'background', label: getSledgeProfileChoice(s).hintLabel }),
+        visible: (s) => !s.flags['ch1_sledge_profile_clapback'],
+        effect: (s) => {
+          s.flags['ch1_sledge_profile_clapback'] = true;
+          s.narrativeFeed.push(getSledgeProfileChoice(s).reaction);
+        },
+        nextSceneId: 'ch1_sledge_standoff',
+      },
+      ...buildSledgePersonalityChoices(),
     ],
   },
 
@@ -401,10 +531,14 @@ export const CHAPTER1_SCENES: Record<string, SceneNode> = {
       }
     },
     paragraphs: (s) => {
+      const origin = getOriginReactivity(s);
       const lines = [
         'Sledge hits the wet asphalt hard enough to crack the curb, his hardened skin flickering back to bruised, ordinary flesh as his breath leaves him in a ragged wheeze.',
         `For a heartbeat, the only sound in East Rail is the hiss of rain and distant sirens climbing up from 9th Street. You did it, ${s.civilian.alias}—your first real fight against another powered opponent, and you are the one still standing.`,
       ];
+      if (origin) {
+        lines.push(origin.sledgeAftermathTrace);
+      }
       if (s.flags['sledge_escape_route_known']) {
         lines.push(
           'Remembering the bolt-hole you plucked straight from Sledge’s mind mid-fight, you duck beneath the Track 4 storm culvert before sirens arrive—recovering his hidden backup drop ($300) and a water-stained Ironjacks collection ledger!',
@@ -458,11 +592,20 @@ export const CHAPTER1_SCENES: Record<string, SceneNode> = {
       s.flags['sledge_parleyed'] = true;
       s.personality.charismatic = fairAdd(s.personality.charismatic, 6);
     },
-    paragraphs: () => [
-      'Distant sirens wail two avenues over. Sledge’s jaw works tightly as he looks between you, the shadowed fire escapes, and the cash duffel sitting on the steel drum.',
-      '"You got guts, rookie," Sledge mutters, backing smoothly toward the rail embankment. "Keep the bag if you want the heat that comes with it. East Rail’s got a long memory." Before the first squad car turns the corner, he melts into the dark beneath the overpass.',
-      'The rain-soaked duffel of Ironjacks collection money—roughly $1,500 in banded bills—sits waiting in the silence.',
-    ],
+    paragraphs: (s) => {
+      const origin = getOriginReactivity(s);
+      const lines = [
+        'Distant sirens wail two avenues over. Sledge’s jaw works tightly as he looks between you, the shadowed fire escapes, and the cash duffel sitting on the steel drum.',
+        '"You got guts, rookie," Sledge mutters, backing smoothly toward the rail embankment. "Keep the bag if you want the heat that comes with it. East Rail’s got a long memory." Before the first squad car turns the corner, he melts into the dark beneath the overpass.',
+      ];
+      if (origin) {
+        lines.push(origin.sledgeAftermathTrace);
+      }
+      lines.push(
+        'The rain-soaked duffel of Ironjacks collection money—roughly $1,500 in banded bills—sits waiting in the silence.',
+      );
+      return lines;
+    },
     choices: [
       {
         id: 'parley_to_aftermath',
@@ -486,6 +629,7 @@ export const CHAPTER1_SCENES: Record<string, SceneNode> = {
       }
     },
     paragraphs: (s) => {
+      const origin = getOriginReactivity(s);
       const lines = [
         'A brutal shoulder check from Sledge sends you skidding across gravel into a stack of wet pallets. Your ears ring as he steps in to finish it—only to freeze when police sirens erupt from the corner of 9th Street.',
       ];
@@ -497,6 +641,9 @@ export const CHAPTER1_SCENES: Record<string, SceneNode> = {
         lines.push(
           '"Lucky break, rookie," Sledge growls, vaulting the chain-link fence into the rail yard dark. In his haste, he leaves the torn canvas duffel of Ironjacks extortion cash spilled across the mud beside you.',
         );
+      }
+      if (origin) {
+        lines.push(origin.sledgeAftermathTrace);
       }
       return lines;
     },
@@ -540,9 +687,16 @@ export const CHAPTER1_SCENES: Record<string, SceneNode> = {
           `"Hold right there!" Halloway calls out, her eyes flicking from you to the spilled Ironjacks cash duffel—at least $1,500 in dirty bills—and back to Mr. Alvarez peering from his doorway. "No registration laws doesn't mean no laws at all, ${s.civilian.alias}. Tell me what I'm looking at."`,
         );
       }
+      const origin = getOriginReactivity(s);
+      lines.push(getHallowayAftermathProfileLine(s));
+      if (origin) {
+        lines.push(origin.hallowayAftermathBias);
+      }
       if (s.powers.hasTelepathy || s.powers.hasEmotionManipulation) {
         lines.push(
-          'Beneath Halloway’s steady voice, your mental senses catch bone-deep exhaustion—and quiet relief. She is terrified Chicago spillover crews are going to swallow East Rail whole, and part of her desperately hopes you aren’t just another predator in a mask.',
+          isUnmasked(s)
+            ? 'Beneath Halloway’s steady voice, your mental senses catch bone-deep exhaustion—and quiet relief. She is terrified Chicago spillover crews are going to swallow East Rail whole, and part of her desperately hopes you aren’t just another powered predator.'
+            : 'Beneath Halloway’s steady voice, your mental senses catch bone-deep exhaustion—and quiet relief. She is terrified Chicago spillover crews are going to swallow East Rail whole, and part of her desperately hopes you aren’t just another predator in a mask.',
         );
       }
       const deceased = getDeceasedFamilyMembers(s);
@@ -557,6 +711,7 @@ export const CHAPTER1_SCENES: Record<string, SceneNode> = {
         );
       }
       lines.push(
+        getAftermathVoiceLine(s),
         'There are no spotless answers in Fairfield City. If the cash goes into precinct evidence, Mr. Alvarez and six other shops will wait a year in bureaucracy while rent comes due Monday. If you take it, Detective Halloway—and the UHA desk she files powered reports with—will remember.',
       );
       return lines;
@@ -578,6 +733,7 @@ export const CHAPTER1_SCENES: Record<string, SceneNode> = {
           s.factions.uhaStanding = fairAdd(s.factions.uhaStanding, 6);
           s.personality.kind = fairAdd(s.personality.kind, 6);
           s.personality.moralAxis = fairAdd(s.personality.moralAxis, 10);
+          s.personality.openness = fairAdd(s.personality.openness, 6);
           recordHiddenMemory(s, {
             id: 'ch1_halloway_trusted_duffel',
             subject: 'halloway',
@@ -616,6 +772,7 @@ export const CHAPTER1_SCENES: Record<string, SceneNode> = {
           s.relationships.detectiveHalloway = fairAdd(s.relationships.detectiveHalloway, 4);
           s.personality.cautious = fairAdd(s.personality.cautious, 8);
           s.personality.moralAxis = fairAdd(s.personality.moralAxis, -6);
+          s.personality.openness = fairAdd(s.personality.openness, -6);
           recordHiddenMemory(s, {
             id: 'ch1_halloway_street_split',
             subject: 'halloway',
@@ -649,6 +806,7 @@ export const CHAPTER1_SCENES: Record<string, SceneNode> = {
           s.factions.publicTrust = fairAdd(s.factions.publicTrust, -8);
           s.personality.aggressive = fairAdd(s.personality.aggressive, 8);
           s.personality.moralAxis = fairAdd(s.personality.moralAxis, -12);
+          s.personality.openness = fairAdd(s.personality.openness, -8);
           recordHiddenMemory(s, {
             id: 'ch1_halloway_cash_stolen',
             subject: 'halloway',
@@ -680,6 +838,7 @@ export const CHAPTER1_SCENES: Record<string, SceneNode> = {
           s.money += 800;
           s.personality.kind = fairAdd(s.personality.kind, -10);
           s.personality.moralAxis = fairAdd(s.personality.moralAxis, -10);
+          s.personality.openness = fairAdd(s.personality.openness, -12);
           recordHiddenMemory(s, {
             id: 'ch1_halloway_mind_fogged',
             subject: 'halloway',
@@ -696,6 +855,40 @@ export const CHAPTER1_SCENES: Record<string, SceneNode> = {
         },
         nextSceneId: 'ch1_morning_after',
       },
+      {
+        id: 'aftermath_origin_pushback',
+        label: (s) => getOriginReactivity(s)?.hallowayAftermathExclusive.choiceLabel ?? '',
+        hint: (s) => {
+          const origin = getOriginReactivity(s);
+          return origin
+            ? { kind: 'origin', label: origin.hallowayAftermathExclusive.hintLabel }
+            : undefined;
+        },
+        visible: (s) =>
+          Boolean(getOriginReactivity(s)) && !s.flags['ch1_halloway_origin_pushback'],
+        effect: (s) => {
+          const origin = getOriginReactivity(s);
+          if (!origin) return;
+          s.flags['ch1_halloway_origin_pushback'] = true;
+          s.narrativeFeed.push(origin.hallowayAftermathExclusive.reaction);
+        },
+        nextSceneId: 'ch1_gray_aftermath',
+      },
+      {
+        id: 'aftermath_profile_pushback',
+        label: (s) => getHallowayProfileChoice(s, 'aftermath').choiceLabel,
+        hint: (s) => ({
+          kind: 'background',
+          label: getHallowayProfileChoice(s, 'aftermath').hintLabel,
+        }),
+        visible: (s) => !s.flags['ch1_halloway_profile_pushback'],
+        effect: (s) => {
+          s.flags['ch1_halloway_profile_pushback'] = true;
+          s.narrativeFeed.push(getHallowayProfileChoice(s, 'aftermath').reaction);
+        },
+        nextSceneId: 'ch1_gray_aftermath',
+      },
+      ...buildAftermathPersonalityChoices(),
     ],
   },
 
@@ -709,7 +902,8 @@ export const CHAPTER1_SCENES: Record<string, SceneNode> = {
       s.hubSlotsRemaining = 3;
     },
     paragraphs: (s) => [
-      `By sunrise, local radio is already talking about a masked newcomer named ${s.civilian.alias} breaking an Ironjacks shakedown in East Rail. Callers argue over whether Fairfield just gained a protector, a loose cannon, or a new shark moving into East Rail’s waters.`,
+      `By sunrise, local radio is already talking about ${isUnmasked(s) ? 'an unmasked newcomer' : 'a masked newcomer'} named ${s.civilian.alias} breaking an Ironjacks shakedown in East Rail. Callers argue over whether Fairfield just gained a protector, a loose cannon, or a new shark moving into East Rail’s waters.`,
+      getRadioVisualDescription(s),
       'On the bottom news ticker, two quieter stories scroll past: a United Heroes Alliance liaison stopping in Chicago for a Midwest briefing, and an anniversary column noting seven years since Knightmare vanished without a trace.',
       'Before the Interlude opens across Fairfield City, your choices in Chapter 1 are weighed at the Chapter Checkpoint.',
     ],
@@ -815,7 +1009,9 @@ export const CHAPTER1_SCENES: Record<string, SceneNode> = {
 
       const summaryParagraphs = [
         alignmentSummary,
+        getEndSummaryVoiceLine(s),
         perceptionSummary,
+        getRadioVisualDescription(s),
         familySummary,
         `Civilian Life: ${s.civilian.firstName} ${s.civilian.surname} (${s.civilian.occupationLabel}) · Work Project ${s.civilian.workProgress}% · Rent ${s.civilian.rentPaid ? 'Paid' : 'Unpaid'} · Cash $${s.money.toLocaleString()}.`,
         opsSummary,

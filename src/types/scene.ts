@@ -1,7 +1,16 @@
 import type { GameState, Pronouns } from './gameState';
 
 export interface ChoiceHint {
-  kind: 'power' | 'stat' | 'skill' | 'path' | 'cost' | 'relationship';
+  kind:
+    | 'power'
+    | 'stat'
+    | 'skill'
+    | 'path'
+    | 'cost'
+    | 'relationship'
+    | 'origin'
+    | 'background'
+    | 'personality';
   label: string;
 }
 

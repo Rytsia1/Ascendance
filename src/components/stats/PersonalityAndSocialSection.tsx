@@ -5,6 +5,7 @@ import {
   getDeceasedFamilyMembers,
   getLivingFamilyMembers,
 } from '../../engine/stats';
+import { getPersonalityCompassProfile } from '../../engine/alignment';
 import { OpposedBar, PercentBar } from './StatBars';
 
 interface PersonalityAndSocialSectionProps {
@@ -14,32 +15,61 @@ interface PersonalityAndSocialSectionProps {
 export const PersonalityAndSocialSection: React.FC<PersonalityAndSocialSectionProps> = ({
   state,
 }) => {
-  const { alignmentPath, personality, relationships, factions, dealerName } = state;
+  const { personality, relationships, factions, dealerName } = state;
   const livingFamily = getLivingFamilyMembers(state);
   const deceasedFamily = getDeceasedFamilyMembers(state);
+  const voice = getPersonalityCompassProfile(personality);
 
   return (
     <>
       <section className="stats-section">
-        <h3>Personality</h3>
-        <OpposedBar leftLabel="Arrogant" rightLabel="Humble" leftValue={personality.arrogant} />
+        <h3>Personality &amp; Narrative Voice</h3>
+        <p className="topbar-subtitle" style={{ margin: '0 0 0.65rem' }}>
+          Independent internal temperament—separate from Fairfield public opinion or UHA dossiers.
+          Your dominant traits automatically shape how you speak and unlock tailored dialogue approaches.
+        </p>
+
+        <div className="tension-banner severity-aligned" style={{ marginBottom: '0.85rem' }}>
+          <strong>Active Temperament: {voice.archetypeTitle}</strong>
+          <span>{voice.voiceDescription}</span>
+          {voice.activeApproaches.length > 0 && (
+            <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap', marginTop: '0.45rem' }}>
+              {voice.activeApproaches.map((app) => (
+                <span key={app.id} className="tag-pill">
+                  {app.label} ({app.triggerLabel})
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <OpposedBar
+          leftLabel="Idealist"
+          rightLabel="Pragmatic"
+          leftValue={personality.moralAxis}
+        />
+        <OpposedBar
+          leftLabel="Open"
+          rightLabel="Guarded"
+          leftValue={personality.openness ?? 50}
+        />
         <OpposedBar
           leftLabel="Aggressive"
           rightLabel="Peaceful"
           leftValue={personality.aggressive}
         />
         <OpposedBar
+          leftLabel="Calculating"
+          rightLabel="Impulsive"
+          leftValue={personality.cautious}
+        />
+        <OpposedBar leftLabel="Kind" rightLabel="Harsh" leftValue={personality.kind} />
+        <OpposedBar
           leftLabel="Charismatic"
           rightLabel="Awkward"
           leftValue={personality.charismatic}
         />
-        <OpposedBar leftLabel="Kind" rightLabel="Harsh" leftValue={personality.kind} />
-        <OpposedBar leftLabel="Cautious" rightLabel="Impulsive" leftValue={personality.cautious} />
-        <OpposedBar
-          leftLabel={alignmentPath === 'villain' ? 'Pragmatic' : 'Paladin'}
-          rightLabel={alignmentPath === 'villain' ? 'Ruthless Villain' : 'Vigilante'}
-          leftValue={personality.moralAxis}
-        />
+        <OpposedBar leftLabel="Bold" rightLabel="Humble" leftValue={personality.arrogant} />
       </section>
 
       <section className="stats-section">
@@ -71,7 +101,10 @@ export const PersonalityAndSocialSection: React.FC<PersonalityAndSocialSectionPr
       </section>
 
       <section className="stats-section">
-        <h3>Fairfield Contacts & Standing</h3>
+        <h3>Fairfield Contacts &amp; Faction Standing</h3>
+        <p className="topbar-subtitle" style={{ margin: '0 0 0.65rem' }}>
+          External reputation &amp; relationships—driven by what witnesses and agencies actually see.
+        </p>
         <PercentBar
           label="Detective Nora Halloway (Fairfield PD)"
           value={relationships.detectiveHalloway}

@@ -15,6 +15,7 @@ import {
   formatAlignmentName,
   getIdentityTensionProfile,
   getInertiaDriftStatus,
+  getPersonalityCompassProfile,
   MOTIVATION_META,
   TRUE_SHIFT_MIN_SCENES,
   TRUE_SHIFT_SCORE_LEAD,
@@ -65,6 +66,7 @@ export const IdentityAndOpsSection: React.FC<IdentityAndOpsSectionProps> = ({ st
   const al = state.alignment;
   const drift = getInertiaDriftStatus(al);
   const tension = getIdentityTensionProfile(al);
+  const voice = getPersonalityCompassProfile(state.personality);
   const motMeta = al.startingMotivation ? MOTIVATION_META[al.startingMotivation] : null;
   const motivationLabel = motMeta
     ? motMeta.path
@@ -167,11 +169,15 @@ export const IdentityAndOpsSection: React.FC<IdentityAndOpsSectionProps> = ({ st
       </section>
 
       <section className="stats-section">
-        <h3>Alignment &amp; Double-Life Perception</h3>
+        <h3>Compass &amp; Double-Life Perception</h3>
         <div className="stat-grid-kv" style={{ marginBottom: '0.65rem' }}>
+          <span className="stat-k">Temperament</span>
+          <span className="stat-v">
+            <strong>{voice.archetypeTitle}</strong>
+          </span>
           <span className="stat-k">Opening Motivation</span>
           <span className="stat-v">{motivationLabel}</span>
-          <span className="stat-k">True Self</span>
+          <span className="stat-k">Inner Compass</span>
           <span className="stat-v">
             <strong>{formatAlignmentName(al.trueAlignment)}</strong>
             <span style={{ color: 'var(--text-secondary)', marginLeft: '0.45rem' }}>

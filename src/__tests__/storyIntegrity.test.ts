@@ -606,13 +606,34 @@ describe('Ascendance 4-Act Book Integrity, Dynamic Lazy Loading & End-to-End Flo
       state.narrativeFeed.some((msg) => msg.toLowerCase().includes('will remember')),
     ).toBe(false);
 
-    // Organic callback when meeting Halloway in Hub
+    // Organic callback when meeting Halloway in Hub -> enters interactive Halloway dialogue scene
     state.hubSlotsRemaining = 3;
     state = await transitionToSceneAsync(state, 'hub_social', false);
     const meetHalloway = registry.hub_social.choices!.find((c) => c.id === 'social_halloway')!;
     state = await executeChoiceAsync(state, meetHalloway, false);
+    expect(state.currentSceneId).toBe('hub_social_halloway');
     expect(state.narrativeFeed.some((msg) => msg.includes('three dead seconds'))).toBe(true);
     expect(state.memories.find((m) => m.id === 'ch1_halloway_mind_fogged')?.calledBack).toBe(true);
+    const hallowayReply = registry.hub_social_halloway.choices!.find(
+      (c) => c.id === 'halloway_reply_origin',
+    )!;
+    state = await executeChoiceAsync(state, hallowayReply, false);
+    expect(state.currentSceneId).toBe('hub_main');
+
+    // Verify Sal and Evelyn Park interactive hub contact scenes also return cleanly to hub_main
+    state = await transitionToSceneAsync(state, 'hub_social', false);
+    const meetSal = registry.hub_social.choices!.find((c) => c.id === 'social_sal_broker')!;
+    state = await executeChoiceAsync(state, meetSal, false);
+    expect(state.currentSceneId).toBe('hub_social_sal');
+    state = await executeChoiceAsync(state, registry.hub_social_sal.choices![0], false);
+    expect(state.currentSceneId).toBe('hub_main');
+
+    state = await transitionToSceneAsync(state, 'hub_social', false);
+    const meetUha = registry.hub_social.choices!.find((c) => c.id === 'social_uha_liaison')!;
+    state = await executeChoiceAsync(state, meetUha, false);
+    expect(state.currentSceneId).toBe('hub_social_uha');
+    state = await executeChoiceAsync(state, registry.hub_social_uha.choices![0], false);
+    expect(state.currentSceneId).toBe('hub_main');
 
     // Never visited living family -> ch1_end_summary silently records family neglect & renders Unseen Ripples
     state = await transitionToSceneAsync(state, 'ch1_end_summary', false);

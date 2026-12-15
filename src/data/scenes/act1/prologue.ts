@@ -21,6 +21,22 @@ import {
   recordAlignmentAction,
 } from '../../../engine/stats';
 import { recordHiddenMemory } from '../../../engine/memory';
+import {
+  getCodaVoiceLine,
+  getCommuteVoiceLine,
+  getFireEscapeVoiceLine,
+} from '../../../engine/personalityVoice';
+import {
+  getCommuteExclusiveChoice,
+  getCommuteOcampoNote,
+  getCommuteProfilingParagraph,
+  getCostumeReflectionParagraph,
+  getNeedClothesParagraph,
+  getOriginReactivity,
+  getShiftExclusiveChoice,
+  getShiftMattiasPrejudice,
+  getTimeskipAppearanceLine,
+} from '../characterReactivity';
 
 type PrologueOccupationId =
   | 'ldi_systems'
@@ -692,7 +708,7 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
         id: 'joshua_deceased_criminal',
         label:
           'Killed by a criminal. An armed mugger cornered him behind the rail-yard bus stop after a late shift, took forty dollars from his wallet, and left him bleeding on the gravel.',
-        hint: { kind: 'stat', label: 'Aggressive +6 · Moral -4' },
+        hint: { kind: 'stat', label: 'Aggressive +6 · Pragmatic +4' },
         effect: (s) => {
           s.family.joshua = {
             alive: false,
@@ -838,7 +854,7 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
         id: 'amanda_deceased_criminal',
         label:
           'Killed by a criminal. A masked gunman panicked during a late-night bodega holdup on Hollis Street and shot the first person who moved.',
-        hint: { kind: 'stat', label: 'Aggressive +6 · Moral -4' },
+        hint: { kind: 'stat', label: 'Aggressive +6 · Pragmatic +4' },
         effect: (s) => {
           s.family.amanda = {
             alive: false,
@@ -984,7 +1000,7 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
         id: 'brian_deceased_criminal',
         label:
           'Killed by a criminal. He tried to talk an armed extortion crew down outside his neighborhood clinic—stepping calmly between them and an elderly patient before a shot rang out.',
-        hint: { kind: 'stat', label: 'Aggressive +6 · Moral -4' },
+        hint: { kind: 'stat', label: 'Aggressive +6 · Pragmatic +4' },
         effect: (s) => {
           s.family.brian = {
             alive: false,
@@ -1133,7 +1149,7 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
         id: 'rosemary_deceased_criminal',
         label:
           'Killed by a criminal. A stick-up man hit the corner bakery in Cutler Yards while she stopped in for bread after school and pulled the trigger over sixty dollars in the register.',
-        hint: { kind: 'stat', label: 'Aggressive +6 · Moral -4' },
+        hint: { kind: 'stat', label: 'Aggressive +6 · Pragmatic +4' },
         effect: (s) => {
           s.family.rosemary = {
             alive: false,
@@ -1599,7 +1615,7 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
             : 'The place is quiet this early. Only the radiator makes noise.';
       return [
         intro,
-        'You pull on yesterday’s jeans and go into the kitchen. The thing you have been avoiding is on the counter, where you left it last night so you would have to look at it this morning.',
+        getNeedClothesParagraph(s),
         'What is it?',
       ];
     },
@@ -1691,8 +1707,9 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
       return [
         `You read the letter again, as if the numbers might have softened overnight. They haven’t. Dressed in your ${outfit.toLowerCase()}, you fold the notice once and tuck it into your pocket—a stupid place to keep a thing like that, and you do it anyway.`,
         'Heading out past 412 Hollis, you notice the crack in the plaster again. When you moved in it stopped at the light switch on the third-floor landing. Now it runs past the second-floor landing and keeps going, thin as a hair, toward the street door. You tell yourself to mention it to someone, the way you told yourself last month.',
-        `Downstairs, Mrs. Ocampo is hauling up the shutter on the laundromat. She is seventy-something and has never once let you help her with it. "Breaking Day," she says, the way she might say rain. "You going downtown for the parade?" "Working." "Good. Meridian’s going to be crazy. All those capes." She looks at you over her glasses. "You look tired, ${s.civilian.firstName}." "I’m always tired." "That’s what I’m saying."`,
+        `Downstairs, Mrs. Ocampo is hauling up the shutter on the laundromat. She is seventy-something and has never once let you help her with it. "Breaking Day," she says, the way she might say rain. "You going downtown for the parade?" "Working." "Good. Meridian’s going to be crazy. All those capes." She looks at you over her glasses. "You look tired, ${s.civilian.firstName}." "I’m always tired." "That’s what I’m saying." ${getCommuteOcampoNote(s)}`,
         'The Green Line platform at Hollis and Ninth is crowded for a weekday, half commuters and half people already dressed for the parade. A teenager has a UHA flag tied around his neck like a cape. His mother keeps telling him to take it off before he gets it caught in the doors.',
+        getCommuteProfilingParagraph(s),
         'The train lurches out over the rooftops of the Old Ward: tar roofs, water tanks, a church steeple with a satellite dish bolted to it. Then the river, brown and slow. Then Meridian rising up on the far side, all glass. On the screens above the doors, a banner crawls: 13 YEARS. STILL STANDING. A brief highlight flashes across the feed—Metanite, Fairfield City’s silver-armored rising star and widely called its strongest hero, tossing an arrogant half-salute to cheering cameras downtown before the anchor moves on to the older name.',
         'Seven years ago this month, the figure the world calls Knightmare was seen for the last time—a blurred silhouette on a broken overpass at night, powers never publicly verified. Seven years without a sighting. A retired UHA analyst says the file has never formally closed. A professor says Knightmare is dead. A third guest says nobody that powerful just stops.',
         '"Seven years," says the man pressed against your shoulder in a faded Fairfield Water Department jacket. "Thirteen years they’ve had, those people. All the money in the world, the UN behind them, walking free on American soil without even a registry. They can’t find one man. But they’ll throw themselves a parade." He seems to want an answer.',
@@ -1702,7 +1719,7 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
       {
         id: 'view_uha_trust',
         label: '“They’ve kept a lot of people alive in thirteen years.”',
-        hint: { kind: 'path', label: 'Hero +3 · UHA +6 · Public +4 · Kind +6' },
+        hint: { kind: 'path', label: 'Hero +3 · UHA +6 · Public +4 · Kind +6 · Open +6' },
         effect: (s) => {
           s.flags['prologue_view_uha'] = 'trust';
           recordAlignmentAction(s, {
@@ -1714,13 +1731,14 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
           s.factions.uhaStanding = fairAdd(s.factions.uhaStanding, 6);
           s.factions.publicTrust = fairAdd(s.factions.publicTrust, 4);
           s.personality.kind = fairAdd(s.personality.kind, 6);
+          s.personality.openness = fairAdd(s.personality.openness, 6);
         },
         nextSceneId: 'prologue_commute_text',
       },
       {
         id: 'view_uha_resent',
         label: '“They don’t come down to the Old Ward anyway. What do I care what they find?”',
-        hint: { kind: 'path', label: 'Vigilante +3 · Cautious +8 · Moral -6' },
+        hint: { kind: 'path', label: 'Vigilante +3 · Calculating +8 · Pragmatic +6' },
         effect: (s) => {
           s.flags['prologue_view_uha'] = 'resent';
           recordAlignmentAction(s, {
@@ -1737,12 +1755,24 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
       {
         id: 'view_uha_indifferent',
         label: 'Nothing. You give him the kind of half-smile that ends conversations.',
-        hint: { kind: 'stat', label: 'Cautious +4' },
+        hint: { kind: 'stat', label: 'Calculating +4 · Guarded +8' },
         effect: (s) => {
           s.flags['prologue_view_uha'] = 'indifferent';
           s.personality.cautious = fairAdd(s.personality.cautious, 4);
+          s.personality.openness = fairAdd(s.personality.openness, -8);
         },
         nextSceneId: 'prologue_commute_text',
+      },
+      {
+        id: 'commute_pushback_profile',
+        label: (s) => getCommuteExclusiveChoice(s).choiceLabel,
+        hint: (s) => ({ kind: 'background', label: getCommuteExclusiveChoice(s).hintLabel }),
+        visible: (s) => !s.flags['prologue_commute_pushback'],
+        effect: (s) => {
+          s.flags['prologue_commute_pushback'] = true;
+          s.narrativeFeed.push(getCommuteExclusiveChoice(s).reaction);
+        },
+        nextSceneId: 'prologue_commute',
       },
     ],
   },
@@ -1761,7 +1791,7 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
           : view === 'resent'
             ? '"Ha. There it is." He points a finger at you like you’ve won something. "Nobody in a cape ever fixed a water main. I’ve been under this city thirty years. Never once seen one of them down there."'
             : 'He takes the hint. He goes back to glaring at the screen, and you go back to watching the river slide by below.';
-      return [reaction, 'Your phone buzzes in your pocket. Who is it from?'];
+      return [reaction, getCommuteVoiceLine(s), 'Your phone buzzes in your pocket. Who is it from?'];
     },
     choices: [
       {
@@ -1928,6 +1958,7 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
         'It isn’t anything. It’s the kind of message you get a dozen times a month, and you’ll answer it at lunch. But you already know something about yourself that you’ve never had to test. If your phone rang one day and it was about them, you wouldn’t stop to think. You would just go.',
         'The train dives underground at the edge of Meridian, and the screen goes dark.',
         occ.shiftVignette,
+        getShiftMattiasPrejudice(s),
         'At noon, it happens the way it does every Breaking Day. Every screen in Fairfield goes white, then black, and a single line of text comes up: IN MEMORY OF THOSE WE HAVE LOST SINCE.',
         'One minute of silence, for everyone hurt in the years after the sky fell: in the fights, the accidents, the bad first weeks when people found what they had and had no idea what to do with it. Most of the city keeps the minute without thinking about it. You think about it, because you always do.',
       ];
@@ -1987,6 +2018,17 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
           s.flags['prologue_loss'] = 'quiet_weight';
         },
         nextSceneId: 'prologue_stone_find',
+      },
+      {
+        id: 'shift_mattias_clapback',
+        label: (s) => getShiftExclusiveChoice(s).choiceLabel,
+        hint: (s) => ({ kind: 'background', label: getShiftExclusiveChoice(s).hintLabel }),
+        visible: (s) => !s.flags['prologue_shift_clapback'],
+        effect: (s) => {
+          s.flags['prologue_shift_clapback'] = true;
+          s.narrativeFeed.push(getShiftExclusiveChoice(s).reaction);
+        },
+        nextSceneId: 'prologue_shift',
       },
     ],
   },
@@ -2060,7 +2102,7 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
         id: 'instinct_report',
         label:
           'Somebody should know about this. The UHA tip line is printed on the back of every bus in the city. You take out your phone. But you want to be sure before you call, so you reach for the stone first.',
-        hint: { kind: 'stat', label: 'Moral +4' },
+        hint: { kind: 'stat', label: 'Idealist +4' },
         effect: (s) => {
           s.flags['prologue_first_instinct'] = 'report';
           s.personality.moralAxis = fairAdd(s.personality.moralAxis, 4);
@@ -2071,7 +2113,7 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
         id: 'instinct_sell',
         label:
           'These sell. You’ve heard what people pay, and you’ve heard where. You think about the letter in your jacket, and you reach for the stone to feel how heavy it is.',
-        hint: { kind: 'stat', label: 'Moral -4' },
+        hint: { kind: 'stat', label: 'Pragmatic +4' },
         effect: (s) => {
           s.flags['prologue_first_instinct'] = 'sell';
           s.personality.moralAxis = fairAdd(s.personality.moralAxis, -4);
@@ -2159,9 +2201,11 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
         id: 'secrecy_lie',
         label:
           'You lie easily, and you’re good at it: “Sorry! Dropped a whole shelf. I’m fine. Go back to bed.”',
+        hint: { kind: 'stat', label: 'Guarded +6' },
         effect: (s) => {
           const household = getHouseholdFamilyMembers(s);
           s.flags['prologue_secrecy'] = 'lie';
+          s.personality.openness = fairAdd(s.personality.openness, -6);
           recordHiddenMemory(s, {
             id: 'prologue_secrecy_lie',
             subject: household.length > 0 ? `family_${household[0].id}` : 'okafor',
@@ -2177,9 +2221,11 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
         id: 'secrecy_half_truth',
         label:
           'You face them and tell the truth, or the part of it you can say: “I don’t know what happened.” They look past you at the damage, and then at you, for a little too long.',
+        hint: { kind: 'stat', label: 'Open +10' },
         effect: (s) => {
           const household = getHouseholdFamilyMembers(s);
           s.flags['prologue_secrecy'] = 'half_truth';
+          s.personality.openness = fairAdd(s.personality.openness, 10);
           recordHiddenMemory(s, {
             id: 'prologue_secrecy_half_truth',
             subject: household.length > 0 ? `family_${household[0].id}` : 'okafor',
@@ -2195,11 +2241,12 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
         id: 'secrecy_silence',
         label:
           'You say nothing. You stand very still in the dark until the footsteps finally give up and walk away.',
-        hint: { kind: 'stat', label: 'Cautious +6' },
+        hint: { kind: 'stat', label: 'Calculating +6 · Guarded +12' },
         effect: (s) => {
           const household = getHouseholdFamilyMembers(s);
           s.flags['prologue_secrecy'] = 'silence';
           s.personality.cautious = fairAdd(s.personality.cautious, 6);
+          s.personality.openness = fairAdd(s.personality.openness, -12);
           recordHiddenMemory(s, {
             id: 'prologue_secrecy_silence',
             subject: household.length > 0 ? `family_${household[0].id}` : 'okafor',
@@ -2231,20 +2278,28 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
               ? `"Old building," ${household[0].firstName} says finally. "Things happen." They don’t believe it, and they know you know they don’t. They linger in the doorway a second longer before closing their bedroom door softly—watching your hands the whole time.`
               : '"Old building," Mr. Okafor says finally. "Things happen." He doesn’t believe it, and he knows you know he doesn’t. He nods once and goes back to 3B, and you hear him lock his door. He has never locked it before.'
             : `One more knock, softer. "${s.civilian.firstName}?" Then the footsteps go away, and the hall is quiet again. You realize you’ve been holding your breath.`;
-      return [
+      const origin = getOriginReactivity(s);
+      const lines = [
         secReply,
         'When it’s quiet, you look at what you did. The repair will cost money. You don’t have the money. The letter in your jacket pocket has not gone anywhere, and it doesn’t care what happened in your kitchen tonight.',
         'You climb out onto the fire escape—or step onto the back porch—because it’s the only place that isn’t broken.',
-        'Over Meridian, the fireworks have started. They burst gold and white over the lake, and a second later the sound reaches you, soft as somebody knocking at a far-off door. Somebody’s radio plays the parade coverage. An announcer is reading out the names of the alliance’s founders, one by one, while the crowd downtown cheers each name.',
-        'Thirteen years ago, the sky fell, and the world decided what the pieces were for. Tonight a piece fell into your hand, and nobody is going to decide for you. You sit on the cold iron with your knees pulled up and turn one question over and over: What is this for?',
       ];
+      if (origin) {
+        lines.push(origin.fireEscapeAftershock);
+      }
+      lines.push(
+        'Over Meridian, the fireworks have started. They burst gold and white over the lake, and a second later the sound reaches you, soft as somebody knocking at a far-off door. Somebody’s radio plays the parade coverage. An announcer is reading out the names of the alliance’s founders, one by one, while the crowd downtown cheers each name.',
+        getFireEscapeVoiceLine(s),
+        'Thirteen years ago, the sky fell, and the world decided what the pieces were for. Tonight a piece fell into your hand, and nobody is going to decide for you. You sit on the cold iron with your knees pulled up and turn one question over and over: What is this for?',
+      );
+      return lines;
     },
     choices: [
       {
         id: 'intent_protect',
         label:
           'Somebody has to be there when things fall. Not in Meridian, with cameras and banners, but here, where nobody comes. If you can stand between people and the worst of it, then that’s where you’re going to stand.',
-        hint: { kind: 'path', label: 'Hero Path · First Aid +5 · Kind +8 · Moral +8' },
+        hint: { kind: 'path', label: 'Hero Compass · First Aid +5 · Kind +8 · Idealist +8' },
         effect: (s) => {
           commitInitialMotivation(s, 'protect_fairfield', 'hero');
           addSkill(s, 'firstAid', 5);
@@ -2265,7 +2320,7 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
         id: 'intent_take',
         label:
           'This city has been taking from you your whole life. The rent, the bills, the people, the years. Now you have something nobody can take back, and it’s your turn.',
-        hint: { kind: 'path', label: 'Villain Path · Marksmanship +5 · Aggressive +8 · Moral -10' },
+        hint: { kind: 'path', label: 'Villain Compass · Marksmanship +5 · Aggressive +8 · Pragmatic +10' },
         effect: (s) => {
           commitInitialMotivation(s, 'seize_control', 'villain');
           addSkill(s, 'marksmanship', 5);
@@ -2286,7 +2341,7 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
         id: 'intent_trust_no_one',
         label:
           'You don’t trust any of them. Not the UHA, not the police, not the people who decide what counts as justice and who gets it. From now on, you decide what’s right, and you answer to yourself.',
-        hint: { kind: 'path', label: 'Vigilante Path · Fighting +5 · Cautious +8 · Moral -8' },
+        hint: { kind: 'path', label: 'Vigilante Compass · Fighting +5 · Calculating +8 · Pragmatic +8' },
         effect: (s) => {
           commitInitialMotivation(s, 'own_justice', 'vigilante');
           addSkill(s, 'fighting', 5);
@@ -2339,11 +2394,15 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
     },
     paragraphs: (s) => {
       const household = getHouseholdFamilyMembers(s);
+      const origin = getOriginReactivity(s);
       const lines = [
         'The last firework faded over the lake back in September. Winter comes to Fairfield the way it always does: all at once, sideways, off the lake.',
         'You spend the three months learning in secret. Mostly at night, in places nobody goes: the dead rail spurs out past Cutler Yards, an empty grain elevator on the river, the roof of a parking structure Meridian forgot to finish. You learn how far you can push before it pushes back. You learn what it costs you in sleep, in food, and in how much attention you have left for everyone else. You get better. Not as fast as you want, but faster than you probably should.',
-        'Nobody knows. Or almost nobody.',
       ];
+      if (origin) {
+        lines.push(origin.timeskipPractice);
+      }
+      lines.push(getTimeskipAppearanceLine(s), 'Nobody knows. Or almost nobody.');
 
       if (s.flags['prologue_secrecy'] === 'half_truth') {
         lines.push(
@@ -2467,19 +2526,23 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
     chapterNumber: 0,
     chapterTitle: 'Prologue: Three Months Later',
     heading: 'What You Wear Out There',
-    paragraphs: (s) => [`${s.civilian.alias}. And when you go out, what do you wear?`],
+    paragraphs: (s) => [
+      `${s.civilian.alias}. And when you go out, what do you wear?`,
+      getCostumeReflectionParagraph(s),
+    ],
     choices: [
       {
         id: 'costume_recognizable',
         label:
           'Something people will remember. A fitted suit in colors you chose yourself, with a mark on the chest that you drew forty times before you got it right. If you’re going to be seen, you want to be seen clearly.',
-        hint: { kind: 'stat', label: 'Charismatic +10 · Arrogant +8' },
+        hint: { kind: 'stat', label: 'Charismatic +10 · Bold +8 · Open +6' },
         effect: (s) => {
           s.civilian.costumeSummary =
             'Fitted suit in chosen colors with a hand-drawn chest mark and clean mask';
           s.civilian.unmaskedIdentity = false;
           s.personality.charismatic = fairAdd(s.personality.charismatic, 10);
           s.personality.arrogant = fairAdd(s.personality.arrogant, 8);
+          s.personality.openness = fairAdd(s.personality.openness, 6);
         },
         nextSceneId: 'prologue_coda',
       },
@@ -2487,13 +2550,14 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
         id: 'costume_anonymous',
         label:
           'Something people will forget. Thrift-store layers, a dark hood, and a scarf pulled up to the eyes. If anyone describes you afterward, they’ll be describing half the Old Ward.',
-        hint: { kind: 'stat', label: 'Cautious +10 · Humble +10' },
+        hint: { kind: 'stat', label: 'Calculating +10 · Humble +10 · Guarded +10' },
         effect: (s) => {
           s.civilian.costumeSummary =
             'Thrift-store dark layers, pulled hood, and scarf over the lower face';
           s.civilian.unmaskedIdentity = false;
           s.personality.cautious = fairAdd(s.personality.cautious, 10);
           s.personality.arrogant = fairAdd(s.personality.arrogant, -10);
+          s.personality.openness = fairAdd(s.personality.openness, -10);
         },
         nextSceneId: 'prologue_coda',
       },
@@ -2501,12 +2565,13 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
         id: 'costume_intimidating',
         label:
           'Something that ends arguments. Dark, armored, with a face that isn’t a face. You want anyone who sees you coming to have already decided not to try.',
-        hint: { kind: 'stat', label: 'Aggressive +12 · Harsh +10' },
+        hint: { kind: 'stat', label: 'Aggressive +12 · Harsh +10 · Guarded +8' },
         effect: (s) => {
           s.civilian.costumeSummary = 'Dark armored plating with a featureless visor helm';
           s.civilian.unmaskedIdentity = false;
           s.personality.aggressive = fairAdd(s.personality.aggressive, 12);
           s.personality.kind = fairAdd(s.personality.kind, -10);
+          s.personality.openness = fairAdd(s.personality.openness, -8);
         },
         nextSceneId: 'prologue_coda',
       },
@@ -2514,12 +2579,13 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
         id: 'costume_no_mask',
         label:
           'Nothing. No mask. Just your own coat and your own face. If someone wants to know who you are, let them try to do something about it.',
-        hint: { kind: 'stat', label: 'Unmasked Identity · Arrogant +10 · Impulsive +12' },
+        hint: { kind: 'stat', label: 'Unmasked Identity · Bold +10 · Impulsive +12 · Open +12' },
         effect: (s) => {
           s.civilian.costumeSummary = 'No mask—your own winter coat and your own bare face';
           s.civilian.unmaskedIdentity = true;
           s.personality.arrogant = fairAdd(s.personality.arrogant, 10);
           s.personality.cautious = fairAdd(s.personality.cautious, -12);
+          s.personality.openness = fairAdd(s.personality.openness, 12);
           recordHiddenMemory(s, {
             id: 'prologue_costume_no_mask',
             subject: 'fairfield_streets',
@@ -2579,12 +2645,19 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
         s.completedChapters.push('act1_prologue');
       }
     },
-    paragraphs: () => [
-      'It’s a Thursday night in late December, a little before midnight. The snow on Hollis Street has gone gray under the streetlights. You’re walking home from somewhere you shouldn’t have been, cold all the way to the bone, thinking about nothing more than sleep.',
-      'Then you hear it, under the hum of the city.',
-      'It’s a long, low groan, deep in the brick, like a ship’s hull bending. Then a sharp crack, and then another. You know the sound before you understand it. Some part of you has been listening for it since September, every time you passed that crack on the stairs.',
-      'A building on Hollis Street is starting to come down.',
-    ],
+    paragraphs: (s) => {
+      const origin = getOriginReactivity(s);
+      const lines = [
+        'It’s a Thursday night in late December, a little before midnight. The snow on Hollis Street has gone gray under the streetlights. You’re walking home from somewhere you shouldn’t have been, cold all the way to the bone, thinking about nothing more than sleep.',
+        'Then you hear it, under the hum of the city.',
+        'It’s a long, low groan, deep in the brick, like a ship’s hull bending. Then a sharp crack, and then another. You know the sound before you understand it. Some part of you has been listening for it since September, every time you passed that crack on the stairs.',
+      ];
+      if (origin) {
+        lines.push(origin.codaCollapseSense);
+      }
+      lines.push(getCodaVoiceLine(s), 'A building on Hollis Street is starting to come down.');
+      return lines;
+    },
     choices: [
       {
         id: 'coda_to_ch1',

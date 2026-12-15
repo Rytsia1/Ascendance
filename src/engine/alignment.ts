@@ -7,8 +7,15 @@ import type {
   CoreAlignment,
   GameState,
   PerceivedAlignment,
+  Personality,
   StartingMotivationId,
 } from '../types/gameState';
+import {
+  getPersonalityVoiceProfile,
+  type PersonalityVoiceProfile,
+} from './personalityVoice';
+
+export { getPersonalityVoiceProfile, type PersonalityVoiceProfile };
 
 export const CORE_ALIGNMENTS: readonly CoreAlignment[] = ['hero', 'vigilante', 'villain'] as const;
 
@@ -101,6 +108,22 @@ export function formatAlignmentName(value: AlignmentPath | PerceivedAlignment): 
   if (value === 'villain') return 'Villain';
   if (value === 'unknown') return 'Unknown';
   return 'Uncommitted';
+}
+
+/**
+ * External perception gate for official Fairfield PD / UHA contacts:
+ * Access depends on what UHA/PD actually believes about you (dossier perception),
+ * NOT on an internal moral label—so double-life & pragmatic playstyles remain open.
+ */
+export function canAccessOfficialContact(alignment: AlignmentState): boolean {
+  return alignment.uhaPerception !== 'villain';
+}
+
+/**
+ * Derives a non-moral internal personality compass independent of public/faction labels.
+ */
+export function getPersonalityCompassProfile(personality: Personality): PersonalityVoiceProfile {
+  return getPersonalityVoiceProfile(personality);
 }
 
 export function syncAlignmentMirrors(state: GameState): void {
@@ -296,7 +319,7 @@ export function getIdentityTensionProfile(alignment: AlignmentState): IdentityTe
       id: 'wolf_in_sheeps_clothing',
       title: 'Wolf in Sheep’s Clothing',
       summary:
-        'Both Fairfield citizens and the UHA believe you are a rising hero, completely blind to the ruthless games you play behind closed doors.',
+        'Both Fairfield citizens and the UHA read you as a rising hero, completely unaware of the self-serving games you run behind closed doors.',
       severity: 'fractured',
     };
   }
@@ -306,7 +329,7 @@ export function getIdentityTensionProfile(alignment: AlignmentState): IdentityTe
       id: 'public_darling_uha_suspect',
       title: 'Public Darling, UHA Suspect',
       summary:
-        'Ordinary Fairfielders still cheer your name, but Detective Halloway and UHA analysts are quietly assembling a darker dossier behind the scenes.',
+        'Ordinary Fairfielders still cheer your name, while Detective Halloway and UHA analysts quietly build a darker case file behind the scenes.',
       severity: 'fractured',
     };
   }
@@ -316,7 +339,7 @@ export function getIdentityTensionProfile(alignment: AlignmentState): IdentityTe
       id: 'misunderstood_outlaw',
       title: 'Misunderstood Outlaw',
       summary:
-        'Your intentions remain anchored in protecting people, yet harsh fallout and messy optics have branded you a menace in the city’s eyes.',
+        'Your personal compass still leans toward protecting people, yet harsh fallout and messy optics have branded you a menace in the city’s eyes.',
       severity: 'fractured',
     };
   }
@@ -338,7 +361,7 @@ export function getIdentityTensionProfile(alignment: AlignmentState): IdentityTe
     return {
       id: 'double_life_strain',
       title: 'Double-Life Strain',
-      summary: `Who you really are (${formatAlignmentName(trueAlignment)}) is drifting away from the mask Fairfield and the UHA think they know.`,
+      summary: `Your inner compass (${formatAlignmentName(trueAlignment)}) is pulling apart from the reputation Fairfield and the UHA have pinned on you.`,
       severity: 'strained',
     };
   }

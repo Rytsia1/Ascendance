@@ -209,6 +209,7 @@ export const PersonalitySchema = z.object({
   kind: finiteNumber,
   cautious: finiteNumber,
   moralAxis: finiteNumber,
+  openness: finiteNumber.default(50),
 });
 
 export const RelationshipsSchema = z.object({

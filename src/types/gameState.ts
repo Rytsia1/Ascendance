@@ -200,12 +200,13 @@ export interface Skills {
 }
 
 export interface Personality {
-  arrogant: number;     // vs Humble (100 - arrogant)
-  aggressive: number;   // vs Peaceful
-  charismatic: number;  // vs Awkward
-  kind: number;         // vs Harsh
-  cautious: number;     // vs Impulsive
-  moralAxis: number;    // Paladin/Pragmatic (100) vs Vigilante/Ruthless (0)
+  arrogant: number;     // Bold/Arrogant (100) vs Humble (0)
+  aggressive: number;   // Aggressive (100) vs Peaceful (0)
+  charismatic: number;  // Charismatic (100) vs Awkward (0)
+  kind: number;         // Kind (100) vs Harsh (0)
+  cautious: number;     // Calculating/Cautious (100) vs Impulsive (0)
+  moralAxis: number;    // Idealist (100) vs Pragmatic (0)
+  openness: number;     // Open (100) vs Guarded (0)
 }
 
 export interface Relationships {

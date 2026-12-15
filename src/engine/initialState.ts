@@ -117,6 +117,7 @@ export function createInitialGameState(): GameState {
       kind: 50,
       cautious: 50,
       moralAxis: 50,
+      openness: 50,
     },
     relationships: {
       detectiveHalloway: 50,
