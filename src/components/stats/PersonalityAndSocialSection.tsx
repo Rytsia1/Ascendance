@@ -73,7 +73,7 @@ export const PersonalityAndSocialSection: React.FC<PersonalityAndSocialSectionPr
       <section className="stats-section">
         <h3>Fairfield Contacts & Standing</h3>
         <PercentBar
-          label="Detective Claire Halloway (Fairfield PD)"
+          label="Detective Nora Halloway (Fairfield PD)"
           value={relationships.detectiveHalloway}
         />
         <PercentBar

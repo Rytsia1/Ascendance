@@ -112,7 +112,48 @@ export interface FamilyState {
 
 export type Pronouns = 'he' | 'she' | 'they';
 
-export type HomeType = 'walkup_412' | 'rowhouse_hollis' | 'basement_studio' | 'shared_flat';
+export type HomeType =
+  | 'basement_studio'
+  | 'shared_flat'
+  | 'walkup_412'
+  | 'rowhouse_hollis'
+  | 'cutler_loft'
+  | 'meridian_highrise'
+  | 'meridian_penthouse';
+
+export type HighSchoolCrushId =
+  | 'alice'
+  | 'claire'
+  | 'maya'
+  | 'damian'
+  | 'thomas'
+  | 'julian'
+  | 'none';
+
+export type HighSchoolAchievementId =
+  | 'varsity_athletics'
+  | 'academic_robotics'
+  | 'school_paper'
+  | 'theater_social'
+  | 'street_shifts'
+  | 'clinic_volunteer';
+
+export type PostHsPathId =
+  | 'college'
+  | 'trades_work'
+  | 'military'
+  | 'street_hustle'
+  | 'family_caretaker';
+
+export interface LifeBackgroundState {
+  age: number;
+  childhoodPrimary?: keyof Attributes;
+  childhoodSecondary?: keyof Attributes;
+  childhoodWeakness?: keyof Attributes;
+  highSchoolCrush?: HighSchoolCrushId;
+  highSchoolAchievement?: HighSchoolAchievementId;
+  postHsPath?: PostHsPathId;
+}
 
 export type OccupationId =
   | 'transit_tech'
@@ -334,6 +375,12 @@ export type MemorySubject =
   | 'ocampo'
   | 'reuben'
   | 'eli'
+  | 'crush_alice'
+  | 'crush_claire'
+  | 'crush_maya'
+  | 'crush_damian'
+  | 'crush_thomas'
+  | 'crush_julian'
   | 'family'
   | 'family_joshua'
   | 'family_amanda'
@@ -387,6 +434,7 @@ export interface GameState {
   allForOneUnlocked: boolean;
   cheatAutoFinishWork: boolean;
   childhoodBackground: ChildhoodBackground;
+  background?: LifeBackgroundState;
   family: FamilyState;
   powerOrigin: PowerOriginId | null;
   alignmentPath: AlignmentPath;

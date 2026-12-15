@@ -395,6 +395,36 @@ describe('Resilient Save System (Zod v4, Migrations, Sanitization, Recovery & Qu
     }
   });
 
+  it('round-trips LifeBackgroundState (age 24, childhood traits, HS crush, post-HS path) and 7-tier HomeType with v4 defaults', () => {
+    const state = createInitialGameState();
+    state.civilian.homeType = 'meridian_penthouse';
+    state.background = {
+      age: 24,
+      childhoodPrimary: 'agility',
+      childhoodSecondary: 'intelligence',
+      childhoodWeakness: 'strength',
+      highSchoolCrush: 'maya',
+      highSchoolAchievement: 'school_paper',
+      postHsPath: 'military',
+    };
+
+    const exported = exportSaveToJson(state);
+    const imported = importSaveFromJson(exported);
+    expect(imported.ok).toBe(true);
+    if (imported.ok) {
+      expect(imported.state.civilian.homeType).toBe('meridian_penthouse');
+      expect(imported.state.background).toEqual(state.background);
+    }
+
+    const olderV4 = structuredClone(createInitialGameState()) as unknown as Record<string, unknown>;
+    delete olderV4.background;
+    const recovered = parseAndRecoverSave(olderV4);
+    expect(recovered.ok).toBe(true);
+    if (recovered.ok) {
+      expect(recovered.state.background).toEqual({ age: 24 });
+    }
+  });
+
   it('defaults reduceMotion to false for legacy user settings and persists reduceMotion updates', () => {
     localStorage.setItem(
       SETTINGS_KEY,

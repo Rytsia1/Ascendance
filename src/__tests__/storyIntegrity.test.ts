@@ -122,32 +122,47 @@ describe('Ascendance 4-Act Book Integrity, Dynamic Lazy Loading & End-to-End Flo
     }
   });
 
-  it('traverses full 6-section Prologue: Before (Home Type, Mixed NY/Household Family, 6 Jobs, First Night), Ch.1 & Hub', async () => {
+  it('traverses full 7-section chronological Prologue (Age 11->24, Childhood +/-, Crushes, Post-HS, 7-Tier Money Housing), Ch.1 & Hub', async () => {
     const registry = await loadAllScenes();
     let state = createInitialGameState();
+    const baseStr = state.attributes.strength;
+    const baseInt = state.attributes.intelligence;
+    const basePsy = state.attributes.psyche;
 
-    // Setup: Title -> Editorial Disclaimer -> Section 1 Morning -> Home Type -> Identity -> 6 Jobs
+    // Setup: Title -> Editorial Disclaimer -> Section 1 Age 11 Breaking Day Sky -> Identity
     state = await executeChoiceAsync(state, registry.title_screen.choices![0], false);
     expect(state.currentSceneId).toBe('story_disclaimer');
     state = await executeChoiceAsync(state, registry.story_disclaimer.choices![0], false);
-    expect(state.currentSceneId).toBe('prologue_morning');
-    state = await executeChoiceAsync(state, registry.prologue_morning.choices![0], false);
-    expect(state.currentSceneId).toBe('prologue_home');
-
-    // Pick Narrow Brick Rowhouse on Hollis St
-    state = await executeChoiceAsync(state, registry.prologue_home.choices![1], false);
-    expect(state.civilian.homeType).toBe('rowhouse_hollis');
+    expect(state.currentSceneId).toBe('prologue_childhood_sky');
+    state = await executeChoiceAsync(state, registry.prologue_childhood_sky.choices![0], false);
     expect(state.currentSceneId).toBe('identity_name');
 
     state.civilian.firstName = 'Jordan';
     state.civilian.surname = 'Voss';
     state = await transitionToSceneAsync(state, 'identity_pronouns', false);
     state = await executeChoiceAsync(state, registry.identity_pronouns.choices![0], false);
-    expect(state.currentSceneId).toBe('prologue_occupation');
+    expect(state.currentSceneId).toBe('prologue_childhood_strength');
 
-    // Pick Fairfield Transit Authority, Maintenance (transit_tech)
-    state = await executeChoiceAsync(state, registry.prologue_occupation.choices![0], false);
-    expect(state.civilian.occupation).toBe('transit_tech');
+    // Childhood Primary (+10 STR), Secondary (+4 INT, STR hidden), Weakness (-2 PSY, STR & INT hidden)
+    state = await executeChoiceAsync(state, registry.prologue_childhood_strength.choices![0], false);
+    expect(state.attributes.strength).toBe(baseStr + 10);
+    expect(state.background?.childhoodPrimary).toBe('strength');
+    expect(state.currentSceneId).toBe('prologue_childhood_secondary');
+
+    const secChoices = registry.prologue_childhood_secondary.choices!;
+    expect(secChoices.find((c) => c.id === 'child_secondary_strength')!.visible!(state)).toBe(false);
+    const secInt = secChoices.find((c) => c.id === 'child_secondary_intelligence')!;
+    expect(secInt.visible!(state)).toBe(true);
+    state = await executeChoiceAsync(state, secInt, false);
+    expect(state.attributes.intelligence).toBe(baseInt + 4);
+    expect(state.currentSceneId).toBe('prologue_childhood_weakness');
+
+    const weakChoices = registry.prologue_childhood_weakness.choices!;
+    expect(weakChoices.find((c) => c.id === 'child_weakness_strength')!.visible!(state)).toBe(false);
+    expect(weakChoices.find((c) => c.id === 'child_weakness_intelligence')!.visible!(state)).toBe(false);
+    const weakPsy = weakChoices.find((c) => c.id === 'child_weakness_psyche')!;
+    state = await executeChoiceAsync(state, weakPsy, false);
+    expect(state.attributes.psyche).toBe(basePsy - 2);
     expect(state.currentSceneId).toBe('prologue_family_joshua');
 
     // Mixed family: Joshua deceased, Amanda alive, Brian deceased, Rosemary alive
@@ -169,14 +184,62 @@ describe('Ascendance 4-Act Book Integrity, Dynamic Lazy Loading & End-to-End Flo
     expect(getHouseholdFamilyMembers(state).map((m) => m.id)).toEqual(['rosemary']);
     expect(state.family.amanda.location).toBe('out_of_city');
     expect(state.family.amanda.cityName).toBe('New York');
+    expect(state.currentSceneId).toBe('prologue_hs_crush');
+
+    // High School Crush: 3 female (Alice, Claire, Maya) + 3 male (Damian, Thomas, Julian) + Nobody
+    const crushIds = registry.prologue_hs_crush.choices!.map((c) => c.id);
+    expect(crushIds).toEqual([
+      'hs_crush_alice',
+      'hs_crush_claire',
+      'hs_crush_maya',
+      'hs_crush_damian',
+      'hs_crush_thomas',
+      'hs_crush_julian',
+      'hs_crush_none',
+    ]);
+    const claireChoice = registry.prologue_hs_crush.choices!.find((c) => c.id === 'hs_crush_claire')!;
+    state = await executeChoiceAsync(state, claireChoice, false);
+    expect(state.background?.highSchoolCrush).toBe('claire');
+    expect(state.memories.some((m) => m.id === 'prologue_hs_crush_claire')).toBe(true);
+    expect(state.currentSceneId).toBe('prologue_hs_achievement');
+
+    // High School Achievement (Robotics) -> Post-HS Path (Military: +$2,500)
+    state = await executeChoiceAsync(state, registry.prologue_hs_achievement.choices![1], false);
+    expect(state.background?.highSchoolAchievement).toBe('academic_robotics');
+    expect(state.currentSceneId).toBe('prologue_post_hs');
+
+    const moneyBeforePostHs = state.money;
+    const militaryChoice = registry.prologue_post_hs.choices!.find((c) => c.id === 'post_hs_military')!;
+    state = await executeChoiceAsync(state, militaryChoice, false);
+    expect(state.background?.postHsPath).toBe('military');
+    expect(state.background?.age).toBe(24);
+    expect(state.money).toBe(moneyBeforePostHs + 2500);
+    expect(state.currentSceneId).toBe('prologue_morning');
+
+    // Section 2: Age 24 Morning -> 6 Occupations -> Need
+    state = await executeChoiceAsync(state, registry.prologue_morning.choices![0], false);
+    expect(state.currentSceneId).toBe('prologue_occupation');
+    state = await executeChoiceAsync(state, registry.prologue_occupation.choices![0], false);
+    expect(state.civilian.occupation).toBe('transit_tech');
     expect(state.currentSceneId).toBe('prologue_need');
 
-    // Need -> Commute -> Phone Buzz (Rosemary) -> Shift -> Stone Find -> Instinct -> Magliblirium
+    // Need -> Commute -> Phone Buzz (verify High School Crush text is visible!) -> Shift -> Stone -> Power Forge
     state = await executeChoiceAsync(state, registry.prologue_need.choices![0], false);
     expect(state.currentSceneId).toBe('prologue_commute');
     state = await executeChoiceAsync(state, registry.prologue_commute.choices![0], false);
     expect(state.currentSceneId).toBe('prologue_commute_text');
-    state = await executeChoiceAsync(state, registry.prologue_commute_text.choices![0], false);
+
+    const crushTextChoice = registry.prologue_commute_text.choices!.find(
+      (c) => c.id === 'bond_hs_crush',
+    )!;
+    expect(crushTextChoice.visible!(state)).toBe(true);
+    const crushTextLabel =
+      typeof crushTextChoice.label === 'function'
+        ? crushTextChoice.label(state)
+        : crushTextChoice.label;
+    expect(crushTextLabel).toContain('Claire');
+
+    state = await executeChoiceAsync(state, crushTextChoice, false);
     expect(state.currentSceneId).toBe('prologue_shift');
     state = await executeChoiceAsync(state, registry.prologue_shift.choices![0], false);
     expect(state.currentSceneId).toBe('prologue_stone_find');
@@ -189,7 +252,7 @@ describe('Ascendance 4-Act Book Integrity, Dynamic Lazy Loading & End-to-End Flo
     expect(state.powerOrigin).toBe('inventor');
     expect(state.currentSceneId).toBe('prologue_power_forge');
 
-    // Section 5: First Night (Rosemary is down the hall!) -> Fire Escape Motivation (Hero)
+    // Section 6: First Night (Rosemary is down the hall!) -> Fire Escape Motivation (Hero)
     state = await transitionToSceneAsync(state, 'prologue_first_night', false);
     expect(
       registry.prologue_first_night.paragraphs(state).some((p) => p.includes('Rosemary')),
@@ -201,9 +264,32 @@ describe('Ascendance 4-Act Book Integrity, Dynamic Lazy Loading & End-to-End Flo
     expect(state.alignment.startingMotivation).toBe('protect_fairfield');
     expect(state.alignment.trueAlignment).toBe('hero');
 
-    // Section 6: Three Months Later -> Alias -> Costume (no_mask!) -> Hollis Street Coda -> Ch.1
+    // Section 7: Three Months Later (+$900 cushion) -> 7-Tier Money-Gated Housing
     state = await executeChoiceAsync(state, registry.prologue_timeskip.choices![0], false);
+    expect(state.currentSceneId).toBe('prologue_home');
+
+    const homeChoices = registry.prologue_home.choices!;
+    expect(homeChoices).toHaveLength(7);
+
+    // Verify Basement Studio never soft-locks even at $0, and Meridian Penthouse ($6,000) is gated by money
+    const brokeProbe = { ...state, money: 0 };
+    const basementOpt = homeChoices.find((c) => c.id === 'home_basement_studio')!;
+    const penthouseOpt = homeChoices.find((c) => c.id === 'home_meridian_penthouse')!;
+    expect(basementOpt.selectable!(brokeProbe)).toBe(true);
+    expect(penthouseOpt.selectable!(state)).toBe(false);
+    expect(penthouseOpt.selectable!({ ...state, money: 6500 })).toBe(true);
+
+    // Choose Cutler Yards Riverfront Loft ($2,200) using Military + 3-month savings
+    const loftOpt = homeChoices.find((c) => c.id === 'home_cutler_loft')!;
+    expect(loftOpt.selectable!(state)).toBe(true);
+    const moneyBeforeLease = state.money;
+    state = await executeChoiceAsync(state, loftOpt, false);
+    expect(state.civilian.homeType).toBe('cutler_loft');
+    expect(state.civilian.monthlyRent).toBe(2200);
+    expect(state.money).toBe(moneyBeforeLease - 2200);
     expect(state.currentSceneId).toBe('prologue_alias');
+
+    // Alias -> Costume (no_mask!) -> Hollis Street Coda -> Ch.1
     state.civilian.alias = 'Arcforge';
     state = await transitionToSceneAsync(state, 'prologue_costume', false);
     const noMaskChoice = registry.prologue_costume.choices!.find(

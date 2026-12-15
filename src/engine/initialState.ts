@@ -20,6 +20,7 @@ export function createInitialGameState(): GameState {
     allForOneUnlocked: false,
     cheatAutoFinishWork: false,
     childhoodBackground: 'undecided',
+    background: { age: 24 },
     family: {
       joshua: { alive: true, relationship: 60, location: 'fairfield' },
       amanda: { alive: true, relationship: 65, location: 'fairfield' },

@@ -257,7 +257,7 @@ export const HUB_SOCIAL_SCENES: Record<string, SceneNode> = {
     choices: [
       {
         id: 'social_halloway',
-        label: 'Meet Detective Claire Halloway behind Precinct 4 to share notes on Ironjacks suppliers.',
+        label: 'Meet Detective Nora Halloway behind Precinct 4 to share notes on Ironjacks suppliers.',
         visible: (s) => s.alignmentPath !== 'villain',
         hint: { kind: 'relationship', label: '1 Slot · PD/UHA · Hero +4 · Halloway +18, Public Trust +8' },
         effect: (s) => {

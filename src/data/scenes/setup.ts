@@ -57,7 +57,7 @@ export const SETUP_SCENES: Record<string, SceneNode> = {
       {
         id: 'disclaimer_accept',
         label: 'Begin Prologue: Before.',
-        nextSceneId: 'prologue_morning',
+        nextSceneId: 'prologue_childhood_sky',
       },
       {
         id: 'disclaimer_back',
@@ -139,10 +139,10 @@ export const SETUP_SCENES: Record<string, SceneNode> = {
     actNumber: 1,
     chapterNumber: 0,
     chapterTitle: 'Prologue: Before',
-    heading: 'The Badge on the Dresser',
+    heading: 'Your Name',
     paragraphs: () => [
-      'On the dresser, propped against the mirror, your work badge shows your face looking about as rested as you feel.',
-      'What first name is printed under the laminate?',
+      'You are eleven, standing in the damp September air with your sleeves pulled over your knuckles, watching the last amber streak go dark over Lake Michigan.',
+      'What is your first name?',
     ],
     input: {
       id: 'first_name_input',
@@ -197,7 +197,7 @@ export const SETUP_SCENES: Record<string, SceneNode> = {
       effect: (s) => {
         s.civilian.pronouns = p;
       },
-      nextSceneId: 'prologue_occupation',
+      nextSceneId: 'prologue_childhood_strength',
     })),
   },
 };

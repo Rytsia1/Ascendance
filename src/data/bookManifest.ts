@@ -36,10 +36,10 @@ export const BOOK_ACTS: readonly BookActEntry[] = [
         actNumber: 1,
         chapterNumber: 0,
         title: 'Prologue: Before',
-        subtitle: 'Breaking Day on Hollis Street, family, Magliblirium, and three months in the quiet.',
+        subtitle: 'Growing up in Fairfield (Age 11 to 24), Breaking Day on Hollis Street, Magliblirium, and three months in the quiet.',
         status: 'playable',
         chunkId: 'prologue',
-        entrySceneId: 'prologue_morning',
+        entrySceneId: 'prologue_childhood_sky',
       },
       {
         id: 'act1_ch1',

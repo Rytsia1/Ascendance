@@ -503,7 +503,7 @@ export const CHAPTER1_SCENES: Record<string, SceneNode> = {
     },
     paragraphs: (s) => {
       const lines = [
-        'An unmarked sedan skids to a halt across the alley mouth. Detective Claire Halloway—Fairfield PD Major Crimes, rain streaming off a worn wool coat—steps out with one hand resting near her holster, scanning the wreckage.',
+        'An unmarked sedan skids to a halt across the alley mouth. Detective Nora Halloway—Fairfield PD Major Crimes, rain streaming off a worn wool coat—steps out with one hand resting near her holster, scanning the wreckage.',
         `"Hold right there!" Halloway calls out, her eyes flicking from you to the spilled Ironjacks cash duffel—at least $1,500 in dirty bills—and back to Mr. Alvarez peering from his doorway. "No registration laws doesn't mean no laws at all, ${s.civilian.alias}. Tell me what I'm looking at."`,
       ];
       if (s.powers.hasTelepathy || s.powers.hasEmotionManipulation) {

@@ -1,5 +1,10 @@
 import React from 'react';
-import type { GameState } from '../../types/gameState';
+import type {
+  GameState,
+  HighSchoolAchievementId,
+  HighSchoolCrushId,
+  PostHsPathId,
+} from '../../types/gameState';
 import { ORIGIN_BY_ID } from '../../data/origins';
 import {
   formatAlignmentName,
@@ -22,6 +27,33 @@ const CHILDHOOD_LABELS: Record<GameState['childhoodBackground'], string> = {
   oakridge: 'Oakridge, Fairfield City',
 };
 
+const HS_CRUSH_LABELS: Record<HighSchoolCrushId, string> = {
+  alice: 'Alice',
+  claire: 'Claire',
+  maya: 'Maya',
+  damian: 'Damian',
+  thomas: 'Thomas',
+  julian: 'Julian',
+  none: 'Nobody',
+};
+
+const HS_ACHIEVEMENT_LABELS: Record<HighSchoolAchievementId, string> = {
+  varsity_athletics: 'Varsity Track & Boxing Gym',
+  academic_robotics: 'Honors Lab & Robotics Club',
+  school_paper: 'School Newspaper & Debate',
+  theater_social: 'Theater Crew & Social Circle',
+  street_shifts: 'After-School Shifts & Alley Scraps',
+  clinic_volunteer: 'Neighborhood Clinic Volunteer',
+};
+
+const POST_HS_LABELS: Record<PostHsPathId, string> = {
+  college: 'College & Night Shifts',
+  trades_work: 'Trades & Rail Yards',
+  military: 'Military Service',
+  street_hustle: 'Street Hustle & Drifting',
+  family_caretaker: 'Family Caretaker',
+};
+
 export const IdentityAndOpsSection: React.FC<IdentityAndOpsSectionProps> = ({ state }) => {
   const hpPct = Math.round((state.hp / state.maxHp) * 100);
   const originName = state.powerOrigin ? ORIGIN_BY_ID[state.powerOrigin]?.name : 'Unawakened';
@@ -35,6 +67,17 @@ export const IdentityAndOpsSection: React.FC<IdentityAndOpsSectionProps> = ({ st
       : motMeta.shortLabel
     : 'Not yet chosen';
 
+  const bg = state.background;
+  const hsParts: string[] = [];
+  if (bg?.highSchoolAchievement) {
+    hsParts.push(HS_ACHIEVEMENT_LABELS[bg.highSchoolAchievement]);
+  }
+  if (bg?.highSchoolCrush && bg.highSchoolCrush !== 'none') {
+    hsParts.push(`Remembered: ${HS_CRUSH_LABELS[bg.highSchoolCrush]}`);
+  } else if (bg?.highSchoolCrush === 'none' && hsParts.length === 0) {
+    hsParts.push('Kept to yourself');
+  }
+
   return (
     <>
       <section className="stats-section">
@@ -42,10 +85,22 @@ export const IdentityAndOpsSection: React.FC<IdentityAndOpsSectionProps> = ({ st
         <div className="stat-grid-kv">
           <span className="stat-k">Civilian Name</span>
           <span className="stat-v">
-            {state.civilian.firstName} {state.civilian.surname}
+            {state.civilian.firstName} {state.civilian.surname} (Age {bg?.age ?? 24})
           </span>
           <span className="stat-k">Hometown Roots</span>
           <span className="stat-v">{CHILDHOOD_LABELS[state.childhoodBackground]}</span>
+          {hsParts.length > 0 && (
+            <>
+              <span className="stat-k">High School</span>
+              <span className="stat-v">{hsParts.join(' · ')}</span>
+            </>
+          )}
+          {bg?.postHsPath && (
+            <>
+              <span className="stat-k">Ages 18–24</span>
+              <span className="stat-v">{POST_HS_LABELS[bg.postHsPath]}</span>
+            </>
+          )}
           <span className="stat-k">Classification</span>
           <span className="stat-v">
             {state.powerTierLabel} ({originName})

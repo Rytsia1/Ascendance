@@ -101,11 +101,59 @@ export const FamilySchema = z.object({
 });
 
 export const HomeTypeSchema = z.enum([
-  'walkup_412',
-  'rowhouse_hollis',
   'basement_studio',
   'shared_flat',
+  'walkup_412',
+  'rowhouse_hollis',
+  'cutler_loft',
+  'meridian_highrise',
+  'meridian_penthouse',
 ]);
+
+export const AttributeKeySchema = z.enum([
+  'strength',
+  'agility',
+  'endurance',
+  'intelligence',
+  'psyche',
+]);
+
+export const HighSchoolCrushSchema = z.enum([
+  'alice',
+  'claire',
+  'maya',
+  'damian',
+  'thomas',
+  'julian',
+  'none',
+]);
+
+export const HighSchoolAchievementSchema = z.enum([
+  'varsity_athletics',
+  'academic_robotics',
+  'school_paper',
+  'theater_social',
+  'street_shifts',
+  'clinic_volunteer',
+]);
+
+export const PostHsPathSchema = z.enum([
+  'college',
+  'trades_work',
+  'military',
+  'street_hustle',
+  'family_caretaker',
+]);
+
+export const LifeBackgroundSchema = z.object({
+  age: z.number().int().min(16).max(99).default(24),
+  childhoodPrimary: AttributeKeySchema.optional(),
+  childhoodSecondary: AttributeKeySchema.optional(),
+  childhoodWeakness: AttributeKeySchema.optional(),
+  highSchoolCrush: HighSchoolCrushSchema.optional(),
+  highSchoolAchievement: HighSchoolAchievementSchema.optional(),
+  postHsPath: PostHsPathSchema.optional(),
+});
 
 export const PronounsSchema = z.enum(['he', 'she', 'they']);
 export const OccupationSchema = z.enum([
@@ -324,6 +372,12 @@ export const MemorySubjectSchema = z.enum([
   'ocampo',
   'reuben',
   'eli',
+  'crush_alice',
+  'crush_claire',
+  'crush_maya',
+  'crush_damian',
+  'crush_thomas',
+  'crush_julian',
   'family',
   'family_joshua',
   'family_amanda',
@@ -376,6 +430,7 @@ export const GameStateSchema = z.object({
   allForOneUnlocked: z.boolean().default(false),
   cheatAutoFinishWork: z.boolean().default(false),
   childhoodBackground: ChildhoodBackgroundSchema,
+  background: LifeBackgroundSchema.default({ age: 24 }),
   family: FamilySchema,
   powerOrigin: z.string().nullable(),
   alignmentPath: AlignmentPathSchema,

@@ -1,4 +1,14 @@
-import type { GameState, HomeType, OccupationId, PowerOriginId } from '../../../types/gameState';
+import type {
+  Attributes,
+  GameState,
+  HighSchoolAchievementId,
+  HighSchoolCrushId,
+  HomeType,
+  MemorySubject,
+  OccupationId,
+  PostHsPathId,
+  PowerOriginId,
+} from '../../../types/gameState';
 import type { SceneNode } from '../../../types/scene';
 import {
   addAttribute,
@@ -111,39 +121,240 @@ const PROLOGUE_OCCUPATIONS: Record<
   },
 };
 
+const HOME_TIER_ORDER: readonly HomeType[] = [
+  'basement_studio',
+  'shared_flat',
+  'walkup_412',
+  'rowhouse_hollis',
+  'cutler_loft',
+  'meridian_highrise',
+  'meridian_penthouse',
+];
+
 const HOME_OPTIONS: Record<
   HomeType,
   { label: string; apartment: string; rent: number; prose: string }
 > = {
+  basement_studio: {
+    label:
+      'A basement studio under 412 Hollis Street, Old Ward ($850/month). Half-windows level with the sidewalk, damp brick along the back wall, and pipes overhead that rattle whenever anyone on the third floor runs the tap. Cheap, quiet, and mostly dark even at noon.',
+    apartment: '412 Hollis Street, Unit B (Basement Studio)',
+    rent: 850,
+    prose: 'your basement studio under 412 Hollis',
+  },
+  shared_flat: {
+    label:
+      'A shared walk-up flat at 412 Hollis Street, Old Ward ($1,050/month). Two small bedrooms off a narrow hall, a fridge covered in stray magnets, and walls thin enough that nobody in the unit ever keeps a secret for long.',
+    apartment: '412 Hollis Street, Unit 3A (Shared Flat)',
+    rent: 1050,
+    prose: 'your shared flat at 412 Hollis',
+  },
   walkup_412: {
     label:
-      'A third-floor walk-up at 412 Hollis Street, over Ocampo’s Wash & Fold. Two rooms, plus a kitchen that is really a hallway with a stove in it. The cornerstone says 1911. The floors slope toward the street, so a coin dropped by the bed ends up under the window.',
+      'Your third-floor walk-up at 412 Hollis Street, Old Ward ($1,350/month). Over Ocampo’s Wash & Fold. Sloping floors, banging radiator, and the crack in the stairwell plaster—still yours if you can cover the new owners’ rate.',
     apartment: '412 Hollis Street, Old Ward (3rd-Floor Walk-Up)',
     rent: 1350,
     prose: 'your third-floor walk-up over Ocampo’s',
   },
   rowhouse_hollis: {
     label:
-      'A narrow brick rowhouse two doors down from Ocampo’s. Two cramped stories, steep stairs, and a porch step that gives an inch when it rains. It has been in the family longer than anyone remembers, though the property taxes and upkeep never stop asking for money.',
+      'A narrow brick rowhouse on Hollis Street, Old Ward ($1,550/month). Two doors down from Ocampo’s. Two cramped stories, steep stairs, a porch step that gives an inch in the rain, and a back door nobody watches.',
     apartment: '418 Hollis Street, Old Ward (Brick Rowhouse)',
-    rent: 1450,
+    rent: 1550,
     prose: 'your narrow brick rowhouse on Hollis Street',
   },
-  basement_studio: {
+  cutler_loft: {
     label:
-      'A basement studio under 412 Hollis Street. Half-windows level with the sidewalk, damp brick along the back wall, and pipes overhead that rattle whenever anyone on the third floor runs the tap. Cheap, quiet, and mostly dark even at noon.',
-    apartment: '412 Hollis Street, Unit B (Basement Studio)',
-    rent: 950,
-    prose: 'your basement studio under 412 Hollis',
+      'A renovated riverfront loft in Cutler Yards ($2,200/month). Exposed steel beams above the old brick warehouses, wide industrial windows facing the freight bridges, and enough open floor space to train without breaking the drywall.',
+    apartment: 'Cutler Yards Riverfront Loft',
+    rent: 2200,
+    prose: 'your riverfront loft in Cutler Yards',
   },
-  shared_flat: {
+  meridian_highrise: {
     label:
-      'A shared walk-up flat at 412 Hollis Street. Two small bedrooms off a narrow hall, a fridge covered in stray magnets, and walls thin enough that nobody in the unit ever really keeps a secret for long.',
-    apartment: '412 Hollis Street, Unit 3A (Shared Flat)',
-    rent: 1050,
-    prose: 'your shared flat at 412 Hollis',
+      'A one-bedroom glass high-rise apartment in downtown Meridian ($3,500/month). Keycard elevator, soundproofed windows twenty floors above Grand Street, and a clear view of the UHA regional tower across the plaza.',
+    apartment: 'Meridian Tower, Floor 20 (High-Rise)',
+    rent: 3500,
+    prose: 'your glass high-rise apartment in Meridian',
+  },
+  meridian_penthouse: {
+    label:
+      'A penthouse overlooking Lake Michigan in Meridian ($6,000/month). Private roof access, wrap-around glass above the clouds, and the kind of silence only serious money buys in Fairfield City.',
+    apartment: 'Meridian Lakeshore Penthouse',
+    rent: 6000,
+    prose: 'your penthouse overlooking Lake Michigan',
   },
 };
+
+const CHILDHOOD_PRIMARY_OPTIONS: Array<{
+  attr: keyof Attributes;
+  label: string;
+}> = [
+  {
+    attr: 'strength',
+    label:
+      'You were unusually strong for your age. First one called to haul crates, move furniture, or shove a stuck freight door.',
+  },
+  {
+    attr: 'agility',
+    label:
+      'You were quick on your feet. Fast around corners, hard to tag, impossible to pin down in an alley.',
+  },
+  {
+    attr: 'endurance',
+    label:
+      'You could take a hit and keep going. Cold mornings, long walks, bruised ribs—you just didn’t stay down.',
+  },
+  {
+    attr: 'intelligence',
+    label:
+      'You were sharp. You figured out broken radios, homework, and adults’ lies before anyone else finished talking.',
+  },
+  {
+    attr: 'psyche',
+    label:
+      'You were stubborn and hard to rattle. When older kids tried to push you around, you stared right back until they blinked.',
+  },
+];
+
+const CHILDHOOD_SECONDARY_OPTIONS: Array<{
+  attr: keyof Attributes;
+  label: string;
+}> = [
+  {
+    attr: 'strength',
+    label: 'You had real physical strength behind your frame.',
+  },
+  {
+    attr: 'agility',
+    label: 'You moved with natural balance and quick reflexes.',
+  },
+  {
+    attr: 'endurance',
+    label: 'You had quiet stamina that outlasted everyone else.',
+  },
+  {
+    attr: 'intelligence',
+    label: 'You picked up books and patterns faster than anyone expected.',
+  },
+  {
+    attr: 'psyche',
+    label: 'You had a calm nerve and an easy way of holding a room.',
+  },
+];
+
+const CHILDHOOD_WEAKNESS_OPTIONS: Array<{
+  attr: keyof Attributes;
+  label: string;
+}> = [
+  {
+    attr: 'strength',
+    label: 'A little slight and underpowered. Heavy lifting and straight-up brawls never came easy.',
+  },
+  {
+    attr: 'agility',
+    label: 'A bit clumsy. Loose floorboards, icy steps, and tight footwork had a way of catching you out.',
+  },
+  {
+    attr: 'endurance',
+    label: 'Short-winded and easy to wear down. Hard blows lingered longer than you ever admitted.',
+  },
+  {
+    attr: 'intelligence',
+    label: 'Scattered with books and theory. Long lectures and dense paperwork always made your eyes glaze over.',
+  },
+  {
+    attr: 'psyche',
+    label: 'Soft-hearted and easy to shake. Loud rooms and cold stares got under your skin faster than they should.',
+  },
+];
+
+const HIGH_SCHOOL_CRUSHES: Array<{
+  id: Exclude<HighSchoolCrushId, 'none'>;
+  name: string;
+  subject: MemorySubject;
+  choiceLabel: string;
+  commuteText: string;
+  timeskipFollowUp: string;
+}> = [
+  {
+    id: 'alice',
+    name: 'Alice',
+    subject: 'crush_alice',
+    choiceLabel:
+      'Alice. Always two chapters ahead of the teacher, ink smudges on her thumb, sharp enough to dismantle an argument in three quiet sentences.',
+    commuteText:
+      'Alice, from Fairfield Central. You haven’t texted since spring. "Breaking Day traffic has Meridian gridlocked. Saw someone who looked like you near the Green Line—still surviving Old Ward? Coffee sometime if you ever stop working."',
+    timeskipFollowUp:
+      'Alice sent one more text in November asking if you were still alive on Hollis Street. You typed half an answer on a cold rooftop and never hit send.',
+  },
+  {
+    id: 'claire',
+    name: 'Claire',
+    subject: 'crush_claire',
+    choiceLabel:
+      'Claire. Track captain with tape wrapped around her ankles, fierce on the starting blocks, laughing like she never ran out of air.',
+    commuteText:
+      'Claire, from high school track. "Ran six miles along the lakefront before the parade barriers went up. Thought of the old Fairfield Central bleachers. Tell me you’re not sitting inside all day."',
+    timeskipFollowUp:
+      'Claire tagged you in an old photo of the Fairfield Central track crew in late November. You stared at how ordinary you looked in it for ten minutes.',
+  },
+  {
+    id: 'maya',
+    name: 'Maya',
+    subject: 'crush_maya',
+    choiceLabel:
+      'Maya. Paint under her fingernails, headphones hanging around her neck, warm and a little reckless—the only one in the Old Ward who treated rules like rough drafts.',
+    commuteText:
+      'Maya, from the Old Ward. "painted a mural on 7th last night before the parade crews could wash the wall. u still on hollis? come look before the city buffs it."',
+    timeskipFollowUp:
+      'The city buffed Maya’s mural on 7th in October; by December there was already a sharper one painted right over the primer.',
+  },
+  {
+    id: 'damian',
+    name: 'Damian',
+    subject: 'crush_damian',
+    choiceLabel:
+      'Damian. Varsity jacket worn thin at the elbows, competitive down to the bone, the guy everyone looked to when a game went sideways.',
+    commuteText:
+      'Damian, from Fairfield Central. "Meridian is a zoo for Breaking Day. Driving past Old Ward later—if you’re off shift early, first round at 6th is on me. Don’t flake."',
+    timeskipFollowUp:
+      'Damian asked twice in November if you were training somewhere because you looked leaner across the shoulders. You blamed the stairs at 412 Hollis.',
+  },
+  {
+    id: 'thomas',
+    name: 'Thomas',
+    subject: 'crush_thomas',
+    choiceLabel:
+      'Thomas. Quiet in the back row with dog-eared notebooks, razor-sharp when he actually spoke, seeing angles nobody else caught.',
+    commuteText:
+      'Thomas, from high school. "Every Breaking Day broadcast quotes the same three UHA talking points. Thought of you—nobody else ever bothered reading the footnotes. How’s Hollis Street holding up?"',
+    timeskipFollowUp:
+      'Thomas emailed you a link to a buried zoning notice about Hollis Street landlords in November, with a single line: "Thought you’d want to see who owns your block."',
+  },
+  {
+    id: 'julian',
+    name: 'Julian',
+    subject: 'crush_julian',
+    choiceLabel:
+      'Julian. Easy smile, dry humor, always knowing a shortcut through every locked door in school—the kind of charm that got him out of trouble twice a week.',
+    commuteText:
+      'Julian, from Fairfield Central. "Tell me you’re skipping the parade. I know a rooftop in Cutler Yards with a clean view of Meridian’s fireworks and zero capes. Say the word."',
+    timeskipFollowUp:
+      'Julian’s name popped up on your phone once in December—"Heard a rumor Old Ward’s getting loud at night. Stay smart"—and nothing after.',
+  },
+];
+
+const HIGH_SCHOOL_CRUSH_BY_ID = Object.fromEntries(
+  HIGH_SCHOOL_CRUSHES.map((c) => [c.id, c]),
+) as Record<Exclude<HighSchoolCrushId, 'none'>, (typeof HIGH_SCHOOL_CRUSHES)[number]>;
+
+function ensureBackground(state: GameState) {
+  if (!state.background) {
+    state.background = { age: 24 };
+  }
+  return state.background;
+}
 
 const ORIGIN_CHOICES: Array<{ id: PowerOriginId; label: string }> = [
   {
@@ -248,76 +459,93 @@ function setAllLivingLocations(
 }
 
 export const PROLOGUE_SCENES: Record<string, SceneNode> = {
-  // ── SECTION 1: MORNING ─────────────────────────────────────────────────────
-  prologue_morning: {
-    id: 'prologue_morning',
+  // ── SECTION 1: GROWING UP IN FAIRFIELD (AGE 11 → 24) ───────────────────────
+  prologue_childhood_sky: {
+    id: 'prologue_childhood_sky',
     actNumber: 1,
     chapterNumber: 0,
     chapterTitle: 'Prologue: Before',
-    heading: '1. Morning',
+    heading: '1. Growing Up in Fairfield',
     paragraphs: () => [
-      'The radiator wakes you before the alarm does. It bangs three times, hard, like someone with a grievance, and then settles into the long wet hiss it keeps up every morning from September to May.',
-      'Hollis Street is already loud outside. A delivery truck idles at the curb. Somebody two blocks over is leaning on a horn. And under all of it, thin and tinny from somebody’s radio, a news voice is saying the two words it will say all day.',
-      'Breaking Day.',
-      'Thirteen years ago tonight, a rock the size of a small mountain was supposed to end the world. It didn’t, because people you will never meet threw machine after machine at the same spot on it until it cracked—no warheads, just metal and speed and math. That is the version everyone learned. The details came out afterward, in pieces, and nobody in the Old Ward ever cared much about them. What people here remember is the sky that night: hundreds of long scratches of light, falling slow and silent over the lake.',
-      'Nobody remembers anyone asking where the pieces landed. Within a few years they knew anyway, because ordinary people kept picking up strange veined stones—scientists named the mineral Magliblirium, though on the street everyone just called it the Philosopher Stone—and some of those people could suddenly lift a bus. No side effects. No catch written on the side of the rock. The heroes came after that, and the United Heroes Alliance that holds them together, and then the other kind. By now it has been thirteen years. The world has had time to get used to it, and mostly it has.',
-      'You swing your legs out of bed. The floor is cold.',
+      'You are eleven years old the night the sky cracks open.',
+      'Nobody in the Old Ward knows what is happening at first—only that every car on Hollis Street stops dead in the crosswalk and people step out onto the asphalt staring northeast over Lake Michigan. Hundreds of thin amber scratches drag slowly across the black water, silent from this far down.',
+      'Later everyone learns the short version: a rock the size of a small mountain was supposed to end the world, and people you will never meet threw unmanned machines at the exact same spot on it until it split in high orbit—no warheads, just metal and speed and math. Nobody asks where the pieces landed until ordinary people begin picking up strange veined stones—scientists name the mineral Magliblirium, though on the street everyone calls it the Philosopher Stone—and walking away able to lift a bus. No side effects. No fine print. Then came the heroes, the United Heroes Alliance, and the other kind.',
+      'You are eleven, standing in the damp September air with your sleeves pulled over your knuckles, watching the streaks fade over the lake.',
     ],
     choices: [
       {
-        id: 'morning_look_around',
-        label: 'Look around the place you wake up in.',
-        nextSceneId: 'prologue_home',
+        id: 'childhood_sky_continue',
+        label: 'Hold on to that night, and remember who you were.',
+        nextSceneId: 'identity_name',
       },
     ],
   },
 
-  prologue_home: {
-    id: 'prologue_home',
+  prologue_childhood_strength: {
+    id: 'prologue_childhood_strength',
     actNumber: 1,
     chapterNumber: 0,
     chapterTitle: 'Prologue: Before',
-    heading: 'Hollis Street, Old Ward',
-    paragraphs: () => ['What kind of place is this?'],
-    choices: (Object.keys(HOME_OPTIONS) as HomeType[]).map((homeType) => {
-      const opt = HOME_OPTIONS[homeType];
-      return {
-        id: `home_${homeType}`,
-        label: opt.label,
-        effect: (s) => {
-          s.civilian.homeType = homeType;
-          s.civilian.apartment = opt.apartment;
-          s.civilian.monthlyRent = opt.rent;
-          s.childhoodBackground = homeType === 'rowhouse_hollis' ? 'east_rail' : 'south_docks';
-          s.flags['prologue_home_type'] = homeType;
-        },
-        nextSceneId: 'identity_name',
-      };
-    }),
+    heading: 'Before the City Changed',
+    paragraphs: (s) => [
+      `Even before anyone in Fairfield knew what a powered person looked like, kids on your block noticed one thing about ${s.civilian.firstName} ${s.civilian.surname} before anything else.`,
+      'Growing up, what were you best known for?',
+    ],
+    choices: CHILDHOOD_PRIMARY_OPTIONS.map((opt) => ({
+      id: `child_primary_${opt.attr}`,
+      label: opt.label,
+      effect: (s) => {
+        addAttribute(s, opt.attr, 10);
+        ensureBackground(s).childhoodPrimary = opt.attr;
+      },
+      nextSceneId: 'prologue_childhood_secondary',
+    })),
   },
 
-  prologue_occupation: {
-    id: 'prologue_occupation',
+  prologue_childhood_secondary: {
+    id: 'prologue_childhood_secondary',
     actNumber: 1,
     chapterNumber: 0,
     chapterTitle: 'Prologue: Before',
-    heading: 'Where the Badge Gets You In',
-    paragraphs: () => ['The badge on the dresser. Where does it get you in?'],
-    choices: (Object.keys(PROLOGUE_OCCUPATIONS) as PrologueOccupationId[]).map((occId) => {
-      const occ = PROLOGUE_OCCUPATIONS[occId];
-      return {
-        id: `occ_${occId}`,
-        label: occ.choiceText,
-        effect: (s) => {
-          s.civilian.occupation = occId as OccupationId;
-          s.civilian.occupationLabel = occ.label;
-          s.civilian.monthlySalary = occ.salary;
-          s.civilian.workProjectName = occ.project;
-          occ.applyBonus(s);
-        },
-        nextSceneId: 'prologue_family_joshua',
-      };
-    }),
+    heading: 'A Quieter Habit',
+    paragraphs: () => [
+      'Aside from that, the teachers and neighbors also noticed a quieter second habit.',
+      'What else stood out about you as a kid?',
+    ],
+    choices: CHILDHOOD_SECONDARY_OPTIONS.map((opt) => ({
+      id: `child_secondary_${opt.attr}`,
+      label: opt.label,
+      visible: (s) => s.background?.childhoodPrimary !== opt.attr,
+      effect: (s) => {
+        addAttribute(s, opt.attr, 4);
+        ensureBackground(s).childhoodSecondary = opt.attr;
+      },
+      nextSceneId: 'prologue_childhood_weakness',
+    })),
+  },
+
+  prologue_childhood_weakness: {
+    id: 'prologue_childhood_weakness',
+    actNumber: 1,
+    chapterNumber: 0,
+    chapterTitle: 'Prologue: Before',
+    heading: 'Every Kid Has a Blind Spot',
+    paragraphs: () => [
+      'Nobody grows up without a blind spot—something you had to work around while everybody else made it look easy.',
+      'What was your clearest weakness?',
+    ],
+    choices: CHILDHOOD_WEAKNESS_OPTIONS.map((opt) => ({
+      id: `child_weakness_${opt.attr}`,
+      label: opt.label,
+      visible: (s) =>
+        s.background?.childhoodPrimary !== opt.attr &&
+        s.background?.childhoodSecondary !== opt.attr,
+      effect: (s) => {
+        addAttribute(s, opt.attr, -2);
+        ensureBackground(s).childhoodWeakness = opt.attr;
+      },
+      nextSceneId: 'prologue_family_joshua',
+    })),
   },
 
   prologue_family_joshua: {
@@ -513,7 +741,7 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
           s.personality.kind = fairAdd(s.personality.kind, 5);
         },
         nextSceneId: (s) =>
-          getLivingFamilyMembers(s).length > 0 ? 'prologue_living_arrangement' : 'prologue_need',
+          getLivingFamilyMembers(s).length > 0 ? 'prologue_living_arrangement' : 'prologue_hs_crush',
       },
       {
         id: 'rosemary_deceased_fire',
@@ -528,7 +756,7 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
           s.personality.aggressive = fairAdd(s.personality.aggressive, 4);
         },
         nextSceneId: (s) =>
-          getLivingFamilyMembers(s).length > 0 ? 'prologue_living_arrangement' : 'prologue_need',
+          getLivingFamilyMembers(s).length > 0 ? 'prologue_living_arrangement' : 'prologue_hs_crush',
       },
     ],
   },
@@ -542,8 +770,8 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
     paragraphs: (s) => {
       const living = getLivingFamilyMembers(s);
       return [
-        `You look from the photograph of ${formatNameList(living.map((m) => m.firstName))} to the spare key hanging on a bent nail by the front door.`,
-        'Who else has a key to this place—and where are the rest of them?',
+        `Thirteen years after the sky broke, ${formatNameList(living.map((m) => m.firstName))} are the ones still answering when your name comes up.`,
+        'By the time you reach twenty-four, who else has a key to your place—and where are the rest of them?',
       ];
     },
     choices: [
@@ -563,7 +791,7 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
             sceneId: 'prologue_living_arrangement',
           });
         },
-        nextSceneId: 'prologue_need',
+        nextSceneId: 'prologue_hs_crush',
       },
       {
         id: 'living_fairfield_separate',
@@ -573,7 +801,7 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
           setAllLivingLocations(s, 'fairfield');
           s.flags['living_arrangement'] = 'fairfield_separate';
         },
-        nextSceneId: 'prologue_need',
+        nextSceneId: 'prologue_hs_crush',
       },
       {
         id: 'living_out_of_city_ny',
@@ -591,7 +819,7 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
             sceneId: 'prologue_living_arrangement',
           });
         },
-        nextSceneId: 'prologue_need',
+        nextSceneId: 'prologue_hs_crush',
       },
       {
         id: 'living_mixed_rosemary_here',
@@ -604,7 +832,7 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
           s.family.rosemary.cityName = undefined;
           s.flags['living_arrangement'] = 'mixed_rosemary_here';
         },
-        nextSceneId: 'prologue_need',
+        nextSceneId: 'prologue_hs_crush',
       },
       {
         id: 'living_mixed_parents_here',
@@ -625,9 +853,273 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
           }
           s.flags['living_arrangement'] = 'mixed_parents_here';
         },
-        nextSceneId: 'prologue_need',
+        nextSceneId: 'prologue_hs_crush',
       },
     ],
+  },
+
+  prologue_hs_crush: {
+    id: 'prologue_hs_crush',
+    actNumber: 1,
+    chapterNumber: 0,
+    chapterTitle: 'Prologue: Before',
+    heading: 'Fairfield Central High',
+    paragraphs: () => [
+      'High school came and went in four fast winters at Fairfield Central—brick corridors smelling of wet wool, cracked lockers, and fluorescent buzz. There was one person in those hallways you always noticed before you meant to.',
+      'In high school, who did you have a thing for?',
+    ],
+    choices: [
+      ...HIGH_SCHOOL_CRUSHES.map((crush) => ({
+        id: `hs_crush_${crush.id}`,
+        label: crush.choiceLabel,
+        effect: (s: GameState) => {
+          ensureBackground(s).highSchoolCrush = crush.id;
+          s.flags['prologue_hs_crush'] = crush.id;
+          recordHiddenMemory(s, {
+            id: `prologue_hs_crush_${crush.id}`,
+            subject: crush.subject,
+            category: 'loyalty',
+            visibility: 'secret',
+            sentiment: 'positive',
+            sceneId: 'prologue_hs_crush',
+          });
+        },
+        nextSceneId: 'prologue_hs_achievement',
+      })),
+      {
+        id: 'hs_crush_none',
+        label:
+          'Nobody. You kept your head down, got through the bells, and saved your energy for surviving the week.',
+        effect: (s) => {
+          ensureBackground(s).highSchoolCrush = 'none';
+          s.flags['prologue_hs_crush'] = 'none';
+        },
+        nextSceneId: 'prologue_hs_achievement',
+      },
+    ],
+  },
+
+  prologue_hs_achievement: {
+    id: 'prologue_hs_achievement',
+    actNumber: 1,
+    chapterNumber: 0,
+    chapterTitle: 'Prologue: Before',
+    heading: 'Four Fast Winters',
+    paragraphs: () => [
+      'Between the opening bell and the late bus home, everyone at Fairfield Central ended up belonging somewhere—or working somewhere.',
+      'What were you actually doing—or known for—during those four years?',
+    ],
+    choices: [
+      {
+        id: 'hs_ach_varsity_athletics',
+        label:
+          'Varsity track and the boxing gym. Early mornings, sore calves, and learning how to keep your hands up when someone swings first.',
+        effect: (s) => {
+          ensureBackground(s).highSchoolAchievement = 'varsity_athletics' as HighSchoolAchievementId;
+          addSkill(s, 'fighting', 10, false);
+          addAttribute(s, 'agility', 2);
+        },
+        nextSceneId: 'prologue_post_hs',
+      },
+      {
+        id: 'hs_ach_academic_robotics',
+        label:
+          'Honors lab and the robotics club. Staying past five o’clock soldering salvaged boards nobody else could make work.',
+        effect: (s) => {
+          ensureBackground(s).highSchoolAchievement = 'academic_robotics' as HighSchoolAchievementId;
+          addSkill(s, 'engineering', 12, false);
+          addAttribute(s, 'intelligence', 2);
+        },
+        nextSceneId: 'prologue_post_hs',
+      },
+      {
+        id: 'hs_ach_school_paper',
+        label:
+          'The school newspaper and debate table. Asking teachers and council members questions they didn’t want on the record.',
+        effect: (s) => {
+          ensureBackground(s).highSchoolAchievement = 'school_paper' as HighSchoolAchievementId;
+          addSkill(s, 'journalism', 10, false);
+          addSkill(s, 'law', 8, false);
+        },
+        nextSceneId: 'prologue_post_hs',
+      },
+      {
+        id: 'hs_ach_theater_social',
+        label:
+          'Theater crew and the social center of the lunchroom. Reading a room in two seconds flat and knowing how to talk people down.',
+        effect: (s) => {
+          ensureBackground(s).highSchoolAchievement = 'theater_social' as HighSchoolAchievementId;
+          s.personality.charismatic = fairAdd(s.personality.charismatic, 10);
+          addAttribute(s, 'psyche', 3);
+        },
+        nextSceneId: 'prologue_post_hs',
+      },
+      {
+        id: 'hs_ach_street_shifts',
+        label:
+          'After-school shifts and alley scraps. Working off the books to help with bills and learning early how to hold your ground.',
+        effect: (s) => {
+          ensureBackground(s).highSchoolAchievement = 'street_shifts' as HighSchoolAchievementId;
+          addSkill(s, 'fighting', 10, false);
+          addSkill(s, 'marksmanship', 6, false);
+          s.money += 400;
+        },
+        nextSceneId: 'prologue_post_hs',
+      },
+      {
+        id: 'hs_ach_clinic_volunteer',
+        label:
+          'Volunteering at the neighborhood clinic. Taping sprains, sorting supplies, and learning how to stay calm around blood.',
+        effect: (s) => {
+          ensureBackground(s).highSchoolAchievement = 'clinic_volunteer' as HighSchoolAchievementId;
+          addSkill(s, 'firstAid', 14, false);
+          s.personality.kind = fairAdd(s.personality.kind, 6);
+        },
+        nextSceneId: 'prologue_post_hs',
+      },
+    ],
+  },
+
+  prologue_post_hs: {
+    id: 'prologue_post_hs',
+    actNumber: 1,
+    chapterNumber: 0,
+    chapterTitle: 'Prologue: Before',
+    heading: 'Eighteen to Twenty-Four',
+    paragraphs: () => [
+      'Then graduation ended, the bleachers emptied, and six years passed between eighteen and twenty-four.',
+      'What defined those six years after high school?',
+    ],
+    choices: [
+      {
+        id: 'post_hs_college',
+        label:
+          'College. Four years of cramped dorms, night shifts, and student loans—walking out with a degree and a head sharpened by late-night exams.',
+        effect: (s) => {
+          const bg = ensureBackground(s);
+          bg.postHsPath = 'college' as PostHsPathId;
+          bg.age = 24;
+          s.childhoodBackground = 'oakridge';
+          addAttribute(s, 'intelligence', 4);
+          addSkill(s, 'journalism', 8, false);
+          addSkill(s, 'law', 8, false);
+          s.money += 600;
+        },
+        nextSceneId: 'prologue_morning',
+      },
+      {
+        id: 'post_hs_trades_work',
+        label:
+          'Straight into work and the trades. Skipping the lecture halls, pulling overtime across Fairfield’s rail yards and shops, and putting real money away.',
+        effect: (s) => {
+          const bg = ensureBackground(s);
+          bg.postHsPath = 'trades_work' as PostHsPathId;
+          bg.age = 24;
+          s.childhoodBackground = 'east_rail';
+          addSkill(s, 'engineering', 12, false);
+          addAttribute(s, 'endurance', 3);
+          s.money += 2000;
+        },
+        nextSceneId: 'prologue_morning',
+      },
+      {
+        id: 'post_hs_military',
+        label:
+          'You joined the military. Four years of early reveille, range drills, and learning to stay steady when everything goes loud—discharged and back in Fairfield by twenty-four.',
+        effect: (s) => {
+          const bg = ensureBackground(s);
+          bg.postHsPath = 'military' as PostHsPathId;
+          bg.age = 24;
+          s.childhoodBackground = 'east_rail';
+          addSkill(s, 'fighting', 15, false);
+          addSkill(s, 'marksmanship', 15, false);
+          addAttribute(s, 'endurance', 4);
+          s.money += 2500;
+        },
+        nextSceneId: 'prologue_morning',
+      },
+      {
+        id: 'post_hs_street_hustle',
+        label:
+          'Hustling and drifting. Odd jobs, backroom card tables, and two restless years bouncing between Chicago and Milwaukee before drifting back to Fairfield with cash folded in your boot.',
+        effect: (s) => {
+          const bg = ensureBackground(s);
+          bg.postHsPath = 'street_hustle' as PostHsPathId;
+          bg.age = 24;
+          s.childhoodBackground = 'south_docks';
+          addSkill(s, 'fighting', 12, false);
+          addAttribute(s, 'agility', 4);
+          s.factions.underworldInfamy = fairAdd(s.factions.underworldInfamy, 8);
+          s.money += 3200;
+        },
+        nextSceneId: 'prologue_morning',
+      },
+      {
+        id: 'post_hs_family_caretaker',
+        label:
+          'Staying close to home. Taking local shifts, covering family bills, and becoming the person everyone called whenever something broke or someone got sick.',
+        effect: (s) => {
+          const bg = ensureBackground(s);
+          bg.postHsPath = 'family_caretaker' as PostHsPathId;
+          bg.age = 24;
+          s.childhoodBackground = 'south_docks';
+          addSkill(s, 'firstAid', 15, false);
+          addAttribute(s, 'psyche', 4);
+          for (const m of getLivingFamilyMembers(s)) {
+            s.family[m.id].relationship = fairAdd(s.family[m.id].relationship, 12);
+          }
+          s.money += 1100;
+        },
+        nextSceneId: 'prologue_morning',
+      },
+    ],
+  },
+
+  // ── SECTION 2: MORNING (AGE 24 — 412 HOLLIS STREET) ────────────────────────
+  prologue_morning: {
+    id: 'prologue_morning',
+    actNumber: 1,
+    chapterNumber: 0,
+    chapterTitle: 'Prologue: Before',
+    heading: '2. Morning',
+    paragraphs: () => [
+      'Now you are twenty-four years old, and it is late September again.',
+      'The radiator wakes you before the alarm does. It bangs three times, hard, like someone with a grievance, and then settles into the long wet hiss it keeps up every morning from September to May.',
+      'Your apartment is a third-floor walk-up at 412 Hollis Street, in the Old Ward, over Ocampo’s Wash & Fold. Two rooms, plus a kitchen that is really a hallway with a stove in it. The cornerstone says 1911. The floors slope toward the street, so a coin dropped by the bed ends up under the window.',
+      'Hollis Street is already loud outside. A delivery truck idles at the curb. Somebody two blocks over is leaning on a horn. And under all of it, thin and tinny from somebody’s radio, a news voice is saying the two words it will say all day: Breaking Day. Thirteen years since the night you stood outside at eleven years old watching the sky burn over Lake Michigan.',
+      'You swing your legs out of bed. The floor is cold. On the dresser, propped against the mirror beside the creased family photograph, your work badge shows your twenty-four-year-old face looking about as rested as you feel.',
+    ],
+    choices: [
+      {
+        id: 'morning_pick_badge',
+        label: 'Pick up the badge from the dresser.',
+        nextSceneId: 'prologue_occupation',
+      },
+    ],
+  },
+
+  prologue_occupation: {
+    id: 'prologue_occupation',
+    actNumber: 1,
+    chapterNumber: 0,
+    chapterTitle: 'Prologue: Before',
+    heading: 'Where the Badge Gets You In',
+    paragraphs: () => ['The badge on the dresser. Where does it get you in?'],
+    choices: (Object.keys(PROLOGUE_OCCUPATIONS) as PrologueOccupationId[]).map((occId) => {
+      const occ = PROLOGUE_OCCUPATIONS[occId];
+      return {
+        id: `occ_${occId}`,
+        label: occ.choiceText,
+        effect: (s) => {
+          s.civilian.occupation = occId as OccupationId;
+          s.civilian.occupationLabel = occ.label;
+          s.civilian.monthlySalary = occ.salary;
+          s.civilian.workProjectName = occ.project;
+          occ.applyBonus(s);
+        },
+        nextSceneId: 'prologue_need',
+      };
+    }),
   },
 
   prologue_need: {
@@ -726,13 +1218,13 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
     ],
   },
 
-  // ── SECTION 2: COMMUTE ─────────────────────────────────────────────────────
+  // ── SECTION 3: COMMUTE ─────────────────────────────────────────────────────
   prologue_commute: {
     id: 'prologue_commute',
     actNumber: 1,
     chapterNumber: 0,
     chapterTitle: 'Prologue: Before',
-    heading: '2. Commute',
+    heading: '3. Commute',
     paragraphs: (s) => [
       'You read the letter again, as if the numbers might have softened overnight. They haven’t. You fold it once and put it in your jacket pocket, which is a stupid place to keep a thing like that, and you do it anyway.',
       'Heading out past 412 Hollis, you notice the crack in the plaster again. When you moved in it stopped at the light switch on the third-floor landing. Now it runs past the second-floor landing and keeps going, thin as a hair, toward the street door. You tell yourself to mention it to someone, the way you told yourself last month.',
@@ -912,16 +1404,41 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
         },
         nextSceneId: 'prologue_shift',
       },
+      {
+        id: 'bond_hs_crush',
+        label: (s) => {
+          const cid = s.background?.highSchoolCrush;
+          if (!cid || cid === 'none') return 'An old number from Fairfield Central.';
+          return HIGH_SCHOOL_CRUSH_BY_ID[cid].commuteText;
+        },
+        visible: (s) =>
+          Boolean(s.background?.highSchoolCrush && s.background.highSchoolCrush !== 'none'),
+        effect: (s) => {
+          const cid = s.background?.highSchoolCrush;
+          s.flags['prologue_bond'] = 'hs_crush';
+          if (cid && cid !== 'none') {
+            recordHiddenMemory(s, {
+              id: `prologue_bond_crush_${cid}`,
+              subject: HIGH_SCHOOL_CRUSH_BY_ID[cid].subject,
+              category: 'loyalty',
+              visibility: 'secret',
+              sentiment: 'positive',
+              sceneId: 'prologue_commute_text',
+            });
+          }
+        },
+        nextSceneId: 'prologue_shift',
+      },
     ],
   },
 
-  // ── SECTION 3: THE SHIFT ───────────────────────────────────────────────────
+  // ── SECTION 4: THE SHIFT ───────────────────────────────────────────────────
   prologue_shift: {
     id: 'prologue_shift',
     actNumber: 1,
     chapterNumber: 0,
     chapterTitle: 'Prologue: Before',
-    heading: '3. The Shift',
+    heading: '4. The Shift',
     paragraphs: (s) => {
       const occ =
         PROLOGUE_OCCUPATIONS[s.civilian.occupation as PrologueOccupationId] ??
@@ -989,13 +1506,13 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
     ],
   },
 
-  // ── SECTION 4: THE STONE ───────────────────────────────────────────────────
+  // ── SECTION 5: THE STONE ───────────────────────────────────────────────────
   prologue_stone_find: {
     id: 'prologue_stone_find',
     actNumber: 1,
     chapterNumber: 0,
     chapterTitle: 'Prologue: Before',
-    heading: '4. The Stone',
+    heading: '5. The Stone',
     paragraphs: () => [
       'The screens come back. Somebody’s phone pings. Across the room a man laughs at something, catches himself, and then laughs again more quietly. The city starts moving again. You get back to work. That’s what there is to do.',
       'By the time you get back to Hollis Street it’s past seven and the sky over Meridian has gone orange. You can hear the parade from here: the bass of a marching band, coming across the river half a second late.',
@@ -1125,13 +1642,13 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
     powerForgeNextSceneId: 'prologue_first_night',
   },
 
-  // ── SECTION 5: THE NIGHT ───────────────────────────────────────────────────
+  // ── SECTION 6: THE NIGHT ───────────────────────────────────────────────────
   prologue_first_night: {
     id: 'prologue_first_night',
     actNumber: 1,
     chapterNumber: 0,
     chapterTitle: 'Prologue: Before',
-    heading: '5. The Night',
+    heading: '6. The Night',
     onEnter: (s) => {
       s.flags['finished_power_forge'] = true;
     },
@@ -1314,13 +1831,19 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
     ],
   },
 
-  // ── SECTION 6: THREE MONTHS LATER ──────────────────────────────────────────
+  // ── SECTION 7: THREE MONTHS LATER & HOUSING ────────────────────────────────
   prologue_timeskip: {
     id: 'prologue_timeskip',
     actNumber: 1,
     chapterNumber: 0,
     chapterTitle: 'Prologue: Three Months Later',
-    heading: '6. Three Months Later',
+    heading: '7. Three Months Later',
+    onEnter: (s) => {
+      if (!s.flags['prologue_3mo_saved']) {
+        s.flags['prologue_3mo_saved'] = true;
+        s.money += 900;
+      }
+    },
     paragraphs: (s) => {
       const household = getHouseholdFamilyMembers(s);
       const lines = [
@@ -1349,6 +1872,7 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
       lines.push(`The rest of your life didn’t wait for you to figure this out. ${needFollowUp}`);
 
       const bond = s.flags['prologue_bond'];
+      const cid = s.background?.highSchoolCrush;
       const bondFollowUp =
         bond === 'family_rosemary'
           ? 'Rosemary still hasn’t told you the thing she couldn’t say over text. She says it’s handled. She says it the way you say it.'
@@ -1358,21 +1882,55 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
               ? 'You still haven’t explained why your knuckles stay scraped in December. They haven’t pushed—yet.'
               : bond === 'friend_reuben'
                 ? 'Reuben didn’t take the Denver job. He says it was his own decision. You aren’t sure it was.'
-                : 'Eli has decided you’re his friend now. He waits on the laundromat steps for you after school, even in the cold, until Mrs. Ocampo drags him back in.';
+                : bond === 'hs_crush' && cid && cid !== 'none'
+                  ? HIGH_SCHOOL_CRUSH_BY_ID[cid].timeskipFollowUp
+                  : 'Eli has decided you’re his friend now. He waits on the laundromat steps for you after school, even in the cold, until Mrs. Ocampo drags him back in.';
       lines.push(bondFollowUp);
 
       lines.push(
-        'Somewhere in those three months you also understood something you’d been circling since September. Sooner or later, someone is going to see you. When that happens, they’ll need something to call you, and if you don’t choose it, the news will.',
+        'Between your savings from the past six years, three months of paychecks, and whatever else you managed to pull together, December arrives—and with the lease turning over, you decide where you are actually going to live now.',
       );
       return lines;
     },
     choices: [
       {
-        id: 'timeskip_choose_alias',
-        label: 'Decide what they will call you.',
-        nextSceneId: 'prologue_alias',
+        id: 'timeskip_choose_home',
+        label: 'Decide where you are living in Fairfield City.',
+        nextSceneId: 'prologue_home',
       },
     ],
+  },
+
+  prologue_home: {
+    id: 'prologue_home',
+    actNumber: 1,
+    chapterNumber: 0,
+    chapterTitle: 'Prologue: Three Months Later',
+    heading: 'A Place of Your Own',
+    paragraphs: (s) => [
+      `You check your balance on your phone—$${s.money.toLocaleString()} in available funds—and lay the December lease listings across the table.`,
+      'Where do you live in Fairfield City?',
+    ],
+    choices: HOME_TIER_ORDER.map((homeType) => {
+      const opt = HOME_OPTIONS[homeType];
+      const isFallback = homeType === 'basement_studio';
+      return {
+        id: `home_${homeType}`,
+        label: opt.label,
+        selectable: isFallback ? () => true : (s: GameState) => s.money >= opt.rent,
+        disabledReason: isFallback
+          ? undefined
+          : `Requires $${opt.rent.toLocaleString()} in available funds.`,
+        effect: (s: GameState) => {
+          s.civilian.homeType = homeType;
+          s.civilian.apartment = opt.apartment;
+          s.civilian.monthlyRent = opt.rent;
+          s.money = Math.max(0, s.money - opt.rent);
+          s.flags['prologue_home_type'] = homeType;
+        },
+        nextSceneId: 'prologue_alias',
+      };
+    }),
   },
 
   prologue_alias: {
@@ -1383,6 +1941,7 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
     chapterTitle: 'Prologue: Three Months Later',
     heading: 'What Will They Call You?',
     paragraphs: (s) => [
+      'Somewhere in those three months you also understood something you’d been circling since September. Sooner or later, someone is going to see you. When that happens, they’ll need something to call you, and if you don’t choose it, the news will.',
       `If ${s.civilian.firstName} ${s.civilian.surname} doesn’t pick a name, the evening anchors will pick a worse one.`,
     ],
     input: {
