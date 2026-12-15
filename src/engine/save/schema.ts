@@ -20,6 +20,7 @@ export const StartingMotivationSchema = z.enum([
   'protect_fairfield',
   'own_justice',
   'seize_control',
+  'undecided_path',
 ]);
 
 export const AlignmentScoresSchema = z.object({
@@ -82,10 +83,14 @@ export const ChildhoodBackgroundSchema = z.enum([
   'oakridge',
 ]);
 
+export const FamilyLocationSchema = z.enum(['with_player', 'fairfield', 'out_of_city']);
+
 export const FamilyMemberSchema = z.object({
   alive: z.boolean(),
   relationship: finiteNumber,
   lossCause: z.string().optional(),
+  location: FamilyLocationSchema.optional(),
+  cityName: z.string().optional(),
 });
 
 export const FamilySchema = z.object({
@@ -95,8 +100,21 @@ export const FamilySchema = z.object({
   rosemary: FamilyMemberSchema,
 });
 
+export const HomeTypeSchema = z.enum([
+  'walkup_412',
+  'rowhouse_hollis',
+  'basement_studio',
+  'shared_flat',
+]);
+
 export const PronounsSchema = z.enum(['he', 'she', 'they']);
 export const OccupationSchema = z.enum([
+  'transit_tech',
+  'paralegal',
+  'stringer',
+  'care_aide',
+  'door_security',
+  'range_officer',
   'reporter',
   'engineer',
   'attorney',
@@ -219,6 +237,7 @@ export const CivilianSchema = z.object({
   pronouns: PronounsSchema,
   occupation: OccupationSchema,
   occupationLabel: z.string(),
+  homeType: HomeTypeSchema.optional(),
   apartment: z.string(),
   monthlySalary: finiteNumber,
   monthlyRent: finiteNumber,
@@ -227,6 +246,7 @@ export const CivilianSchema = z.object({
   workProgress: finiteNumber,
   costumeSummary: z.string(),
   civilianLook: z.string(),
+  unmaskedIdentity: z.boolean().optional(),
 });
 
 export const ActiveCombatSnapshotSchema = z.object({
@@ -300,6 +320,11 @@ export const MemorySubjectSchema = z.enum([
   'halloway',
   'sal',
   'uha',
+  'okafor',
+  'ocampo',
+  'reuben',
+  'eli',
+  'family',
   'family_joshua',
   'family_amanda',
   'family_brian',

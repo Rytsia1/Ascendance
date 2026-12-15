@@ -21,22 +21,27 @@ export const PERCEPTION_SHIFT_MIN_SCENES = 2;
 
 export const MOTIVATION_META: Record<
   StartingMotivationId,
-  { label: string; shortLabel: string; path: CoreAlignment }
+  { label: string; shortLabel: string; path: CoreAlignment | null }
 > = {
   protect_fairfield: {
-    label: 'Protect Fairfield’s ordinary people and hold yourself accountable',
+    label: 'Somebody has to be there when things fall',
     shortLabel: 'Protect the Innocent',
     path: 'hero',
   },
   own_justice: {
-    label: 'Enforce your own justice where broken systems look away',
-    shortLabel: 'Justice Outside the Law',
+    label: 'Answer to yourself where broken systems look away',
+    shortLabel: 'Trust No One — Own Justice',
     path: 'vigilante',
   },
   seize_control: {
-    label: 'Seize control and never live at anyone’s mercy again',
-    shortLabel: 'Seize Power & Control',
+    label: 'Take back what this city never gave you',
+    shortLabel: 'Take Your Turn',
     path: 'villain',
+  },
+  undecided_path: {
+    label: 'Find out by acting and seeing what you can live with',
+    shortLabel: 'Undecided — Let Actions Decide',
+    path: null,
   },
 };
 
@@ -110,10 +115,16 @@ export function syncAlignmentMirrors(state: GameState): void {
 export function commitInitialMotivation(
   state: GameState,
   motivationId: StartingMotivationId,
-  path: CoreAlignment = MOTIVATION_META[motivationId].path,
+  path: CoreAlignment | null = MOTIVATION_META[motivationId].path,
 ): void {
   state.alignment.startingMotivation = motivationId;
   state.alignment.startingPath = path;
+  if (path === null) {
+    state.alignment.trueAlignment = 'undecided';
+    state.alignment.driftScenes = createEmptySceneBuckets();
+    syncAlignmentMirrors(state);
+    return;
+  }
   state.alignment.trueAlignment = path;
   state.alignment.trueScores[path] = Math.max(
     0,

@@ -369,6 +369,32 @@ describe('Resilient Save System (Zod v4, Migrations, Sanitization, Recovery & Qu
     }
   });
 
+  it('round-trips HomeType, FamilyLocation (with_player / New York), unmaskedIdentity, and 6 new occupations', () => {
+    const state = createInitialGameState();
+    state.civilian.occupation = 'paralegal';
+    state.civilian.homeType = 'rowhouse_hollis';
+    state.civilian.unmaskedIdentity = true;
+    state.family.rosemary = { alive: true, relationship: 75, location: 'with_player' };
+    state.family.amanda = {
+      alive: true,
+      relationship: 72,
+      location: 'out_of_city',
+      cityName: 'New York',
+    };
+
+    const exported = exportSaveToJson(state);
+    const imported = importSaveFromJson(exported);
+    expect(imported.ok).toBe(true);
+    if (imported.ok) {
+      expect(imported.state.civilian.occupation).toBe('paralegal');
+      expect(imported.state.civilian.homeType).toBe('rowhouse_hollis');
+      expect(imported.state.civilian.unmaskedIdentity).toBe(true);
+      expect(imported.state.family.rosemary.location).toBe('with_player');
+      expect(imported.state.family.amanda.location).toBe('out_of_city');
+      expect(imported.state.family.amanda.cityName).toBe('New York');
+    }
+  });
+
   it('defaults reduceMotion to false for legacy user settings and persists reduceMotion updates', () => {
     localStorage.setItem(
       SETTINGS_KEY,

@@ -40,7 +40,8 @@ export type ActionVisibility =
 export type StartingMotivationId =
   | 'protect_fairfield'
   | 'own_justice'
-  | 'seize_control';
+  | 'seize_control'
+  | 'undecided_path';
 
 export interface AlignmentScores {
   hero: number;
@@ -92,11 +93,14 @@ export interface AlignmentState {
 export type ChildhoodBackground = 'undecided' | 'south_docks' | 'east_rail' | 'oakridge';
 
 export type FamilyMemberId = 'joshua' | 'amanda' | 'brian' | 'rosemary';
+export type FamilyLocation = 'with_player' | 'fairfield' | 'out_of_city';
 
 export interface FamilyMemberState {
   alive: boolean;
   relationship: number;
   lossCause?: string;
+  location?: FamilyLocation;
+  cityName?: string;
 }
 
 export interface FamilyState {
@@ -108,7 +112,16 @@ export interface FamilyState {
 
 export type Pronouns = 'he' | 'she' | 'they';
 
+export type HomeType = 'walkup_412' | 'rowhouse_hollis' | 'basement_studio' | 'shared_flat';
+
 export type OccupationId =
+  | 'transit_tech'
+  | 'paralegal'
+  | 'stringer'
+  | 'care_aide'
+  | 'door_security'
+  | 'range_officer'
+  // Legacy v1–v4 save compatibility
   | 'reporter'
   | 'engineer'
   | 'attorney'
@@ -234,6 +247,7 @@ export interface CivilianState {
   pronouns: Pronouns;
   occupation: OccupationId;
   occupationLabel: string;
+  homeType?: HomeType;
   apartment: string;
   monthlySalary: number;
   monthlyRent: number;
@@ -242,6 +256,7 @@ export interface CivilianState {
   workProgress: number; // 0..100
   costumeSummary: string;
   civilianLook: string;
+  unmaskedIdentity?: boolean;
 }
 
 export interface CombatRoundSnapshot {
@@ -315,6 +330,11 @@ export type MemorySubject =
   | 'halloway'
   | 'sal'
   | 'uha'
+  | 'okafor'
+  | 'ocampo'
+  | 'reuben'
+  | 'eli'
+  | 'family'
   | 'family_joshua'
   | 'family_amanda'
   | 'family_brian'

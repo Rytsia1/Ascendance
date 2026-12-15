@@ -1,6 +1,10 @@
 import React from 'react';
 import type { GameState } from '../../types/gameState';
-import { getDeceasedFamilyMembers, getLivingFamilyMembers } from '../../engine/stats';
+import {
+  formatFamilyLocation,
+  getDeceasedFamilyMembers,
+  getLivingFamilyMembers,
+} from '../../engine/stats';
 import { OpposedBar, PercentBar } from './StatBars';
 
 interface PersonalityAndSocialSectionProps {
@@ -44,7 +48,7 @@ export const PersonalityAndSocialSection: React.FC<PersonalityAndSocialSectionPr
           livingFamily.map((member) => (
             <PercentBar
               key={member.id}
-              label={`${member.fullName} (${member.role})`}
+              label={`${member.fullName} (${member.role} · ${formatFamilyLocation(member)})`}
               value={member.relationship}
             />
           ))

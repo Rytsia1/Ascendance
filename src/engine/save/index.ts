@@ -39,7 +39,7 @@ export const DEFAULT_SETTINGS: UserSettings = {
   theme: 'system',
   fontSize: 'medium',
   fontFamily: 'serif',
-  showHints: true,
+  showHints: false,
   reduceMotion: false,
 };
 

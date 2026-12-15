@@ -1,6 +1,7 @@
 import type { SceneNode } from '../../../types/scene';
 import {
   fairAdd,
+  formatFamilyLocation,
   getDeceasedFamilyMembers,
   getLivingFamilyMembers,
   healHp,
@@ -31,7 +32,9 @@ export const HUB_SOCIAL_SCENES: Record<string, SceneNode> = {
       }
 
       const lines = [
-        `Stepping out of the mask for an evening reminds you what is actually at stake in Fairfield City. Your surviving family: ${living.map((m) => `${m.firstName} (${m.role}, Bond ${m.relationship}%)`).join(' · ')}.`,
+        `Stepping out of the mask for an evening reminds you what is actually at stake. Your surviving family: ${living
+          .map((m) => `${m.firstName} (${m.role} · ${formatFamilyLocation(m)}, Bond ${m.relationship}%)`)
+          .join(' · ')}.`,
       ];
       if (deceased.length > 0) {
         lines.push(
@@ -45,7 +48,11 @@ export const HUB_SOCIAL_SCENES: Record<string, SceneNode> = {
       {
         id: 'family_visit_joshua',
         label: (s) =>
-          `Have coffee and fix an old radio on the porch with your father, Joshua ${s.civilian.surname}.`,
+          s.family.joshua.location === 'out_of_city'
+            ? `Call your father, Joshua ${s.civilian.surname}, long-distance in ${s.family.joshua.cityName ?? 'New York'} from the fire escape.`
+            : s.family.joshua.location === 'with_player'
+              ? `Sit up late at the kitchen table with your father, Joshua ${s.civilian.surname}, fixing an old radio over black coffee.`
+              : `Have coffee and fix an old radio on the porch across town with your father, Joshua ${s.civilian.surname}.`,
         visible: (s) => s.family.joshua.alive,
         hint: { kind: 'relationship', label: '1 Slot · Joshua +18, Kind +6, +15 HP rest' },
         effect: (s) => {
@@ -63,7 +70,9 @@ export const HUB_SOCIAL_SCENES: Record<string, SceneNode> = {
             sceneId: 'hub_family',
           });
           s.narrativeFeed.push(
-            `Joshua doesn’t ask why your knuckles are scraped—he just hands you a hot mug and says, "Whatever you’re carrying out there, kid, don’t let Fairfield turn you hollow." (+${healed} HP)`,
+            s.family.joshua.location === 'out_of_city'
+              ? `Static crackles softly on the line from ${s.family.joshua.cityName ?? 'New York'}. Joshua listens to the traffic beneath your window and says quietly, "Whatever you’re carrying out in Fairfield, kid, don’t let it turn you hollow." (+${healed} HP)`
+              : `Joshua doesn’t ask why your knuckles are scraped—he just hands you a hot mug and says, "Whatever you’re carrying out there, kid, don’t let Fairfield turn you hollow." (+${healed} HP)`,
           );
         },
         nextSceneId: 'hub_main',
@@ -71,7 +80,11 @@ export const HUB_SOCIAL_SCENES: Record<string, SceneNode> = {
       {
         id: 'family_visit_amanda',
         label: (s) =>
-          `Share a late dinner at the kitchen table with your mother, Amanda ${s.civilian.surname}.`,
+          s.family.amanda.location === 'out_of_city'
+            ? `Call your mother, Amanda ${s.civilian.surname}, in ${s.family.amanda.cityName ?? 'New York'} and catch up while the kettle boils.`
+            : s.family.amanda.location === 'with_player'
+              ? `Share a late dinner right at home with your mother, Amanda ${s.civilian.surname}.`
+              : `Share a late dinner at the kitchen table across town with your mother, Amanda ${s.civilian.surname}.`,
         visible: (s) => s.family.amanda.alive,
         hint: { kind: 'relationship', label: '1 Slot · Amanda +18, Kind +8, +20 HP rest' },
         effect: (s) => {
@@ -89,7 +102,9 @@ export const HUB_SOCIAL_SCENES: Record<string, SceneNode> = {
             sceneId: 'hub_family',
           });
           s.narrativeFeed.push(
-            `Amanda catches the new bruise along your jawline before you even sit down, presses an ice pack into your palm, and makes you stay until your plate is clean. (+${healed} HP)`,
+            s.family.amanda.location === 'out_of_city'
+              ? `Even from ${s.family.amanda.cityName ?? 'New York'}, Amanda hears the exhaustion in your voice within ten seconds and stays on the line until you promise to get real sleep. (+${healed} HP)`
+              : `Amanda catches the new bruise along your jawline before you even sit down, presses an ice pack into your palm, and makes you stay until your plate is clean. (+${healed} HP)`,
           );
         },
         nextSceneId: 'hub_main',
@@ -97,7 +112,9 @@ export const HUB_SOCIAL_SCENES: Record<string, SceneNode> = {
       {
         id: 'family_visit_brian',
         label: (s) =>
-          `Shoot pool and swap street rumors at a quiet corner tavern with your older brother, Brian ${s.civilian.surname}.`,
+          s.family.brian.location === 'out_of_city'
+            ? `Call your older brother, Brian ${s.civilian.surname}, in ${s.family.brian.cityName ?? 'New York'} and trade dry stories over the phone.`
+            : `Shoot pool and swap street rumors at a quiet corner tavern with your older brother, Brian ${s.civilian.surname}.`,
         visible: (s) => s.family.brian.alive,
         hint: { kind: 'relationship', label: '1 Slot · Brian +18, Cautious +6, +15 HP rest' },
         effect: (s) => {
@@ -137,7 +154,11 @@ export const HUB_SOCIAL_SCENES: Record<string, SceneNode> = {
       {
         id: 'family_visit_rosemary',
         label: (s) =>
-          `Walk the lakefront boardwalk and grab hot cider with your younger sister, Rosemary ${s.civilian.surname}.`,
+          s.family.rosemary.location === 'out_of_city'
+            ? `Video-call your younger sister, Rosemary ${s.civilian.surname}, in ${s.family.rosemary.cityName ?? 'New York'} while she shows you her latest sketches.`
+            : s.family.rosemary.location === 'with_player'
+              ? `Split hot cider on the steps outside Hollis Street with your younger sister, Rosemary ${s.civilian.surname}.`
+              : `Walk the lakefront boardwalk and grab hot cider with your younger sister, Rosemary ${s.civilian.surname}.`,
         visible: (s) => s.family.rosemary.alive,
         hint: { kind: 'relationship', label: '1 Slot · Rosemary +18, Kind +8, +15 HP rest' },
         effect: (s) => {
@@ -165,7 +186,13 @@ export const HUB_SOCIAL_SCENES: Record<string, SceneNode> = {
       },
       {
         id: 'family_help_bills',
-        label: 'Quietly slip $200 into the household envelope to help cover groceries and winter utilities.',
+        label: (s) => {
+          const living = getLivingFamilyMembers(s);
+          const allOut = living.length > 0 && living.every((m) => m.location === 'out_of_city');
+          return allOut
+            ? `Wire $200 to ${living[0].cityName ?? 'New York'} to help cover groceries and winter utilities.`
+            : 'Quietly slip $200 into the household envelope to help cover groceries and winter utilities.';
+        },
         visible: (s) => getLivingFamilyMembers(s).length > 0 && !s.flags['helped_family_bills'],
         selectable: (s) => s.money >= 200,
         disabledReason: 'Needs $200.',

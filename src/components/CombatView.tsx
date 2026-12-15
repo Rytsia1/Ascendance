@@ -34,7 +34,7 @@ const StatusPill: React.FC<{ children: React.ReactNode }> = ({ children }) => (
 export const CombatView: React.FC<CombatViewProps> = ({
   scene,
   state,
-  showHints,
+  showHints: _showHints,
   onAction,
 }) => {
   const combat = state.activeCombat;
@@ -168,7 +168,7 @@ export const CombatView: React.FC<CombatViewProps> = ({
             <span className="choice-bullet" aria-hidden="true" />
             <span className="choice-body">
               <span>{act.label}</span>
-              {showHints && act.hint && <span className="choice-hint">[{act.hint}]</span>}
+              {act.hint && <span className="choice-hint">[{act.hint}]</span>}
             </span>
           </ChoiceButton>
         ))}

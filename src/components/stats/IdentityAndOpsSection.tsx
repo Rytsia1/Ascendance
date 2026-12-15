@@ -28,10 +28,11 @@ export const IdentityAndOpsSection: React.FC<IdentityAndOpsSectionProps> = ({ st
   const al = state.alignment;
   const drift = getInertiaDriftStatus(al);
   const tension = getIdentityTensionProfile(al);
-  const motivationLabel = al.startingMotivation
-    ? `${MOTIVATION_META[al.startingMotivation].shortLabel} (${formatAlignmentName(
-        MOTIVATION_META[al.startingMotivation].path,
-      )})`
+  const motMeta = al.startingMotivation ? MOTIVATION_META[al.startingMotivation] : null;
+  const motivationLabel = motMeta
+    ? motMeta.path
+      ? `${motMeta.shortLabel} (${formatAlignmentName(motMeta.path)})`
+      : motMeta.shortLabel
     : 'Not yet chosen';
 
   return (
@@ -63,7 +64,10 @@ export const IdentityAndOpsSection: React.FC<IdentityAndOpsSectionProps> = ({ st
             {state.civilian.workProjectName} ({state.civilian.workProgress}%)
           </span>
           <span className="stat-k">Costume</span>
-          <span className="stat-v">{state.civilian.costumeSummary}</span>
+          <span className="stat-v">
+            {state.civilian.costumeSummary}
+            {state.civilian.unmaskedIdentity ? ' (Identity Exposed — Unmasked)' : ''}
+          </span>
           <span className="stat-k">Funds &amp; Parts</span>
           <span className="stat-v">
             ${state.money.toLocaleString()} · {state.resourcePoints} Workshop Resource Points

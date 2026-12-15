@@ -1,91 +1,224 @@
-import type { OccupationId } from '../../../types/gameState';
+import type { GameState, HomeType, OccupationId, PowerOriginId } from '../../../types/gameState';
 import type { SceneNode } from '../../../types/scene';
-import { POWER_ORIGINS } from '../../origins';
 import {
   addAttribute,
   addSkill,
   commitInitialMotivation,
   fairAdd,
   getDeceasedFamilyMembers,
+  getHouseholdFamilyMembers,
   getLivingFamilyMembers,
   recordAlignmentAction,
 } from '../../../engine/stats';
 import { recordHiddenMemory } from '../../../engine/memory';
 
-const OCCUPATIONS: Record<
-  OccupationId,
+type PrologueOccupationId =
+  | 'transit_tech'
+  | 'paralegal'
+  | 'stringer'
+  | 'care_aide'
+  | 'door_security'
+  | 'range_officer';
+
+const PROLOGUE_OCCUPATIONS: Record<
+  PrologueOccupationId,
   {
     label: string;
+    choiceText: string;
     salary: number;
-    rent: number;
-    apartment: string;
     project: string;
-    bonusDesc: string;
-    applyBonus: (s: Parameters<NonNullable<SceneNode['onEnter']>>[0]) => void;
+    applyBonus: (s: GameState) => void;
+    shiftVignette: string;
   }
 > = {
-  reporter: {
-    label: 'Fairfield Tribune Reporter',
-    salary: 3200,
-    rent: 1400,
-    apartment: 'Midtown Walk-Up Studio',
-    project: 'East Rail Extortion Desk Feature',
-    bonusDesc: 'Journalism +20, Law +5',
+  transit_tech: {
+    label: 'Fairfield Transit Authority, Maintenance',
+    choiceText:
+      'Fairfield Transit Authority, Maintenance. You keep the elevated line running: signal relays, track switches, anything with a fuse in it. Mostly nights. Days when somebody calls out, which is often.',
+    salary: 3400,
+    project: 'Cutler Yards Signal Relay Overhaul',
     applyBonus: (s) => {
-      addSkill(s, 'journalism', 20, false);
-      addSkill(s, 'law', 5, false);
+      addSkill(s, 'engineering', 22, false);
+      addAttribute(s, 'intelligence', 3);
     },
+    shiftVignette:
+      'Your call today is a dead signal relay at the Cutler Yards interchange, sitting in a steel box on a catwalk forty feet above the freight tracks. The box was installed in 1987 and has been patched by six different technicians since, every one of them with their own ideas. You work through the morning with your fingers going numb and trains shaking the catwalk under you every eleven minutes. Your supervisor calls twice to ask if it’s done yet. The second time you hold the phone out so he can hear the train.',
   },
-  engineer: {
-    label: 'Midwest Rail & Grid Engineer',
-    salary: 3800,
-    rent: 1600,
-    apartment: 'Riverfront Loft',
-    project: 'Substation Relay Upgrade',
-    bonusDesc: 'Engineering +20, INT +4',
+  paralegal: {
+    label: 'Old Ward Tenants’ Law Clinic',
+    choiceText:
+      'Old Ward Tenants’ Law Clinic. You’re a paralegal. You fill out forms for people who are about to lose their homes, and sometimes the forms work.',
+    salary: 3100,
+    project: 'Hollis Street Eviction Stay Filings',
     applyBonus: (s) => {
-      addSkill(s, 'engineering', 20, false);
-      addAttribute(s, 'intelligence', 4);
-    },
-  },
-  attorney: {
-    label: 'Legal Aid Attorney',
-    salary: 3600,
-    rent: 1550,
-    apartment: 'Civic Square Flat',
-    project: 'East Rail Tenant Defense Brief',
-    bonusDesc: 'Law +20, Journalism +5, PSY +3',
-    applyBonus: (s) => {
-      addSkill(s, 'law', 20, false);
-      addSkill(s, 'journalism', 5, false);
+      addSkill(s, 'law', 22, false);
       addAttribute(s, 'psyche', 3);
     },
+    shiftVignette:
+      'The clinic’s waiting room is full by nine: a woman with three kids and an eviction notice, a man whose landlord shut off the heat in September to make a point, a couple who don’t speak much English and have brought every piece of paper they own in a grocery bag. You sort the bag into piles on your desk. Somewhere in there is the one letter that matters, and if you find it in time, they get to stay. You find it at a quarter to twelve.',
   },
-  paramedic: {
-    label: 'Fairfield General EMT',
-    salary: 3000,
-    rent: 1300,
-    apartment: 'Westside One-Bedroom',
-    project: 'Trauma Response Recertification',
-    bonusDesc: 'First Aid +25, END +3',
+  stringer: {
+    label: 'The Ward Report (Stringer)',
+    choiceText:
+      'The Ward Report. A local news site that pays by the story, and not well. You chase fires, council meetings, and the occasional powered incident, if you can get there before the tape goes up.',
+    salary: 2800,
+    project: 'Breaking Day Old Ward Feature',
     applyBonus: (s) => {
-      addSkill(s, 'firstAid', 25, false);
+      addSkill(s, 'journalism', 22, false);
+      addSkill(s, 'law', 5, false);
+    },
+    shiftVignette:
+      'Your editor wants three hundred words on the parade by tonight. "Color," he says, "local angle," which means he wants someone from the Old Ward saying something either sweet or bitter. You spend the morning on Grand Street with your recorder, collecting quotes. Most people say safe and grateful. A woman selling pretzels says the capes never tip. You write that one down twice.',
+  },
+  care_aide: {
+    label: 'Lakeshore Home Care',
+    choiceText:
+      'Lakeshore Home Care. You spend your days in other people’s apartments, changing dressings, counting pills, and listening to stories nobody else has time for.',
+    salary: 2900,
+    project: 'Old Ward Home-Visit Care Logs',
+    applyBonus: (s) => {
+      addSkill(s, 'firstAid', 24, false);
       addAttribute(s, 'endurance', 3);
     },
+    shiftVignette:
+      'Your first client is Mr. Halvorsen, ninety-two, who calls you by his dead brother’s name and cheats at cards. Your second is a woman your own age who will not walk again after a powered fight on Lakeshore Drive last spring. She doesn’t talk about how it happened, and you don’t ask. You change the dressing on her hip while the parade coverage plays on her TV with the sound off, and neither of you says anything about that either.',
   },
-  clerk: {
-    label: 'Night-Shift Freight Clerk',
-    salary: 2600,
-    rent: 1100,
-    apartment: 'East Rail Basement Studio',
-    project: 'Dockside Cargo Manifest Audit',
-    bonusDesc: 'Fighting +10, Marksmanship +10, +$300 cash',
+  door_security: {
+    label: 'Halcyon Club, Door Security',
+    choiceText:
+      'Halcyon, a club in Meridian. You work the door in a black jacket and decide who gets in. When someone who shouldn’t tries anyway, you decide how they leave.',
+    salary: 3000,
+    project: 'Halcyon Meridian VIP Floor Roster',
     applyBonus: (s) => {
-      addSkill(s, 'fighting', 10, false);
-      addSkill(s, 'marksmanship', 10, false);
-      s.money += 300;
+      addSkill(s, 'fighting', 22, false);
+      addAttribute(s, 'strength', 3);
     },
+    shiftVignette:
+      'Halcyon doesn’t open until ten, but the owner has called everyone in early for a "Breaking Day meeting." It turns out the club is hosting an after-party for "people connected to the parade." He won’t say who, but the guest list has three names that are only initials. He tells the door staff to be polite to everyone and not to touch anybody, no matter what. Someone asks what happens if one of the initials starts something. He looks at you for a long second and says, "Then you call me."',
   },
+  range_officer: {
+    label: 'Cutler Yards Indoor Range Officer',
+    choiceText:
+      'Cutler Yards Indoor Range. Eight lanes, bad ventilation, and regulars who all have opinions about each other. You’re the range officer. You watch everyone’s hands and keep your voice level.',
+    salary: 3100,
+    project: 'Cutler Yards Range Safety Audit',
+    applyBonus: (s) => {
+      addSkill(s, 'marksmanship', 22, false);
+      addAttribute(s, 'agility', 3);
+    },
+    shiftVignette:
+      'It’s a slow morning at the range, which is good, because the air handler is broken again and the lanes smell like a struck match. A regular named Doyle spends an hour putting tight groups into a paper target with a hand-drawn cape on it. Then he asks if you think regular bullets would work. You tell him to keep his muzzle downrange. He laughs, but he does it.',
+  },
+};
+
+const HOME_OPTIONS: Record<
+  HomeType,
+  { label: string; apartment: string; rent: number; prose: string }
+> = {
+  walkup_412: {
+    label:
+      'A third-floor walk-up at 412 Hollis Street, over Ocampo’s Wash & Fold. Two rooms, plus a kitchen that is really a hallway with a stove in it. The cornerstone says 1911. The floors slope toward the street, so a coin dropped by the bed ends up under the window.',
+    apartment: '412 Hollis Street, Old Ward (3rd-Floor Walk-Up)',
+    rent: 1350,
+    prose: 'your third-floor walk-up over Ocampo’s',
+  },
+  rowhouse_hollis: {
+    label:
+      'A narrow brick rowhouse two doors down from Ocampo’s. Two cramped stories, steep stairs, and a porch step that gives an inch when it rains. It has been in the family longer than anyone remembers, though the property taxes and upkeep never stop asking for money.',
+    apartment: '418 Hollis Street, Old Ward (Brick Rowhouse)',
+    rent: 1450,
+    prose: 'your narrow brick rowhouse on Hollis Street',
+  },
+  basement_studio: {
+    label:
+      'A basement studio under 412 Hollis Street. Half-windows level with the sidewalk, damp brick along the back wall, and pipes overhead that rattle whenever anyone on the third floor runs the tap. Cheap, quiet, and mostly dark even at noon.',
+    apartment: '412 Hollis Street, Unit B (Basement Studio)',
+    rent: 950,
+    prose: 'your basement studio under 412 Hollis',
+  },
+  shared_flat: {
+    label:
+      'A shared walk-up flat at 412 Hollis Street. Two small bedrooms off a narrow hall, a fridge covered in stray magnets, and walls thin enough that nobody in the unit ever really keeps a secret for long.',
+    apartment: '412 Hollis Street, Unit 3A (Shared Flat)',
+    rent: 1050,
+    prose: 'your shared flat at 412 Hollis',
+  },
+};
+
+const ORIGIN_CHOICES: Array<{ id: PowerOriginId; label: string }> = [
+  {
+    id: 'earth',
+    label:
+      'Your bones go heavy. Not tired: heavy, dense, anchored, as if the floor has stopped holding you up and started holding on to you. Through your feet you can feel the whole building settle on its old brick, and the ground under the building, and the deep slow ache of the ground under that.',
+  },
+  {
+    id: 'fire',
+    label:
+      'A heat rises under your skin like a fever that doesn’t make you sick. The radiator’s hiss suddenly sounds weak and far away. Your breath comes out hot enough that you can see it shimmer.',
+  },
+  {
+    id: 'water',
+    label:
+      'You hear the water. It’s in the pipes in the walls, in the glass by your bed, in the faucet that never quite stops dripping, and in your own veins. All of it is waiting, as if it’s been waiting your whole life for you to say something.',
+  },
+  {
+    id: 'air',
+    label:
+      'Every hair on your arms stands up. The air in the room turns grainy, and you can feel its weight and its direction. Somewhere over the lake a storm you can’t see is moving, and you know exactly where it is.',
+  },
+  {
+    id: 'darkness',
+    label:
+      'The shadows lean toward you. The lamp is still on. But the dark under the bed, behind the door, and in the corners has all turned to face you, the way a dog turns its head when it hears its name.',
+  },
+  {
+    id: 'light',
+    label:
+      'You see the light itself. Not the things it touches, but the light: bending around the window frame, pooling under the lamp, scattering off the dust. It has a texture. It looks like something you could pick up.',
+  },
+  {
+    id: 'animal',
+    label:
+      'The world comes in through your nose. Wet plaster, rust, Mrs. Ocampo’s detergent rising through the floor, a dog three buildings away, and your own blood. Your heart is beating very fast, and some old part of you is not afraid at all. It’s hungry.',
+  },
+  {
+    id: 'time',
+    label:
+      'The clock on the wall stutters. The second hand ticks, hangs, ticks. A drop of water falls from the kitchen faucet, and you see it land before it lands. For one long moment you are standing a little ahead of everything else.',
+  },
+  {
+    id: 'mental',
+    label:
+      'The walls get thin. Through them, the building comes in like six radios on six stations: a baby dreaming in 2A, the couple next door arguing about money without raising their voices, Mrs. Ocampo downstairs praying under her breath in Tagalog. None of it is said out loud.',
+  },
+  {
+    id: 'inventor',
+    label:
+      'Everything suddenly makes sense. The radiator, the lock on your door, the cheap clock on the wall: you can see how each one works, and why it fails, and three better ways to build it. Your head is full of drawings. Your hands want tools.',
+  },
+];
+
+const FIRST_NIGHT_ACCIDENTS: Record<PowerOriginId, string> = {
+  earth:
+    'The floorboard under your chair splits down its whole length with a crack like a gunshot, and one leg of the chair punches through to the joist.',
+  fire:
+    'The kitchen curtain goes up in a sheet of yellow. You beat it out with a dish towel, burning your fingers, which makes no sense, because a minute ago you were the one on fire. The smoke alarm screams until you rip it off the ceiling.',
+  water:
+    'Every pipe in the kitchen wall shrieks at once. The one under the sink bursts, and then the water spraying out of it freezes in midair into a white, jagged fan.',
+  air:
+    'The kitchen window blows outward. You hear the glass hit Hollis Street three floors down, a long bright shatter, and then a car alarm and somebody swearing.',
+  darkness:
+    'Every bulb in the apartment pops at once. You fumble for your phone’s flashlight, and its beam goes a foot and then stops, as if the dark were a wall. It stays that way for most of a minute.',
+  light:
+    'There is a flash that leaves you blind and gasping on the floor. When your sight comes back, a black line is scorched across the wall above the stove, straight as a ruler, right through the calendar.',
+  animal:
+    'You don’t break anything except yourself. Your hand goes through the cabinet door before you know you’ve moved. There’s blood, a lot of it. Then, while you watch, the skin pulls itself shut, and the smell of the blood is the only thing left.',
+  time:
+    'The glass you knock off the table hangs in the air at knee height. You stare at it. Then everything catches up at once: the glass hits the floor and shatters, and the clock on the wall jumps forward four minutes and stops for good.',
+  mental:
+    'You push, just a little. Every person in the building wakes up at the same time. You hear all of them startle, all their hearts racing, all of them thinking what was that in a dozen different voices. The bathroom mirror cracks corner to corner from the pressure of your own headache.',
+  inventor:
+    'You take the microwave apart to see if you can, and then put it back together better. It’s much better. It also pulls so much power that the fuse box in the hall gives up, and the whole floor goes dark.',
 };
 
 function formatNameList(names: string[]): string {
@@ -95,87 +228,127 @@ function formatNameList(names: string[]): string {
   return `${names.slice(0, -1).join(', ')}, and ${names[names.length - 1]}`;
 }
 
+function getTreatmentTargetLabel(state: GameState): string {
+  if (state.family.joshua.alive) return 'your father, Joshua';
+  if (state.family.amanda.alive) return 'your mother, Amanda';
+  if (state.family.brian.alive) return 'your brother, Brian';
+  if (state.family.rosemary.alive) return 'your sister, Rosemary';
+  return '';
+}
+
+function setAllLivingLocations(
+  state: GameState,
+  location: 'with_player' | 'fairfield' | 'out_of_city',
+  cityName?: string,
+): void {
+  for (const m of getLivingFamilyMembers(state)) {
+    state.family[m.id].location = location;
+    state.family[m.id].cityName = cityName;
+  }
+}
+
 export const PROLOGUE_SCENES: Record<string, SceneNode> = {
-  // ── BEAT 1: CHILDHOOD MEMORY (13 YEARS AGO) ────────────────────────────────
-  prologue_childhood_sky: {
-    id: 'prologue_childhood_sky',
+  // ── SECTION 1: MORNING ─────────────────────────────────────────────────────
+  prologue_morning: {
+    id: 'prologue_morning',
     actNumber: 1,
     chapterNumber: 0,
-    chapterTitle: 'Prologue: Fragments',
-    heading: 'Thirteen Years Ago: The Night the Sky Cracked',
-    paragraphs: (s) => [
-      `You were still a kid when the world almost ended, ${s.civilian.firstName}. Nobody on the evening broadcasts knew it at the time, because the United Nations kept the interception classified until the rock was already breaking apart above the upper atmosphere.`,
-      'They did not use nuclear warheads. Instead, a covert orbital strike drove hundreds of unmanned kinetic impactors into the exact same fracture point, one after another, until the extinction-sized asteroid shattered in high orbit. Humanity cheered—until the fragments started falling across every continent.',
-      'Embedded inside those stones was something no lab on Earth had ever cataloged: Magliblirium. Within months, ordinary people who found untouched shards began manifesting impossible abilities. You remember staring up at the amber streaks over Fairfield City—just outside Chicago—from the streets where you grew up.',
+    chapterTitle: 'Prologue: Before',
+    heading: '1. Morning',
+    paragraphs: () => [
+      'The radiator wakes you before the alarm does. It bangs three times, hard, like someone with a grievance, and then settles into the long wet hiss it keeps up every morning from September to May.',
+      'Hollis Street is already loud outside. A delivery truck idles at the curb. Somebody two blocks over is leaning on a horn. And under all of it, thin and tinny from somebody’s radio, a news voice is saying the two words it will say all day.',
+      'Breaking Day.',
+      'Thirteen years ago tonight, a rock the size of a small mountain was supposed to end the world. It didn’t, because people you will never meet threw machine after machine at the same spot on it until it cracked—no warheads, just metal and speed and math. That is the version everyone learned. The details came out afterward, in pieces, and nobody in the Old Ward ever cared much about them. What people here remember is the sky that night: hundreds of long scratches of light, falling slow and silent over the lake.',
+      'Nobody remembers anyone asking where the pieces landed. Within a few years they knew anyway, because ordinary people kept picking up strange veined stones—scientists named the mineral Magliblirium, though on the street everyone just called it the Philosopher Stone—and some of those people could suddenly lift a bus. No side effects. No catch written on the side of the rock. The heroes came after that, and the United Heroes Alliance that holds them together, and then the other kind. By now it has been thirteen years. The world has had time to get used to it, and mostly it has.',
+      'You swing your legs out of bed. The floor is cold.',
     ],
     choices: [
       {
-        id: 'childhood_south_docks',
-        label: 'South Docks — watching the streaks reflect off Lake Michigan between freight cranes and salt-bitten shipyards.',
-        hint: { kind: 'stat', label: 'END +2, Fighting +6, Cautious +6' },
-        effect: (s) => {
-          s.childhoodBackground = 'south_docks';
-          addAttribute(s, 'endurance', 2);
-          addSkill(s, 'fighting', 6, false);
-          s.personality.cautious = fairAdd(s.personality.cautious, 6);
-        },
-        nextSceneId: 'prologue_family_joshua',
-      },
-      {
-        id: 'childhood_east_rail',
-        label: 'East Rail — leaning out a third-floor brick window while freight trains rattled the elevated steel tracks below.',
-        hint: { kind: 'stat', label: 'AGI +2, Marksmanship +6, Aggressive +4' },
-        effect: (s) => {
-          s.childhoodBackground = 'east_rail';
-          addAttribute(s, 'agility', 2);
-          addSkill(s, 'marksmanship', 6, false);
-          s.personality.aggressive = fairAdd(s.personality.aggressive, 4);
-        },
-        nextSceneId: 'prologue_family_joshua',
-      },
-      {
-        id: 'childhood_oakridge',
-        label: 'Oakridge — standing on a quiet tree-lined lawn on Fairfield’s west ridge while neighbors whispered on their porches.',
-        hint: { kind: 'stat', label: 'INT +2, Journalism +6, Charismatic +6' },
-        effect: (s) => {
-          s.childhoodBackground = 'oakridge';
-          addAttribute(s, 'intelligence', 2);
-          addSkill(s, 'journalism', 6, false);
-          s.personality.charismatic = fairAdd(s.personality.charismatic, 6);
-        },
-        nextSceneId: 'prologue_family_joshua',
+        id: 'morning_look_around',
+        label: 'Look around the place you wake up in.',
+        nextSceneId: 'prologue_home',
       },
     ],
   },
 
-  // ── BEAT 2: FAMILY STATUS (JOSHUA, AMANDA, BRIAN, ROSEMARY) ────────────────
+  prologue_home: {
+    id: 'prologue_home',
+    actNumber: 1,
+    chapterNumber: 0,
+    chapterTitle: 'Prologue: Before',
+    heading: 'Hollis Street, Old Ward',
+    paragraphs: () => ['What kind of place is this?'],
+    choices: (Object.keys(HOME_OPTIONS) as HomeType[]).map((homeType) => {
+      const opt = HOME_OPTIONS[homeType];
+      return {
+        id: `home_${homeType}`,
+        label: opt.label,
+        effect: (s) => {
+          s.civilian.homeType = homeType;
+          s.civilian.apartment = opt.apartment;
+          s.civilian.monthlyRent = opt.rent;
+          s.childhoodBackground = homeType === 'rowhouse_hollis' ? 'east_rail' : 'south_docks';
+          s.flags['prologue_home_type'] = homeType;
+        },
+        nextSceneId: 'identity_name',
+      };
+    }),
+  },
+
+  prologue_occupation: {
+    id: 'prologue_occupation',
+    actNumber: 1,
+    chapterNumber: 0,
+    chapterTitle: 'Prologue: Before',
+    heading: 'Where the Badge Gets You In',
+    paragraphs: () => ['The badge on the dresser. Where does it get you in?'],
+    choices: (Object.keys(PROLOGUE_OCCUPATIONS) as PrologueOccupationId[]).map((occId) => {
+      const occ = PROLOGUE_OCCUPATIONS[occId];
+      return {
+        id: `occ_${occId}`,
+        label: occ.choiceText,
+        effect: (s) => {
+          s.civilian.occupation = occId as OccupationId;
+          s.civilian.occupationLabel = occ.label;
+          s.civilian.monthlySalary = occ.salary;
+          s.civilian.workProjectName = occ.project;
+          occ.applyBonus(s);
+        },
+        nextSceneId: 'prologue_family_joshua',
+      };
+    }),
+  },
+
   prologue_family_joshua: {
     id: 'prologue_family_joshua',
     actNumber: 1,
     chapterNumber: 0,
-    chapterTitle: 'Prologue: Fragments',
-    heading: 'Those Who Remained: Joshua',
+    chapterTitle: 'Prologue: Before',
+    heading: 'The Photograph by the Mirror: Joshua',
     paragraphs: (s) => [
-      `Thirteen years is long enough for a city to change—and long enough for a family to weather storms that have nothing to do with asteroids. Your father, Joshua ${s.civilian.surname}, was the quiet anchor of your childhood, with grease-stained cuffs and a voice that could calm a room without raising itself.`,
-      `When you look back on the years between that night and today, what became of Joshua ${s.civilian.surname}?`,
+      `Tucked into the corner of the mirror next to your badge is an old four-by-six photograph, soft at the edges from moving apartments: the ${s.civilian.surname} family, taken on a lakefront bench years before everything got complicated.`,
+      `Thirteen years is long enough for people to scatter, or not make it. First, your father, Joshua ${s.civilian.surname}.`,
     ],
     choices: [
       {
         id: 'joshua_alive',
-        label: 'Joshua is still here—gray at the temples now, stubborn as ever, still living in Fairfield City and checking in on you.',
+        label:
+          'He’s still here. Gray at the temples now, calloused hands, still the quietest voice in any room he walks into.',
         effect: (s) => {
-          s.family.joshua = { alive: true, relationship: 64 };
+          s.family.joshua = { alive: true, relationship: 64, location: 'fairfield' };
         },
         nextSceneId: 'prologue_family_amanda',
       },
       {
-        id: 'joshua_deceased_work',
-        label: 'Joshua is gone. An industrial crane failure at the Fairfield yards took him before you ever reached adulthood.',
+        id: 'joshua_deceased_yards',
+        label:
+          'He’s gone. A crane cable snapped at the Cutler Yards loading docks before you were old enough to know what to do with a suit and tie.',
         effect: (s) => {
           s.family.joshua = {
             alive: false,
             relationship: 0,
-            lossCause: 'an industrial accident at the Fairfield yards',
+            lossCause: 'a crane cable snapping at the Cutler Yards loading docks',
           };
           s.personality.cautious = fairAdd(s.personality.cautious, 4);
         },
@@ -183,12 +356,13 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
       },
       {
         id: 'joshua_deceased_illness',
-        label: 'Joshua is gone. A slow, unforgiving illness hollowed him out over two brutal Midwest winters.',
+        label:
+          'He’s gone. Two brutal Midwest winters and a slow illness that never let up took him piece by piece.',
         effect: (s) => {
           s.family.joshua = {
             alive: false,
             relationship: 0,
-            lossCause: 'a long illness',
+            lossCause: 'a slow illness over two Midwest winters',
           };
           s.personality.kind = fairAdd(s.personality.kind, 4);
         },
@@ -201,24 +375,23 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
     id: 'prologue_family_amanda',
     actNumber: 1,
     chapterNumber: 0,
-    chapterTitle: 'Prologue: Fragments',
-    heading: 'Those Who Remained: Amanda',
-    paragraphs: (s) => [
-      `Your mother, Amanda ${s.civilian.surname}, had the sharpest memory in the house—the kind of woman who noticed a lie in your posture before you even finished opening the front door.`,
-      `Where is Amanda ${s.civilian.surname} now?`,
-    ],
+    chapterTitle: 'Prologue: Before',
+    heading: 'The Photograph by the Mirror: Amanda',
+    paragraphs: (s) => [`Your mother, Amanda ${s.civilian.surname}.`],
     choices: [
       {
         id: 'amanda_alive',
-        label: 'Amanda is still here—sharp-eyed, warm, and still insisting you eat properly whenever you stop by.',
+        label:
+          'She’s still here. Sharp-eyed, practical, still the first person to notice when you’re lying about how tired you are.',
         effect: (s) => {
-          s.family.amanda = { alive: true, relationship: 68 };
+          s.family.amanda = { alive: true, relationship: 68, location: 'fairfield' };
         },
         nextSceneId: 'prologue_family_brian',
       },
       {
-        id: 'amanda_deceased_illness',
-        label: 'Amanda is gone. A sudden medical crisis took her one autumn evening while the hospital waiting room blurred around you.',
+        id: 'amanda_deceased_crisis',
+        label:
+          'She’s gone. A sudden medical crisis one October evening, and a hospital corridor that still smells like bleach whenever you remember it.',
         effect: (s) => {
           s.family.amanda = {
             alive: false,
@@ -231,13 +404,15 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
       },
       {
         id: 'amanda_deceased_crossfire',
-        label: 'Amanda is gone. She was caught in the wrong intersection during an early powered street clash years ago.',
+        label:
+          'She’s gone. She was caught in the wrong intersection during an early powered street clash years ago—before anyone knew how fast a block could come apart.',
         effect: (s) => {
           s.family.amanda = {
             alive: false,
             relationship: 0,
             lossCause: 'crossfire during an early powered street clash',
           };
+          s.personality.cautious = fairAdd(s.personality.cautious, 6);
           recordHiddenMemory(s, {
             id: 'prologue_lost_amanda_crossfire',
             subject: 'family_amanda',
@@ -246,7 +421,6 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
             sentiment: 'negative',
             sceneId: 'prologue_family_amanda',
           });
-          s.personality.cautious = fairAdd(s.personality.cautious, 6);
         },
         nextSceneId: 'prologue_family_brian',
       },
@@ -257,52 +431,52 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
     id: 'prologue_family_brian',
     actNumber: 1,
     chapterNumber: 0,
-    chapterTitle: 'Prologue: Fragments',
-    heading: 'Those Who Remained: Brian',
-    paragraphs: (s) => [
-      `Your older brother, Brian ${s.civilian.surname}, was the first to dare you onto rusted rooftops and the first to step in front of you when older kids got mean.`,
-      `What happened to Brian ${s.civilian.surname}?`,
-    ],
+    chapterTitle: 'Prologue: Before',
+    heading: 'The Photograph by the Mirror: Brian',
+    paragraphs: (s) => [`Your older brother, Brian ${s.civilian.surname}.`],
     choices: [
       {
         id: 'brian_alive',
-        label: 'Brian is still here—working long shifts across Fairfield, trading dry jokes with you, and quietly watching your back.',
+        label:
+          'He’s still here. Still trades dry jokes with you, still works too many hours, still steps in front of trouble before thinking twice.',
         effect: (s) => {
-          s.family.brian = { alive: true, relationship: 62 };
+          s.family.brian = { alive: true, relationship: 64, location: 'fairfield' };
         },
         nextSceneId: 'prologue_family_rosemary',
       },
       {
-        id: 'brian_deceased_accident',
-        label: 'Brian is gone. Black ice on the highway south toward Chicago ended his life in a single blinding second.',
+        id: 'brian_deceased_meridian',
+        label:
+          'He’s gone. Nine years ago he was on his lunch break in Meridian when two powered people started a fight outside his building. The report called him collateral. It never said whose fight it was.',
         effect: (s) => {
           s.family.brian = {
             alive: false,
             relationship: 0,
-            lossCause: 'a winter highway crash outside Chicago',
+            lossCause: 'a powered street fight in Meridian nine years ago',
           };
-          s.personality.cautious = fairAdd(s.personality.cautious, 4);
-        },
-        nextSceneId: 'prologue_family_rosemary',
-      },
-      {
-        id: 'brian_deceased_street',
-        label: 'Brian is gone. He stepped into an East Rail altercation to keep debt collectors off your doorstep and never walked back out.',
-        effect: (s) => {
-          s.family.brian = {
-            alive: false,
-            relationship: 0,
-            lossCause: 'an East Rail street altercation',
-          };
+          s.personality.aggressive = fairAdd(s.personality.aggressive, 5);
           recordHiddenMemory(s, {
-            id: 'prologue_lost_brian_street',
+            id: 'prologue_lost_brian_meridian',
             subject: 'family_brian',
             category: 'vow',
             visibility: 'secret',
             sentiment: 'negative',
             sceneId: 'prologue_family_brian',
           });
-          s.personality.aggressive = fairAdd(s.personality.aggressive, 5);
+        },
+        nextSceneId: 'prologue_family_rosemary',
+      },
+      {
+        id: 'brian_deceased_highway',
+        label:
+          'He’s gone. Black ice on the highway south toward Chicago took him in one blind winter second.',
+        effect: (s) => {
+          s.family.brian = {
+            alive: false,
+            relationship: 0,
+            lossCause: 'black ice on the highway south toward Chicago',
+          };
+          s.personality.cautious = fairAdd(s.personality.cautious, 4);
         },
         nextSceneId: 'prologue_family_rosemary',
       },
@@ -313,24 +487,23 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
     id: 'prologue_family_rosemary',
     actNumber: 1,
     chapterNumber: 0,
-    chapterTitle: 'Prologue: Fragments',
-    heading: 'Those Who Remained: Rosemary',
-    paragraphs: (s) => [
-      `And finally, your younger sister, Rosemary ${s.civilian.surname}—the one who used to doodle impossible skylines in notebook margins and ask whether people with powers ever got lonely.`,
-      `What became of Rosemary ${s.civilian.surname}?`,
-    ],
+    chapterTitle: 'Prologue: Before',
+    heading: 'The Photograph by the Mirror: Rosemary',
+    paragraphs: (s) => [`Your younger sister, Rosemary ${s.civilian.surname}.`],
     choices: [
       {
         id: 'rosemary_alive',
-        label: 'Rosemary is still here—restless, sharp-witted, and determined to carve out a life bigger than Fairfield’s shadows.',
+        label:
+          'She’s still here. Nineteen, restless, works the counter at a bakery in Cutler Yards, and still sketches skylines in the margins of receipts.',
         effect: (s) => {
-          s.family.rosemary = { alive: true, relationship: 68 };
+          s.family.rosemary = { alive: true, relationship: 68, location: 'fairfield' };
         },
-        nextSceneId: 'prologue_civilian_life',
+        nextSceneId: 'prologue_living_arrangement',
       },
       {
-        id: 'rosemary_deceased_illness',
-        label: 'Rosemary is gone. A congenital heart condition stole her far too young, leaving half-finished sketchbooks in her closet.',
+        id: 'rosemary_deceased_heart',
+        label:
+          'She’s gone. A congenital heart condition took her far too young, leaving half-finished sketchbooks stacked in a closet.',
         effect: (s) => {
           s.family.rosemary = {
             alive: false,
@@ -339,180 +512,867 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
           };
           s.personality.kind = fairAdd(s.personality.kind, 5);
         },
-        nextSceneId: 'prologue_civilian_life',
+        nextSceneId: (s) =>
+          getLivingFamilyMembers(s).length > 0 ? 'prologue_living_arrangement' : 'prologue_need',
       },
       {
         id: 'rosemary_deceased_fire',
-        label: 'Rosemary is gone. An electrical fire tore through a South Docks youth workshop before fire crews could breach the doors.',
+        label:
+          'She’s gone. An electrical fire tore through a Cutler Yards community workshop before the engines could get through the rail crossing.',
         effect: (s) => {
           s.family.rosemary = {
             alive: false,
             relationship: 0,
-            lossCause: 'a South Docks workshop fire',
+            lossCause: 'an electrical fire in a Cutler Yards workshop',
           };
           s.personality.aggressive = fairAdd(s.personality.aggressive, 4);
         },
-        nextSceneId: 'prologue_civilian_life',
+        nextSceneId: (s) =>
+          getLivingFamilyMembers(s).length > 0 ? 'prologue_living_arrangement' : 'prologue_need',
       },
     ],
   },
 
-  // ── BEAT 3: CIVILIAN LIFE & WORLDVIEW ──────────────────────────────────────
-  prologue_civilian_life: {
-    id: 'prologue_civilian_life',
+  prologue_living_arrangement: {
+    id: 'prologue_living_arrangement',
     actNumber: 1,
     chapterNumber: 0,
-    chapterTitle: 'Prologue: Fragments',
-    heading: 'Making a Living in Fairfield City',
+    chapterTitle: 'Prologue: Before',
+    heading: 'Who Else Has a Key',
     paragraphs: (s) => {
       const living = getLivingFamilyMembers(s);
-      const deceased = getDeceasedFamilyMembers(s);
-      const familyLine =
-        living.length === 4
-          ? `Having Joshua, Amanda, Brian, and Rosemary all still within a twenty-minute drive gives your life in Fairfield City a warm anchor—and four people you refuse to let get hurt.`
-          : living.length > 0
-            ? `Between the quiet ache of missing ${formatNameList(deceased.map((d) => d.firstName))} and staying close to ${formatNameList(living.map((m) => m.firstName))}, you learned early that survival in Fairfield City is measured paycheck by paycheck.`
-            : `With Joshua, Amanda, Brian, and Rosemary all gone, the silence inside your apartment can feel louder than the el-trains outside. You survived by throwing yourself into work and never asking Fairfield for mercy.`;
-
       return [
-        familyLine,
-        'Before everything changed, what day job kept the lights on and shaped the skills you carry?',
+        `You look from the photograph of ${formatNameList(living.map((m) => m.firstName))} to the spare key hanging on a bent nail by the front door.`,
+        'Who else has a key to this place—and where are the rest of them?',
       ];
     },
-    choices: (Object.keys(OCCUPATIONS) as OccupationId[]).map((occId) => {
-      const occ = OCCUPATIONS[occId];
-      return {
-        id: `occ_${occId}`,
-        label: `${occ.label} — Salary $${occ.salary}/mo, Rent $${occ.rent}/mo.`,
-        hint: { kind: 'skill', label: occ.bonusDesc },
+    choices: [
+      {
+        id: 'living_with_player',
+        label:
+          'They live right here with you. Same roof, same radiator banging through the pipes, same thin walls on Hollis Street.',
         effect: (s) => {
-          s.civilian.occupation = occId;
-          s.civilian.occupationLabel = occ.label;
-          s.civilian.monthlySalary = occ.salary;
-          s.civilian.monthlyRent = occ.rent;
-          s.civilian.apartment = occ.apartment;
-          s.civilian.workProjectName = occ.project;
-          occ.applyBonus(s);
+          setAllLivingLocations(s, 'with_player');
+          s.flags['living_arrangement'] = 'with_player';
+          recordHiddenMemory(s, {
+            id: 'prologue_living_same_roof',
+            subject: 'family',
+            category: 'family_bond',
+            visibility: 'secret',
+            sentiment: 'positive',
+            sceneId: 'prologue_living_arrangement',
+          });
         },
-        nextSceneId: 'prologue_worldview',
-      };
-    }),
+        nextSceneId: 'prologue_need',
+      },
+      {
+        id: 'living_fairfield_separate',
+        label:
+          'You live alone here; they live across town in Fairfield. Twenty minutes away in Cutler Yards or the edge of Old Ward—close enough for Sunday dinner, far enough to keep your doors shut when you need to.',
+        effect: (s) => {
+          setAllLivingLocations(s, 'fairfield');
+          s.flags['living_arrangement'] = 'fairfield_separate';
+        },
+        nextSceneId: 'prologue_need',
+      },
+      {
+        id: 'living_out_of_city_ny',
+        label:
+          'You live alone in Fairfield; they live out of state, in New York. Different skyline, different time zone, long-distance phone calls on Sunday nights. Nobody on Hollis Street knows your surname well enough to ask questions.',
+        effect: (s) => {
+          setAllLivingLocations(s, 'out_of_city', 'New York');
+          s.flags['living_arrangement'] = 'out_of_city_ny';
+          recordHiddenMemory(s, {
+            id: 'prologue_family_in_new_york',
+            subject: 'family',
+            category: 'family_bond',
+            visibility: 'secret',
+            sentiment: 'neutral',
+            sceneId: 'prologue_living_arrangement',
+          });
+        },
+        nextSceneId: 'prologue_need',
+      },
+      {
+        id: 'living_mixed_rosemary_here',
+        label:
+          'Rosemary stays here with you; the rest of the family moved out to New York. You split the groceries, argue over who forgot to turn off the porch light, and call New York on weekends.',
+        visible: (s) => s.family.rosemary.alive && getLivingFamilyMembers(s).length >= 2,
+        effect: (s) => {
+          setAllLivingLocations(s, 'out_of_city', 'New York');
+          s.family.rosemary.location = 'with_player';
+          s.family.rosemary.cityName = undefined;
+          s.flags['living_arrangement'] = 'mixed_rosemary_here';
+        },
+        nextSceneId: 'prologue_need',
+      },
+      {
+        id: 'living_mixed_parents_here',
+        label:
+          'Your parent(s) share the place on Hollis Street with you; your sibling(s) left for New York. Somebody had to stay and keep the place upright.',
+        visible: (s) =>
+          (s.family.joshua.alive || s.family.amanda.alive) &&
+          (s.family.brian.alive || s.family.rosemary.alive),
+        effect: (s) => {
+          setAllLivingLocations(s, 'out_of_city', 'New York');
+          if (s.family.joshua.alive) {
+            s.family.joshua.location = 'with_player';
+            s.family.joshua.cityName = undefined;
+          }
+          if (s.family.amanda.alive) {
+            s.family.amanda.location = 'with_player';
+            s.family.amanda.cityName = undefined;
+          }
+          s.flags['living_arrangement'] = 'mixed_parents_here';
+        },
+        nextSceneId: 'prologue_need',
+      },
+    ],
   },
 
-  prologue_worldview: {
-    id: 'prologue_worldview',
+  prologue_need: {
+    id: 'prologue_need',
     actNumber: 1,
     chapterNumber: 0,
-    chapterTitle: 'Prologue: Fragments',
-    heading: 'Thirteen Years of Powers, Seven Years of Silence',
+    chapterTitle: 'Prologue: Before',
+    heading: 'On the Kitchen Counter',
+    paragraphs: (s) => {
+      const living = getLivingFamilyMembers(s);
+      const intro =
+        living.length === 0
+          ? 'There is only one key on the nail by the door. The place stays exactly the way you leave it, down to the angle of the chair.'
+          : getHouseholdFamilyMembers(s).length > 0
+            ? `Someone else’s mug is drying upside down in the sink. You move quietly so you don’t wake ${formatNameList(getHouseholdFamilyMembers(s).map((m) => m.firstName))}.`
+            : 'The place is quiet this early. Only the radiator makes noise.';
+      return [
+        intro,
+        'You pull on yesterday’s jeans and go into the kitchen. The thing you have been avoiding is on the counter, where you left it last night so you would have to look at it this morning.',
+        'What is it?',
+      ];
+    },
+    choices: [
+      {
+        id: 'need_home',
+        label:
+          'A letter from the building’s new owners. A management company out of Meridian bought this block of Hollis in August. Starting in December, your rent goes up by almost half. There is a number to call with questions. You’ve called it four times.',
+        effect: (s) => {
+          s.flags['prologue_need'] = 'home';
+          recordHiddenMemory(s, {
+            id: 'prologue_need_home',
+            subject: 'fairfield_streets',
+            category: 'vow',
+            visibility: 'secret',
+            sentiment: 'negative',
+            sceneId: 'prologue_need',
+          });
+        },
+        nextSceneId: 'prologue_commute',
+      },
+      {
+        id: 'need_treatment',
+        label: (s) => {
+          const target = getTreatmentTargetLabel(s);
+          return target
+            ? `A denial letter from insurance. The new medication works—for the first time in two years ${target} has been themselves again—and the insurer just decided it isn’t necessary. Three thousand dollars a month starting next month, or back to the pills that didn’t work.`
+            : 'A denial letter from insurance. The clinic specialists finally found a regimen that keeps your old injury from locking up, and the insurer just decided it isn’t necessary. Three thousand dollars a month starting next month.';
+        },
+        effect: (s) => {
+          s.flags['prologue_need'] = 'treatment';
+          recordHiddenMemory(s, {
+            id: 'prologue_need_treatment',
+            subject: 'family',
+            category: 'vow',
+            visibility: 'secret',
+            sentiment: 'negative',
+            sceneId: 'prologue_need',
+          });
+        },
+        nextSceneId: 'prologue_commute',
+      },
+      {
+        id: 'need_job',
+        label:
+          'Your second written warning, printed and signed. One more and you’re out, and the paycheck goes with you, and so does the health insurance. The first warning was fair. This one wasn’t. That doesn’t change anything.',
+        effect: (s) => {
+          s.flags['prologue_need'] = 'job';
+          recordHiddenMemory(s, {
+            id: 'prologue_need_job',
+            subject: 'fairfield_streets',
+            category: 'vow',
+            visibility: 'secret',
+            sentiment: 'negative',
+            sceneId: 'prologue_need',
+          });
+        },
+        nextSceneId: 'prologue_commute',
+      },
+      {
+        id: 'need_debt',
+        label:
+          'A notice from a collection agency. It’s for a loan you co-signed for someone who has stopped answering your calls. Eleven thousand four hundred dollars, and the interest keeps growing while you sleep. They’ve started calling you at work.',
+        effect: (s) => {
+          s.flags['prologue_need'] = 'debt';
+          recordHiddenMemory(s, {
+            id: 'prologue_need_debt',
+            subject: 'fairfield_streets',
+            category: 'vow',
+            visibility: 'secret',
+            sentiment: 'negative',
+            sceneId: 'prologue_need',
+          });
+        },
+        nextSceneId: 'prologue_commute',
+      },
+    ],
+  },
+
+  // ── SECTION 2: COMMUTE ─────────────────────────────────────────────────────
+  prologue_commute: {
+    id: 'prologue_commute',
+    actNumber: 1,
+    chapterNumber: 0,
+    chapterTitle: 'Prologue: Before',
+    heading: '2. Commute',
     paragraphs: (s) => [
-      `On the television mounted above the break-room sink at your job as a ${s.civilian.occupationLabel}, footage plays of the United Heroes Alliance—the UHA—clearing debris after a crisis overseas. Backed by the UN and free to operate on American soil without federal registration lists, the UHA is the closest thing this century has to living legends.`,
-      'Yet whenever the anchors run an anniversary piece, another name always surfaces in lowered voices: Knightmare. Seven years ago, the strongest villain the world had ever seen vanished overnight. No body, no final broadcast, no verified explanation of what Knightmare could truly do—only an uneasy stillness that never quite feels permanent.',
-      'Watching the broadcast before clocking out, where do your private thoughts quietly sit?',
+      'You read the letter again, as if the numbers might have softened overnight. They haven’t. You fold it once and put it in your jacket pocket, which is a stupid place to keep a thing like that, and you do it anyway.',
+      'Heading out past 412 Hollis, you notice the crack in the plaster again. When you moved in it stopped at the light switch on the third-floor landing. Now it runs past the second-floor landing and keeps going, thin as a hair, toward the street door. You tell yourself to mention it to someone, the way you told yourself last month.',
+      `Downstairs, Mrs. Ocampo is hauling up the shutter on the laundromat. She is seventy-something and has never once let you help her with it. "Breaking Day," she says, the way she might say rain. "You going downtown for the parade?" "Working." "Good. Meridian’s going to be crazy. All those capes." She looks at you over her glasses. "You look tired, ${s.civilian.firstName}." "I’m always tired." "That’s what I’m saying."`,
+      'The Green Line platform at Hollis and Ninth is crowded for a weekday, half commuters and half people already dressed for the parade. A teenager has a UHA flag tied around his neck like a cape. His mother keeps telling him to take it off before he gets it caught in the doors.',
+      'The train lurches out over the rooftops of the Old Ward: tar roofs, water tanks, a church steeple with a satellite dish bolted to it. Then the river, brown and slow. Then Meridian rising up on the far side, all glass. On the screens above the doors, a banner crawls: 13 YEARS. STILL STANDING. Then the anchor says the other name.',
+      'Seven years ago this month, the figure the world calls Knightmare was seen for the last time—a blurred silhouette on a broken overpass at night, powers never publicly verified. Seven years without a sighting. A retired UHA analyst says the file has never formally closed. A professor says Knightmare is dead. A third guest says nobody that powerful just stops.',
+      '"Seven years," says the man pressed against your shoulder in a faded Fairfield Water Department jacket. "Thirteen years they’ve had, those people. All the money in the world, the UN behind them, walking free on American soil without even a registry. They can’t find one man. But they’ll throw themselves a parade." He seems to want an answer.',
     ],
     choices: [
       {
-        id: 'worldview_trust_uha',
-        label: '“The UHA holds the line when regular systems fail. If anyone carries that much power, they owe the world accountability.”',
-        hint: { kind: 'path', label: 'Private Heroic leaning, UHA Standing +8, Public Trust +6' },
+        id: 'view_uha_trust',
+        label: '“They’ve kept a lot of people alive in thirteen years.”',
         effect: (s) => {
+          s.flags['prologue_view_uha'] = 'trust';
           recordAlignmentAction(s, {
             axis: 'hero',
             amount: 3,
             visibility: 'secret',
-            sceneId: 'prologue_worldview',
+            sceneId: 'prologue_commute',
           });
-          s.factions.uhaStanding = fairAdd(s.factions.uhaStanding, 8);
-          s.factions.publicTrust = fairAdd(s.factions.publicTrust, 6);
-          s.personality.kind = fairAdd(s.personality.kind, 8);
+          s.factions.uhaStanding = fairAdd(s.factions.uhaStanding, 6);
+          s.factions.publicTrust = fairAdd(s.factions.publicTrust, 4);
+          s.personality.kind = fairAdd(s.personality.kind, 6);
         },
-        nextSceneId: 'prologue_magliblirium',
+        nextSceneId: 'prologue_commute_text',
       },
       {
-        id: 'worldview_skeptic',
-        label: '“The UHA chases global headlines while Fairfield’s back alleys bleed. And seven years of silence from Knightmare feels like a held breath.”',
-        hint: { kind: 'path', label: 'Private Vigilante leaning, Cautious +10' },
+        id: 'view_uha_resent',
+        label: '“They don’t come down to the Old Ward anyway. What do I care what they find?”',
         effect: (s) => {
+          s.flags['prologue_view_uha'] = 'resent';
           recordAlignmentAction(s, {
             axis: 'vigilante',
             amount: 3,
             visibility: 'secret',
-            sceneId: 'prologue_worldview',
+            sceneId: 'prologue_commute',
           });
-          s.personality.cautious = fairAdd(s.personality.cautious, 10);
+          s.personality.cautious = fairAdd(s.personality.cautious, 8);
           s.personality.moralAxis = fairAdd(s.personality.moralAxis, -6);
+        },
+        nextSceneId: 'prologue_commute_text',
+      },
+      {
+        id: 'view_uha_indifferent',
+        label: 'Nothing. You give him the kind of half-smile that ends conversations.',
+        effect: (s) => {
+          s.flags['prologue_view_uha'] = 'indifferent';
+          s.personality.cautious = fairAdd(s.personality.cautious, 4);
+        },
+        nextSceneId: 'prologue_commute_text',
+      },
+    ],
+  },
+
+  prologue_commute_text: {
+    id: 'prologue_commute_text',
+    actNumber: 1,
+    chapterNumber: 0,
+    chapterTitle: 'Prologue: Before',
+    heading: 'Green Line, Crossing the River',
+    paragraphs: (s) => {
+      const view = s.flags['prologue_view_uha'];
+      const reaction =
+        view === 'trust'
+          ? 'He grunts. "Sure. People in Meridian, anyway." But he looks back at the screen with something less sour on his face, and when the train jerks, he catches your elbow before you can lose your balance.'
+          : view === 'resent'
+            ? '"Ha. There it is." He points a finger at you like you’ve won something. "Nobody in a cape ever fixed a water main. I’ve been under this city thirty years. Never once seen one of them down there."'
+            : 'He takes the hint. He goes back to glaring at the screen, and you go back to watching the river slide by below.';
+      return [reaction, 'Your phone buzzes in your pocket. Who is it from?'];
+    },
+    choices: [
+      {
+        id: 'bond_rosemary',
+        label: (s) =>
+          s.family.rosemary.location === 'out_of_city'
+            ? 'Rosemary, your little sister. She has never once used a capital letter. "saw the breaking day parade feed from nyc. tell me fairfield isnt losing its mind again. also i need to tell u something later not over text. its fine. mostly"'
+            : 'Rosemary, your little sister. She has never once used a capital letter. "r u coming to the roof for fireworks tonight or are u being old again. also i need to tell u something but not over text. its fine. mostly"',
+        visible: (s) => s.family.rosemary.alive,
+        effect: (s) => {
+          s.flags['prologue_bond'] = 'family_rosemary';
+          s.family.rosemary.relationship = fairAdd(s.family.rosemary.relationship, 6);
+          recordHiddenMemory(s, {
+            id: 'prologue_bond_rosemary',
+            subject: 'family_rosemary',
+            category: 'family_bond',
+            visibility: 'secret',
+            sentiment: 'positive',
+            sceneId: 'prologue_commute_text',
+          });
+        },
+        nextSceneId: 'prologue_shift',
+      },
+      {
+        id: 'bond_brian',
+        label: (s) =>
+          s.family.brian.location === 'out_of_city'
+            ? 'Brian, your older brother. "Breaking Day traffic even out here in Brooklyn. Don’t work a double tonight if you can help it. Call me Sunday."'
+            : 'Brian, your older brother. "Breaking Day. Tavern on 6th after your shift, first round’s on me. Don’t give me tired as an excuse."',
+        visible: (s) => s.family.brian.alive,
+        effect: (s) => {
+          s.flags['prologue_bond'] = 'family_brian';
+          s.family.brian.relationship = fairAdd(s.family.brian.relationship, 6);
+          recordHiddenMemory(s, {
+            id: 'prologue_bond_brian',
+            subject: 'family_brian',
+            category: 'family_bond',
+            visibility: 'secret',
+            sentiment: 'positive',
+            sceneId: 'prologue_commute_text',
+          });
+        },
+        nextSceneId: 'prologue_shift',
+      },
+      {
+        id: 'bond_parent',
+        label: (s) => {
+          const parentName = s.family.amanda.alive ? 'Amanda' : 'Joshua';
+          const outOfCity =
+            (s.family.amanda.alive && s.family.amanda.location === 'out_of_city') ||
+            (!s.family.amanda.alive && s.family.joshua.location === 'out_of_city');
+          return outOfCity
+            ? `${parentName}. "Good morning sweetheart. Saw Fairfield on the morning news from New York. Eat something real before your shift. Don’t worry about us."`
+            : `${parentName}. "Good morning sweetheart. The hallway light is flickering again and the super says Monday. Don’t stay out too late around the parade crowds."`;
+        },
+        visible: (s) => s.family.amanda.alive || s.family.joshua.alive,
+        effect: (s) => {
+          s.flags['prologue_bond'] = 'family_parent';
+          if (s.family.amanda.alive) {
+            s.family.amanda.relationship = fairAdd(s.family.amanda.relationship, 6);
+          } else if (s.family.joshua.alive) {
+            s.family.joshua.relationship = fairAdd(s.family.joshua.relationship, 6);
+          }
+          recordHiddenMemory(s, {
+            id: 'prologue_bond_parent',
+            subject: s.family.amanda.alive ? 'family_amanda' : 'family_joshua',
+            category: 'family_bond',
+            visibility: 'secret',
+            sentiment: 'positive',
+            sceneId: 'prologue_commute_text',
+          });
+        },
+        nextSceneId: 'prologue_shift',
+      },
+      {
+        id: 'bond_reuben',
+        label:
+          'Reuben, your best friend since you were twelve. "Breaking Day. Tavern on 6th. You owe me from last time and I’m not accepting tired as payment. Also I got a job offer in Denver and I need someone to tell me not to take it."',
+        effect: (s) => {
+          s.flags['prologue_bond'] = 'friend_reuben';
+          recordHiddenMemory(s, {
+            id: 'prologue_bond_reuben',
+            subject: 'reuben',
+            category: 'loyalty',
+            visibility: 'secret',
+            sentiment: 'positive',
+            sceneId: 'prologue_commute_text',
+          });
+        },
+        nextSceneId: 'prologue_shift',
+      },
+      {
+        id: 'bond_eli',
+        label:
+          'Eli, ten years old, Mrs. Ocampo’s grandson, texting from his grandmother’s phone. "this is eli. grandma says i cant go on the roof for fireworks unless a grownup comes. ur a grownup right. please"',
+        effect: (s) => {
+          s.flags['prologue_bond'] = 'neighbor_eli';
+          s.personality.kind = fairAdd(s.personality.kind, 4);
+          recordHiddenMemory(s, {
+            id: 'prologue_bond_eli',
+            subject: 'eli',
+            category: 'loyalty',
+            visibility: 'secret',
+            sentiment: 'positive',
+            sceneId: 'prologue_commute_text',
+          });
+        },
+        nextSceneId: 'prologue_shift',
+      },
+    ],
+  },
+
+  // ── SECTION 3: THE SHIFT ───────────────────────────────────────────────────
+  prologue_shift: {
+    id: 'prologue_shift',
+    actNumber: 1,
+    chapterNumber: 0,
+    chapterTitle: 'Prologue: Before',
+    heading: '3. The Shift',
+    paragraphs: (s) => {
+      const occ =
+        PROLOGUE_OCCUPATIONS[s.civilian.occupation as PrologueOccupationId] ??
+        PROLOGUE_OCCUPATIONS.transit_tech;
+      const deceased = getDeceasedFamilyMembers(s);
+      const lines = [
+        'It isn’t anything. It’s the kind of message you get a dozen times a month, and you’ll answer it at lunch. But you already know something about yourself that you’ve never had to test. If your phone rang one day and it was about them, you wouldn’t stop to think. You would just go.',
+        'The train dives underground at the edge of Meridian, and the screen goes dark.',
+        occ.shiftVignette,
+        'At noon, it happens the way it does every Breaking Day. Every screen in Fairfield goes white, then black, and a single line of text comes up: IN MEMORY OF THOSE WE HAVE LOST SINCE.',
+        'One minute of silence, for everyone hurt in the years after the sky fell: in the fights, the accidents, the bad first weeks when people found what they had and had no idea what to do with it. Most of the city keeps the minute without thinking about it. You think about it, because you always do.',
+      ];
+      if (deceased.length > 0) {
+        lines.push(
+          `Your mind goes first to the empty chairs in your own house—${formatNameList(deceased.map((d) => d.firstName))}—and the quiet arithmetic of who isn’t coming back.`,
+        );
+      }
+      lines.push('Thirteen years is long enough for something else to be taken from anyone. What else sits heavy when the screens go black?');
+      return lines;
+    },
+    choices: [
+      {
+        id: 'loss_family_store',
+        label:
+          'Your family’s hardware store. Your grandfather opened it on the corner of Hollis and Sixth, and your family kept it open for forty-one years. Then a development firm wanted the corner. There were inspections, then fines, then a fire nobody could explain. Now there’s a coffee shop.',
+        effect: (s) => {
+          s.flags['prologue_loss'] = 'family_store';
+          recordHiddenMemory(s, {
+            id: 'prologue_loss_family_store',
+            subject: 'fairfield_streets',
+            category: 'vow',
+            visibility: 'secret',
+            sentiment: 'negative',
+            sceneId: 'prologue_shift',
+          });
+        },
+        nextSceneId: 'prologue_stone_find',
+      },
+      {
+        id: 'loss_future_track',
+        label:
+          'The life you were supposed to have. At nineteen you ran the eight hundred meters, and you were good enough that people with money had started paying attention. Then a car ran the light on Lake Avenue and the driver didn’t stop. Your knee never came back, and neither did the rest of it. They never found the car.',
+        effect: (s) => {
+          s.flags['prologue_loss'] = 'future';
+          recordHiddenMemory(s, {
+            id: 'prologue_loss_future',
+            subject: 'fairfield_streets',
+            category: 'vow',
+            visibility: 'secret',
+            sentiment: 'negative',
+            sceneId: 'prologue_shift',
+          });
+        },
+        nextSceneId: 'prologue_stone_find',
+      },
+      {
+        id: 'loss_quiet_weight',
+        label:
+          'Nothing else needs naming. Whatever Fairfield took from you already has a name, and sixty seconds of black screens downtown won’t give a single minute of it back.',
+        effect: (s) => {
+          s.flags['prologue_loss'] = 'quiet_weight';
+        },
+        nextSceneId: 'prologue_stone_find',
+      },
+    ],
+  },
+
+  // ── SECTION 4: THE STONE ───────────────────────────────────────────────────
+  prologue_stone_find: {
+    id: 'prologue_stone_find',
+    actNumber: 1,
+    chapterNumber: 0,
+    chapterTitle: 'Prologue: Before',
+    heading: '4. The Stone',
+    paragraphs: () => [
+      'The screens come back. Somebody’s phone pings. Across the room a man laughs at something, catches himself, and then laughs again more quietly. The city starts moving again. You get back to work. That’s what there is to do.',
+      'By the time you get back to Hollis Street it’s past seven and the sky over Meridian has gone orange. You can hear the parade from here: the bass of a marching band, coming across the river half a second late.',
+      'You don’t go. You meant to, maybe. But your feet hurt, the letter is still in your jacket, and the evening goes a different way.',
+      'How does the evening go?',
+    ],
+    choices: [
+      {
+        id: 'found_buried',
+        label:
+          'The hole in the street. The city has had Hollis torn up for a week, chasing a leak in a water main laid before anyone alive was born. On the heap of wet dirt beside it, every rock shines under the streetlight—except one. It’s like a gap in the picture. You pick it up through the cuff of your sleeve and carry it inside.',
+        effect: (s) => {
+          s.flags['prologue_found'] = 'buried';
+        },
+        nextSceneId: 'prologue_stone_instinct',
+      },
+      {
+        id: 'found_carried',
+        label:
+          'The coat. You stop at the thrift store on the corner for a winter coat, heavy wool, eight dollars. At home, hanging it up, you feel a weight sewn into the lining with small careful stitches. You cut them open with a kitchen knife. Somebody wanted to carry this everywhere and never lose it.',
+        effect: (s) => {
+          s.flags['prologue_found'] = 'carried';
+          recordHiddenMemory(s, {
+            id: 'prologue_stone_previous_owner',
+            subject: 'fairfield_streets',
+            category: 'deception',
+            visibility: 'secret',
+            sentiment: 'uneasy',
+            sceneId: 'prologue_stone_find',
+          });
+        },
+        nextSceneId: 'prologue_stone_instinct',
+      },
+      {
+        id: 'found_slipped',
+        label:
+          'The floor. The radiator finally splits a seam, and rusty water spreads across your bedroom floor. You pry up the warped board under it to let the water drain. Wedged against the old brick between the joists, there’s a stone. It has been under your bed. You can’t stop wondering for how long.',
+        effect: (s) => {
+          s.flags['prologue_found'] = 'slipped';
+        },
+        nextSceneId: 'prologue_stone_instinct',
+      },
+    ],
+  },
+
+  prologue_stone_instinct: {
+    id: 'prologue_stone_instinct',
+    actNumber: 1,
+    chapterNumber: 0,
+    chapterTitle: 'Prologue: Before',
+    heading: 'Magliblirium',
+    paragraphs: () => [
+      'Now it sits on your kitchen table under the light.',
+      'It’s the size of a walnut, irregular, gray going on black, with a seam through the middle the color of old honey. It isn’t glowing. It isn’t humming. If you’d seen it on a beach you would have stepped over it.',
+      'You know what it is anyway. Magliblirium. A Philosopher Stone. Everyone in Fairfield has heard the stories. Thirteen years, people say. If there were any left, they’d have been found by now.',
+      'What is your first thought?',
+    ],
+    choices: [
+      {
+        id: 'instinct_report',
+        label:
+          'Somebody should know about this. The UHA tip line is printed on the back of every bus in the city. You take out your phone. But you want to be sure before you call, so you reach for the stone first.',
+        effect: (s) => {
+          s.flags['prologue_first_instinct'] = 'report';
+          s.personality.moralAxis = fairAdd(s.personality.moralAxis, 4);
         },
         nextSceneId: 'prologue_magliblirium',
       },
       {
-        id: 'worldview_ambition',
-        label: '“Heroes write speeches; power writes reality. If Knightmare walked away from the top of the food chain, someone else will eventually climb up.”',
-        hint: { kind: 'path', label: 'Private Villainous leaning, Underworld Infamy +6, Aggressive +10' },
+        id: 'instinct_sell',
+        label:
+          'These sell. You’ve heard what people pay, and you’ve heard where. You think about the letter in your jacket, and you reach for the stone to feel how heavy it is.',
         effect: (s) => {
-          recordAlignmentAction(s, {
-            axis: 'villain',
-            amount: 3,
-            visibility: 'secret',
-            sceneId: 'prologue_worldview',
-          });
-          s.factions.underworldInfamy = fairAdd(s.factions.underworldInfamy, 6);
-          s.personality.aggressive = fairAdd(s.personality.aggressive, 10);
-          s.personality.moralAxis = fairAdd(s.personality.moralAxis, -10);
+          s.flags['prologue_first_instinct'] = 'sell';
+          s.personality.moralAxis = fairAdd(s.personality.moralAxis, -4);
+        },
+        nextSceneId: 'prologue_magliblirium',
+      },
+      {
+        id: 'instinct_none',
+        label: 'You don’t think anything at all. You just reach for it.',
+        effect: (s) => {
+          s.flags['prologue_first_instinct'] = 'none';
         },
         nextSceneId: 'prologue_magliblirium',
       },
     ],
   },
 
-  // ── BEAT 4: DISCOVERING MAGLIBLIRIUM ("PHILOSOPHER STONE") ─────────────────
   prologue_magliblirium: {
     id: 'prologue_magliblirium',
     actNumber: 1,
     chapterNumber: 0,
-    chapterTitle: 'Prologue: Fragments',
-    heading: 'The Philosopher Stone',
-    paragraphs: (s) => {
-      const spot =
-        s.childhoodBackground === 'south_docks'
-          ? 'a collapsed limestone seawall along South Docks exposed by low lake water'
-          : s.childhoodBackground === 'east_rail'
-            ? 'a cracked brick culvert beneath the disused East Rail switchyard'
-            : 'a storm-washed drainage bank behind an old Oakridge retaining wall';
-      return [
-        `Everyone assumes that thirteen years after the asteroid broke apart, every scrap of Magliblirium on Earth has already been dug up, hoarded, or spent. On a damp Thursday evening, cutting past ${spot}, you discover they are wrong.`,
-        'Wedged inside split concrete is an uncut shard no larger than your thumb—dark glass veined with a faint, steady luminescence. A Philosopher Stone, untouched since the night the sky burned.',
-        'You reach down before thinking twice. The instant your bare skin touches it, there is no pain, no sickness, no voice whispering a bargain—only a clean, resonant clarity as the crystal dissolves completely into you. In that quiet, impossible moment, your mind and body awaken as...',
-      ];
-    },
-    choices: POWER_ORIGINS.map((origin) => ({
-      id: `origin_${origin.id}`,
-      label: `${origin.name} — ${origin.tagline}`,
-      hint: { kind: 'power', label: `${origin.name} Power Pool` },
+    chapterTitle: 'Prologue: Before',
+    heading: 'What It Finds',
+    paragraphs: () => [
+      'It’s warm. Not hot. It’s warm the way a mug stays warm after the coffee is gone.',
+      'Then the warmth isn’t in the stone anymore. It’s in your palm, and then your wrist, and it moves up the inside of your arm slowly, like it’s feeling its way along a dark hallway. You can’t let go. You find, with a calm that will frighten you later, that you don’t want to.',
+      'It’s looking for something in you. It finds it.',
+    ],
+    choices: ORIGIN_CHOICES.map((o) => ({
+      id: `origin_${o.id}`,
+      label: o.label,
       effect: (s) => {
-        s.powerOrigin = origin.id;
-        s.narrativeFeed.push(origin.awakeningFlavor);
+        s.powerOrigin = o.id;
       },
       nextSceneId: 'prologue_power_forge',
     })),
   },
 
-  // ── BEAT 5: POWER FORGE, ALIAS, COSTUME & 3-MONTH TIME SKIP (INITIAL MOTIVATION)
   prologue_power_forge: {
     id: 'prologue_power_forge',
     mode: 'power_forge',
     actNumber: 1,
     chapterNumber: 0,
     chapterTitle: 'Prologue: Power Forge',
-    heading: 'Shape Your Awakening',
+    heading: 'The Stone Sinks In',
     paragraphs: (s) => [
-      `Spend your Hero Points across Movement, Attributes, Defensive, Offensive, Miscellaneous, and Background Abilities to define ${s.civilian.firstName}’s Magliblirium-awakened kit.`,
+      'When you look down, the stone is going. It doesn’t break. It sinks into your skin the way water sinks into dry ground. The honey-colored seam goes first, then the gray. For a second there’s a fine dust caught in the lines of your palm, and then there’s nothing at all. Your hand looks exactly like your hand.',
+      `Spend your Hero Points across Movement, Attributes, Defensive, Offensive, Miscellaneous, and Background Abilities to shape ${s.civilian.firstName}’s awakened kit.`,
       s.powerOrigin === 'inventor'
-        ? 'Inventor Tip: High Intelligence (INT 20–60) unlocks stronger exo-armor suits, targeting computers, and arm-mounted weaponry. Invest in INT first!'
+        ? 'Inventor Tip: High Intelligence (INT 20–60) unlocks stronger exo-armor suits, targeting computers, and arm-mounted weaponry. Invest in INT first.'
         : s.allForOneUnlocked
           ? 'AllForOne Active: Powers from all 10 Power Origins are unlocked for your build.'
-          : 'Mix attributes, mobility, defenses, attacks, and utility abilities freely—you can reset your selections at any time before confirming.',
+          : 'You can reset your selections at any time before confirming.',
     ],
-    powerForgeNextSceneId: 'prologue_alias',
+    powerForgeNextSceneId: 'prologue_first_night',
+  },
+
+  // ── SECTION 5: THE NIGHT ───────────────────────────────────────────────────
+  prologue_first_night: {
+    id: 'prologue_first_night',
+    actNumber: 1,
+    chapterNumber: 0,
+    chapterTitle: 'Prologue: Before',
+    heading: '5. The Night',
+    onEnter: (s) => {
+      s.flags['finished_power_forge'] = true;
+    },
+    paragraphs: (s) => {
+      const origin = s.powerOrigin ?? 'earth';
+      const household = getHouseholdFamilyMembers(s);
+      const witnessBeat =
+        household.length > 0
+          ? `Footsteps hurry down the narrow hall. ${household[0].firstName} stops outside the kitchen doorway, rubbing sleep from their eyes, staring into the dim room. "Hey—${s.civilian.firstName}? Are you okay? What just happened out here?"`
+          : 'Someone pounds on your door. Mr. Okafor from 3B, by the voice. "Hey! You okay in there? What was that?"';
+      return [
+        'For a long time you just sit at the kitchen table and look at your hand.',
+        'Then, because you are a person and not a saint, you try it on purpose. It isn’t like flexing a muscle. It’s more like remembering a word that has been on the tip of your tongue for years. You reach for the feeling you had when you touched the stone, and it’s right there, closer than you expected and much bigger.',
+        FIRST_NIGHT_ACCIDENTS[origin],
+        witnessBeat,
+      ];
+    },
+    choices: [
+      {
+        id: 'secrecy_lie',
+        label:
+          'You lie easily, and you’re good at it: “Sorry! Dropped a whole shelf. I’m fine. Go back to bed.”',
+        effect: (s) => {
+          const household = getHouseholdFamilyMembers(s);
+          s.flags['prologue_secrecy'] = 'lie';
+          recordHiddenMemory(s, {
+            id: 'prologue_secrecy_lie',
+            subject: household.length > 0 ? `family_${household[0].id}` : 'okafor',
+            category: 'deception',
+            visibility: 'witnessed',
+            sentiment: 'neutral',
+            sceneId: 'prologue_first_night',
+          });
+        },
+        nextSceneId: 'prologue_fire_escape',
+      },
+      {
+        id: 'secrecy_half_truth',
+        label:
+          'You face them and tell the truth, or the part of it you can say: “I don’t know what happened.” They look past you at the damage, and then at you, for a little too long.',
+        effect: (s) => {
+          const household = getHouseholdFamilyMembers(s);
+          s.flags['prologue_secrecy'] = 'half_truth';
+          recordHiddenMemory(s, {
+            id: 'prologue_secrecy_half_truth',
+            subject: household.length > 0 ? `family_${household[0].id}` : 'okafor',
+            category: 'loyalty',
+            visibility: 'witnessed',
+            sentiment: 'uneasy',
+            sceneId: 'prologue_first_night',
+          });
+        },
+        nextSceneId: 'prologue_fire_escape',
+      },
+      {
+        id: 'secrecy_silence',
+        label:
+          'You say nothing. You stand very still in the dark until the footsteps finally give up and walk away.',
+        effect: (s) => {
+          const household = getHouseholdFamilyMembers(s);
+          s.flags['prologue_secrecy'] = 'silence';
+          s.personality.cautious = fairAdd(s.personality.cautious, 6);
+          recordHiddenMemory(s, {
+            id: 'prologue_secrecy_silence',
+            subject: household.length > 0 ? `family_${household[0].id}` : 'okafor',
+            category: 'deception',
+            visibility: 'witnessed',
+            sentiment: 'uneasy',
+            sceneId: 'prologue_first_night',
+          });
+        },
+        nextSceneId: 'prologue_fire_escape',
+      },
+    ],
+  },
+
+  prologue_fire_escape: {
+    id: 'prologue_fire_escape',
+    actNumber: 1,
+    chapterNumber: 0,
+    chapterTitle: 'Prologue: Before',
+    heading: 'Cold Iron Over Hollis Street',
+    paragraphs: (s) => {
+      const sec = s.flags['prologue_secrecy'];
+      const household = getHouseholdFamilyMembers(s);
+      const secReply =
+        sec === 'lie'
+          ? '"Shelf," comes the answer after a beat. "Okay. Okay." A pause. "Big shelf." Then the footsteps retreat.'
+          : sec === 'half_truth'
+            ? household.length > 0
+              ? `"Old building," ${household[0].firstName} says finally. "Things happen." They don’t believe it, and they know you know they don’t. They linger in the doorway a second longer before closing their bedroom door softly—watching your hands the whole time.`
+              : '"Old building," Mr. Okafor says finally. "Things happen." He doesn’t believe it, and he knows you know he doesn’t. He nods once and goes back to 3B, and you hear him lock his door. He has never locked it before.'
+            : `One more knock, softer. "${s.civilian.firstName}?" Then the footsteps go away, and the hall is quiet again. You realize you’ve been holding your breath.`;
+      return [
+        secReply,
+        'When it’s quiet, you look at what you did. The repair will cost money. You don’t have the money. The letter in your jacket pocket has not gone anywhere, and it doesn’t care what happened in your kitchen tonight.',
+        'You climb out onto the fire escape—or step onto the back porch—because it’s the only place that isn’t broken.',
+        'Over Meridian, the fireworks have started. They burst gold and white over the lake, and a second later the sound reaches you, soft as somebody knocking at a far-off door. Somebody’s radio plays the parade coverage. An announcer is reading out the names of the alliance’s founders, one by one, while the crowd downtown cheers each name.',
+        'Thirteen years ago, the sky fell, and the world decided what the pieces were for. Tonight a piece fell into your hand, and nobody is going to decide for you. You sit on the cold iron with your knees pulled up and turn one question over and over: What is this for?',
+      ];
+    },
+    choices: [
+      {
+        id: 'intent_protect',
+        label:
+          'Somebody has to be there when things fall. Not in Meridian, with cameras and banners, but here, where nobody comes. If you can stand between people and the worst of it, then that’s where you’re going to stand.',
+        effect: (s) => {
+          commitInitialMotivation(s, 'protect_fairfield', 'hero');
+          addSkill(s, 'firstAid', 5);
+          s.personality.kind = fairAdd(s.personality.kind, 8);
+          s.personality.moralAxis = fairAdd(s.personality.moralAxis, 8);
+          recordHiddenMemory(s, {
+            id: 'prologue_vow_hero',
+            subject: 'fairfield_streets',
+            category: 'vow',
+            visibility: 'secret',
+            sentiment: 'positive',
+            sceneId: 'prologue_fire_escape',
+          });
+        },
+        nextSceneId: 'prologue_timeskip',
+      },
+      {
+        id: 'intent_take',
+        label:
+          'This city has been taking from you your whole life. The rent, the bills, the people, the years. Now you have something nobody can take back, and it’s your turn.',
+        effect: (s) => {
+          commitInitialMotivation(s, 'seize_control', 'villain');
+          addSkill(s, 'marksmanship', 5);
+          s.personality.aggressive = fairAdd(s.personality.aggressive, 8);
+          s.personality.moralAxis = fairAdd(s.personality.moralAxis, -10);
+          recordHiddenMemory(s, {
+            id: 'prologue_vow_villain',
+            subject: 'fairfield_streets',
+            category: 'vow',
+            visibility: 'secret',
+            sentiment: 'negative',
+            sceneId: 'prologue_fire_escape',
+          });
+        },
+        nextSceneId: 'prologue_timeskip',
+      },
+      {
+        id: 'intent_trust_no_one',
+        label:
+          'You don’t trust any of them. Not the UHA, not the police, not the people who decide what counts as justice and who gets it. From now on, you decide what’s right, and you answer to yourself.',
+        effect: (s) => {
+          commitInitialMotivation(s, 'own_justice', 'vigilante');
+          addSkill(s, 'fighting', 5);
+          s.personality.cautious = fairAdd(s.personality.cautious, 8);
+          s.personality.moralAxis = fairAdd(s.personality.moralAxis, -8);
+          recordHiddenMemory(s, {
+            id: 'prologue_vow_vigilante',
+            subject: 'fairfield_streets',
+            category: 'vow',
+            visibility: 'secret',
+            sentiment: 'neutral',
+            sceneId: 'prologue_fire_escape',
+          });
+        },
+        nextSceneId: 'prologue_timeskip',
+      },
+      {
+        id: 'intent_undecided',
+        label:
+          'You don’t know yet. You don’t know what this is for, or what you are now. Maybe that’s the most honest answer anyone could give, and maybe you’ll find out by doing things and seeing what you can live with.',
+        effect: (s) => {
+          commitInitialMotivation(s, 'undecided_path', null);
+          recordHiddenMemory(s, {
+            id: 'prologue_vow_undecided',
+            subject: 'fairfield_streets',
+            category: 'vow',
+            visibility: 'secret',
+            sentiment: 'neutral',
+            sceneId: 'prologue_fire_escape',
+          });
+        },
+        nextSceneId: 'prologue_timeskip',
+      },
+    ],
+  },
+
+  // ── SECTION 6: THREE MONTHS LATER ──────────────────────────────────────────
+  prologue_timeskip: {
+    id: 'prologue_timeskip',
+    actNumber: 1,
+    chapterNumber: 0,
+    chapterTitle: 'Prologue: Three Months Later',
+    heading: '6. Three Months Later',
+    paragraphs: (s) => {
+      const household = getHouseholdFamilyMembers(s);
+      const lines = [
+        'The last firework faded over the lake back in September. Winter comes to Fairfield the way it always does: all at once, sideways, off the lake.',
+        'You spend the three months learning in secret. Mostly at night, in places nobody goes: the dead rail spurs out past Cutler Yards, an empty grain elevator on the river, the roof of a parking structure Meridian forgot to finish. You learn how far you can push before it pushes back. You learn what it costs you in sleep, in food, and in how much attention you have left for everyone else. You get better. Not as fast as you want, but faster than you probably should.',
+        'Nobody knows. Or almost nobody.',
+      ];
+
+      if (s.flags['prologue_secrecy'] === 'half_truth') {
+        lines.push(
+          household.length > 0
+            ? `${household[0].firstName} watches you across the kitchen sometimes and doesn’t say anything. Once, in November, they leave a roll of duct tape and a fresh box of bandages beside your boots with no note.`
+            : 'Mr. Okafor watches you on the stairs sometimes and doesn’t say anything. Once, in November, he leaves a roll of duct tape and a box of bandages outside your door with no note.',
+        );
+      }
+
+      const need = s.flags['prologue_need'];
+      const needFollowUp =
+        need === 'home'
+          ? 'The new owners sent a second letter. December came, and the rent went up, just like they said it would.'
+          : need === 'treatment'
+            ? 'The old pills started again in November. Everyone calls it a minor adjustment. You hear the difference in the voice every time.'
+            : need === 'job'
+              ? 'You’re still employed, technically. Your supervisor hasn’t spoken to you in two weeks, which you know means something.'
+              : 'The collection agency found your cell number, then your mailing address, and in December a man in a parked car outside Hollis Street wrote something down when you came home. You tell yourself it was nothing.';
+      lines.push(`The rest of your life didn’t wait for you to figure this out. ${needFollowUp}`);
+
+      const bond = s.flags['prologue_bond'];
+      const bondFollowUp =
+        bond === 'family_rosemary'
+          ? 'Rosemary still hasn’t told you the thing she couldn’t say over text. She says it’s handled. She says it the way you say it.'
+          : bond === 'family_brian'
+            ? 'Brian keeps asking if you’re getting enough sleep, even when you insist you’re fine.'
+            : bond === 'family_parent'
+              ? 'You still haven’t explained why your knuckles stay scraped in December. They haven’t pushed—yet.'
+              : bond === 'friend_reuben'
+                ? 'Reuben didn’t take the Denver job. He says it was his own decision. You aren’t sure it was.'
+                : 'Eli has decided you’re his friend now. He waits on the laundromat steps for you after school, even in the cold, until Mrs. Ocampo drags him back in.';
+      lines.push(bondFollowUp);
+
+      lines.push(
+        'Somewhere in those three months you also understood something you’d been circling since September. Sooner or later, someone is going to see you. When that happens, they’ll need something to call you, and if you don’t choose it, the news will.',
+      );
+      return lines;
+    },
+    choices: [
+      {
+        id: 'timeskip_choose_alias',
+        label: 'Decide what they will call you.',
+        nextSceneId: 'prologue_alias',
+      },
+    ],
   },
 
   prologue_alias: {
@@ -520,22 +1380,20 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
     mode: 'input',
     actNumber: 1,
     chapterNumber: 0,
-    chapterTitle: 'Prologue: Fragments',
-    heading: 'A Name for the Dark',
+    chapterTitle: 'Prologue: Three Months Later',
+    heading: 'What Will They Call You?',
     paragraphs: (s) => [
-      'You tell no one. Not your coworkers, not the police, and not the people who share your surname. In a city like Fairfield, a face without a mask is a target with an address.',
-      `Before you ever step out onto the rooftops, what name will ${s.civilian.firstName} ${s.civilian.surname} answer to?`,
+      `If ${s.civilian.firstName} ${s.civilian.surname} doesn’t pick a name, the evening anchors will pick a worse one.`,
     ],
     input: {
       id: 'alias_input',
-      prompt: 'Your Masked Alias',
+      prompt: 'Your Alias',
       placeholder: 'e.g. Ashfall, Nightjar, Red Verdict',
       defaultValue: (s) => (s.civilian.alias === 'Unmasked' ? '' : s.civilian.alias),
-      submitLabel: 'Claim This Alias',
+      submitLabel: 'Confirm Alias',
       maxLength: 32,
       onSubmit: (state, value) => {
         state.civilian.alias = value.trim() || 'Ashfall';
-        state.flags['finished_power_forge'] = true;
         return 'prologue_costume';
       },
     },
@@ -545,150 +1403,93 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
     id: 'prologue_costume',
     actNumber: 1,
     chapterNumber: 0,
-    chapterTitle: 'Prologue: Fragments',
-    heading: 'Mask and Silhouette',
-    paragraphs: (s) => [
-      `${s.civilian.alias}. You test the name under your breath in your ${s.civilian.apartment}. Next comes the gear you will wear when security cameras—or gun barrels—swing your way.`,
-    ],
+    chapterTitle: 'Prologue: Three Months Later',
+    heading: 'What You Wear Out There',
+    paragraphs: (s) => [`${s.civilian.alias}. And when you go out, what do you wear?`],
     choices: [
       {
-        id: 'costume_iconic',
-        label: 'A structured armored bodysuit with a clean emblem—meant to be recognized from a block away.',
-        hint: { kind: 'stat', label: 'Charismatic +10, Arrogant +8' },
+        id: 'costume_recognizable',
+        label:
+          'Something people will remember. A fitted suit in colors you chose yourself, with a mark on the chest that you drew forty times before you got it right. If you’re going to be seen, you want to be seen clearly.',
         effect: (s) => {
-          s.civilian.costumeSummary = 'Structured armored bodysuit with a clean chest emblem and matte mask';
+          s.civilian.costumeSummary =
+            'Fitted suit in chosen colors with a hand-drawn chest mark and clean mask';
+          s.civilian.unmaskedIdentity = false;
           s.personality.charismatic = fairAdd(s.personality.charismatic, 10);
           s.personality.arrogant = fairAdd(s.personality.arrogant, 8);
         },
-        nextSceneId: 'prologue_timeskip',
+        nextSceneId: 'prologue_coda',
       },
       {
-        id: 'costume_stealth',
-        label: 'A weatherproof charcoal coat, soft-sole tactical boots, and a featureless shadow visor.',
-        hint: { kind: 'stat', label: 'Cautious +10, Humble +10' },
+        id: 'costume_anonymous',
+        label:
+          'Something people will forget. Thrift-store layers, a dark hood, and a scarf pulled up to the eyes. If anyone describes you afterward, they’ll be describing half the Old Ward.',
         effect: (s) => {
-          s.civilian.costumeSummary = 'Weatherproof charcoal coat, silent boots, and shadow visor';
+          s.civilian.costumeSummary =
+            'Thrift-store dark layers, pulled hood, and scarf over the lower face';
+          s.civilian.unmaskedIdentity = false;
           s.personality.cautious = fairAdd(s.personality.cautious, 10);
           s.personality.arrogant = fairAdd(s.personality.arrogant, -10);
         },
-        nextSceneId: 'prologue_timeskip',
+        nextSceneId: 'prologue_coda',
       },
       {
         id: 'costume_intimidating',
-        label: 'Angular dark plating and a stark visor helm built to end a fight before the first shot is fired.',
-        hint: { kind: 'stat', label: 'Aggressive +12, Harsh +10' },
+        label:
+          'Something that ends arguments. Dark, armored, with a face that isn’t a face. You want anyone who sees you coming to have already decided not to try.',
         effect: (s) => {
-          s.civilian.costumeSummary = 'Angular dark armor plating with a stark visor helm';
+          s.civilian.costumeSummary = 'Dark armored plating with a featureless visor helm';
+          s.civilian.unmaskedIdentity = false;
           s.personality.aggressive = fairAdd(s.personality.aggressive, 12);
           s.personality.kind = fairAdd(s.personality.kind, -10);
         },
-        nextSceneId: 'prologue_timeskip',
+        nextSceneId: 'prologue_coda',
       },
       {
-        id: 'costume_street',
-        label: 'Reinforced everyday streetwear—heavy jacket, padded gloves, and a low-profile respirator mask.',
-        hint: { kind: 'stat', label: 'Humble +12, Cautious +8' },
+        id: 'costume_no_mask',
+        label:
+          'Nothing. No mask. Just your own coat and your own face. If someone wants to know who you are, let them try to do something about it.',
         effect: (s) => {
-          s.civilian.costumeSummary = 'Reinforced dark streetwear, padded gloves, and half-face respirator';
-          s.personality.arrogant = fairAdd(s.personality.arrogant, -12);
-          s.personality.cautious = fairAdd(s.personality.cautious, 8);
+          s.civilian.costumeSummary = 'No mask—your own winter coat and your own bare face';
+          s.civilian.unmaskedIdentity = true;
+          s.personality.arrogant = fairAdd(s.personality.arrogant, 10);
+          s.personality.cautious = fairAdd(s.personality.cautious, -12);
+          recordHiddenMemory(s, {
+            id: 'prologue_costume_no_mask',
+            subject: 'fairfield_streets',
+            category: 'vow',
+            visibility: 'witnessed',
+            sentiment: 'uneasy',
+            sceneId: 'prologue_costume',
+          });
         },
-        nextSceneId: 'prologue_timeskip',
+        nextSceneId: 'prologue_coda',
       },
     ],
   },
 
-  prologue_timeskip: {
-    id: 'prologue_timeskip',
+  prologue_coda: {
+    id: 'prologue_coda',
     actNumber: 1,
     chapterNumber: 0,
-    chapterTitle: 'Prologue: Three Months Later',
-    heading: 'Three Months in the Quiet',
-    paragraphs: (s) => {
-      const living = getLivingFamilyMembers(s);
-      const coverLine =
-        living.length > 0
-          ? `By day you keep your shift as a ${s.civilian.occupationLabel} and smile through dinners with ${formatNameList(living.map((m) => m.firstName))}, hiding bruised knuckles under long sleeves.`
-          : `By day you keep your shift as a ${s.civilian.occupationLabel} and come home to an empty apartment where nobody asks why your knuckles are bruised.`;
-      return [
-        'Three months slip past. Twelve weeks of testing your reach in deserted rail yards at 3:00 a.m., measuring how hard you can hit concrete before it cracks, and learning not to panic when adrenaline spikes.',
-        coverLine,
-        'You are still a rookie—and Fairfield City does not know your mask exists yet. Before you step out into the rain for the first time, what true motivation anchors your start? (Your choices over coming chapters can eventually pull you onto another path, but convictions do not break overnight.)',
-      ];
+    chapterTitle: 'End of Prologue',
+    heading: 'Thursday Night, Late December',
+    onEnter: (s) => {
+      s.flags['completed_prologue'] = true;
+      if (!s.completedChapters.includes('act1_prologue')) {
+        s.completedChapters.push('act1_prologue');
+      }
     },
+    paragraphs: () => [
+      'It’s a Thursday night in late December, a little before midnight. The snow on Hollis Street has gone gray under the streetlights. You’re walking home from somewhere you shouldn’t have been, cold all the way to the bone, thinking about nothing more than sleep.',
+      'Then you hear it, under the hum of the city.',
+      'It’s a long, low groan, deep in the brick, like a ship’s hull bending. Then a sharp crack, and then another. You know the sound before you understand it. Some part of you has been listening for it since September, every time you passed that crack on the stairs.',
+      'A building on Hollis Street is starting to come down.',
+    ],
     choices: [
       {
-        id: 'timeskip_protect',
-        label: '“Ordinary people in Fairfield have nobody standing between them and the dark. I will protect them—and hold myself to a line I won’t cross.”',
-        hint: { kind: 'path', label: 'Starting Path: Hero · First Aid +5, Public Trust +5' },
-        effect: (s) => {
-          commitInitialMotivation(s, 'protect_fairfield', 'hero');
-          recordHiddenMemory(s, {
-            id: 'prologue_vow_hero',
-            subject: 'fairfield_streets',
-            category: 'vow',
-            visibility: 'secret',
-            sentiment: 'positive',
-            sceneId: 'prologue_timeskip',
-          });
-          addSkill(s, 'firstAid', 5);
-          s.factions.publicTrust = fairAdd(s.factions.publicTrust, 5);
-          s.personality.kind = fairAdd(s.personality.kind, 6);
-          s.personality.moralAxis = fairAdd(s.personality.moralAxis, 8);
-          s.flags['completed_prologue'] = true;
-          if (!s.completedChapters.includes('act1_prologue')) {
-            s.completedChapters.push('act1_prologue');
-          }
-        },
-        nextSceneId: 'ch1_start',
-      },
-      {
-        id: 'timeskip_hunt',
-        label: '“The police are stretched thin and the UHA only shows up for headlines. I will answer to my own conscience—no badges, no permission.”',
-        hint: { kind: 'path', label: 'Starting Path: Vigilante · Fighting +5, Cautious +8' },
-        effect: (s) => {
-          commitInitialMotivation(s, 'own_justice', 'vigilante');
-          recordHiddenMemory(s, {
-            id: 'prologue_vow_vigilante',
-            subject: 'fairfield_streets',
-            category: 'vow',
-            visibility: 'secret',
-            sentiment: 'neutral',
-            sceneId: 'prologue_timeskip',
-          });
-          addSkill(s, 'fighting', 5);
-          s.personality.cautious = fairAdd(s.personality.cautious, 8);
-          s.personality.moralAxis = fairAdd(s.personality.moralAxis, -8);
-          s.flags['completed_prologue'] = true;
-          if (!s.completedChapters.includes('act1_prologue')) {
-            s.completedChapters.push('act1_prologue');
-          }
-        },
-        nextSceneId: 'ch1_start',
-      },
-      {
-        id: 'timeskip_leverage',
-        label: '“This city never gave me anything for playing by its rules. Now I have real power—and I am going to take control of my own fate, whatever it costs.”',
-        hint: { kind: 'path', label: 'Starting Path: Villain · Marksmanship +5, Underworld Infamy +6' },
-        effect: (s) => {
-          commitInitialMotivation(s, 'seize_control', 'villain');
-          recordHiddenMemory(s, {
-            id: 'prologue_vow_villain',
-            subject: 'fairfield_streets',
-            category: 'vow',
-            visibility: 'secret',
-            sentiment: 'negative',
-            sceneId: 'prologue_timeskip',
-          });
-          addSkill(s, 'marksmanship', 5);
-          s.factions.underworldInfamy = fairAdd(s.factions.underworldInfamy, 6);
-          s.personality.aggressive = fairAdd(s.personality.aggressive, 8);
-          s.personality.moralAxis = fairAdd(s.personality.moralAxis, -10);
-          s.flags['completed_prologue'] = true;
-          if (!s.completedChapters.includes('act1_prologue')) {
-            s.completedChapters.push('act1_prologue');
-          }
-        },
+        id: 'coda_to_ch1',
+        label: 'Continue into Act I · Chapter 1 (Playable East Rail Chapter).',
         nextSceneId: 'ch1_start',
       },
     ],

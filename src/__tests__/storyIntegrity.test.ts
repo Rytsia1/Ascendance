@@ -12,8 +12,14 @@ import { ALL_BOOK_CHAPTERS, BOOK_ACTS } from '../data/bookManifest';
 import { createInitialGameState } from '../engine/initialState';
 import { executeChoiceAsync, transitionToSceneAsync } from '../engine/storyEngine';
 import { ENEMIES } from '../data/enemies';
-import { getDeceasedFamilyMembers, getLivingFamilyMembers } from '../engine/stats';
+import {
+  getDeceasedFamilyMembers,
+  getHouseholdFamilyMembers,
+  getLivingFamilyMembers,
+} from '../engine/stats';
 import { commitInitialMotivation } from '../engine/alignment';
+import { PROLOGUE_SCENES } from '../data/scenes/act1/prologue';
+import type { PowerOriginId } from '../types/gameState';
 
 describe('Ascendance 4-Act Book Integrity, Dynamic Lazy Loading & End-to-End Flow', () => {
   it('validates 4-Act Book Manifest (Prologue + Chapters 1–36) and playable chunk resolution', async () => {
@@ -84,53 +90,134 @@ describe('Ascendance 4-Act Book Integrity, Dynamic Lazy Loading & End-to-End Flo
     }
   });
 
-  it('traverses 5-Beat Origin (Initial Motivation -> Hero), Ch.1 Checkpoint Verdict, Interlude Hub Family Visit & Summary', async () => {
+  it('enforces zero stat/path hints on all Prologue choices and renders all 10 first-night accidents', () => {
+    for (const [id, scene] of Object.entries(PROLOGUE_SCENES)) {
+      if (scene.choices) {
+        for (const choice of scene.choices) {
+          expect(
+            choice.hint,
+            `Prologue scene "${id}" choice "${choice.id}" must not expose stat/path hints`,
+          ).toBeUndefined();
+        }
+      }
+    }
+
+    const origins: PowerOriginId[] = [
+      'earth',
+      'fire',
+      'water',
+      'air',
+      'darkness',
+      'light',
+      'animal',
+      'time',
+      'mental',
+      'inventor',
+    ];
+    for (const origin of origins) {
+      const s = createInitialGameState();
+      s.powerOrigin = origin;
+      const lines = PROLOGUE_SCENES.prologue_first_night.paragraphs(s);
+      expect(lines.length).toBeGreaterThanOrEqual(4);
+    }
+  });
+
+  it('traverses full 6-section Prologue: Before (Home Type, Mixed NY/Household Family, 6 Jobs, First Night), Ch.1 & Hub', async () => {
     const registry = await loadAllScenes();
     let state = createInitialGameState();
 
-    // Setup: Title -> Editorial Disclaimer -> Identity
+    // Setup: Title -> Editorial Disclaimer -> Section 1 Morning -> Home Type -> Identity -> 6 Jobs
     state = await executeChoiceAsync(state, registry.title_screen.choices![0], false);
     expect(state.currentSceneId).toBe('story_disclaimer');
     state = await executeChoiceAsync(state, registry.story_disclaimer.choices![0], false);
+    expect(state.currentSceneId).toBe('prologue_morning');
+    state = await executeChoiceAsync(state, registry.prologue_morning.choices![0], false);
+    expect(state.currentSceneId).toBe('prologue_home');
+
+    // Pick Narrow Brick Rowhouse on Hollis St
+    state = await executeChoiceAsync(state, registry.prologue_home.choices![1], false);
+    expect(state.civilian.homeType).toBe('rowhouse_hollis');
     expect(state.currentSceneId).toBe('identity_name');
 
     state.civilian.firstName = 'Jordan';
     state.civilian.surname = 'Voss';
     state = await transitionToSceneAsync(state, 'identity_pronouns', false);
     state = await executeChoiceAsync(state, registry.identity_pronouns.choices![0], false);
-    expect(state.currentSceneId).toBe('prologue_childhood_sky');
+    expect(state.currentSceneId).toBe('prologue_occupation');
 
-    // Beat 1 & Beat 2: Mixed family (Joshua deceased, Amanda alive, Brian deceased, Rosemary alive)
-    state = await executeChoiceAsync(state, registry.prologue_childhood_sky.choices![0], false);
+    // Pick Fairfield Transit Authority, Maintenance (transit_tech)
+    state = await executeChoiceAsync(state, registry.prologue_occupation.choices![0], false);
+    expect(state.civilian.occupation).toBe('transit_tech');
+    expect(state.currentSceneId).toBe('prologue_family_joshua');
+
+    // Mixed family: Joshua deceased, Amanda alive, Brian deceased, Rosemary alive
     state = await executeChoiceAsync(state, registry.prologue_family_joshua.choices![1], false);
     state = await executeChoiceAsync(state, registry.prologue_family_amanda.choices![0], false);
-    state = await executeChoiceAsync(state, registry.prologue_family_brian.choices![2], false);
+    state = await executeChoiceAsync(state, registry.prologue_family_brian.choices![1], false);
     state = await executeChoiceAsync(state, registry.prologue_family_rosemary.choices![0], false);
 
+    expect(state.currentSceneId).toBe('prologue_living_arrangement');
     expect(getLivingFamilyMembers(state).map((m) => m.id)).toEqual(['amanda', 'rosemary']);
     expect(getDeceasedFamilyMembers(state).map((m) => m.id)).toEqual(['joshua', 'brian']);
 
-    // Beat 3 & Beat 4
-    state = await executeChoiceAsync(state, registry.prologue_civilian_life.choices![1], false);
-    state = await executeChoiceAsync(state, registry.prologue_worldview.choices![0], false);
-    expect(state.alignment.trueAlignment).toBe('undecided');
+    // Mixed household: Rosemary lives here on Hollis St, Amanda moved to New York!
+    const mixedRoseChoice = registry.prologue_living_arrangement.choices!.find(
+      (c) => c.id === 'living_mixed_rosemary_here',
+    )!;
+    expect(mixedRoseChoice.visible!(state)).toBe(true);
+    state = await executeChoiceAsync(state, mixedRoseChoice, false);
+    expect(getHouseholdFamilyMembers(state).map((m) => m.id)).toEqual(['rosemary']);
+    expect(state.family.amanda.location).toBe('out_of_city');
+    expect(state.family.amanda.cityName).toBe('New York');
+    expect(state.currentSceneId).toBe('prologue_need');
+
+    // Need -> Commute -> Phone Buzz (Rosemary) -> Shift -> Stone Find -> Instinct -> Magliblirium
+    state = await executeChoiceAsync(state, registry.prologue_need.choices![0], false);
+    expect(state.currentSceneId).toBe('prologue_commute');
+    state = await executeChoiceAsync(state, registry.prologue_commute.choices![0], false);
+    expect(state.currentSceneId).toBe('prologue_commute_text');
+    state = await executeChoiceAsync(state, registry.prologue_commute_text.choices![0], false);
+    expect(state.currentSceneId).toBe('prologue_shift');
+    state = await executeChoiceAsync(state, registry.prologue_shift.choices![0], false);
+    expect(state.currentSceneId).toBe('prologue_stone_find');
+    state = await executeChoiceAsync(state, registry.prologue_stone_find.choices![1], false);
+    expect(state.currentSceneId).toBe('prologue_stone_instinct');
+    state = await executeChoiceAsync(state, registry.prologue_stone_instinct.choices![0], false);
+    expect(state.currentSceneId).toBe('prologue_magliblirium');
 
     state = await executeChoiceAsync(state, registry.prologue_magliblirium.choices![9], false);
     expect(state.powerOrigin).toBe('inventor');
+    expect(state.currentSceneId).toBe('prologue_power_forge');
 
-    // Beat 5: Initial Motivation commits Hero starting path!
-    state.civilian.alias = 'Arcforge';
-    state.flags['finished_power_forge'] = true;
-    state = await transitionToSceneAsync(state, 'prologue_costume', false);
-    state = await executeChoiceAsync(state, registry.prologue_costume.choices![0], false);
-    state = await executeChoiceAsync(state, registry.prologue_timeskip.choices![0], false);
-
-    expect(state.currentSceneId).toBe('ch1_start');
+    // Section 5: First Night (Rosemary is down the hall!) -> Fire Escape Motivation (Hero)
+    state = await transitionToSceneAsync(state, 'prologue_first_night', false);
+    expect(
+      registry.prologue_first_night.paragraphs(state).some((p) => p.includes('Rosemary')),
+    ).toBe(true);
+    state = await executeChoiceAsync(state, registry.prologue_first_night.choices![1], false);
+    expect(state.currentSceneId).toBe('prologue_fire_escape');
+    state = await executeChoiceAsync(state, registry.prologue_fire_escape.choices![0], false);
+    expect(state.currentSceneId).toBe('prologue_timeskip');
     expect(state.alignment.startingMotivation).toBe('protect_fairfield');
     expect(state.alignment.trueAlignment).toBe('hero');
+
+    // Section 6: Three Months Later -> Alias -> Costume (no_mask!) -> Hollis Street Coda -> Ch.1
+    state = await executeChoiceAsync(state, registry.prologue_timeskip.choices![0], false);
+    expect(state.currentSceneId).toBe('prologue_alias');
+    state.civilian.alias = 'Arcforge';
+    state = await transitionToSceneAsync(state, 'prologue_costume', false);
+    const noMaskChoice = registry.prologue_costume.choices!.find(
+      (c) => c.id === 'costume_no_mask',
+    )!;
+    state = await executeChoiceAsync(state, noMaskChoice, false);
+    expect(state.civilian.unmaskedIdentity).toBe(true);
+    expect(state.currentSceneId).toBe('prologue_coda');
+    expect(state.completedChapters).toContain('act1_prologue');
+
+    state = await executeChoiceAsync(state, registry.prologue_coda.choices![0], false);
+    expect(state.currentSceneId).toBe('ch1_start');
     expect(state.alignment.publicPerception).toBe('unknown');
     expect(state.alignment.uhaPerception).toBe('unknown');
-    expect(state.completedChapters).toContain('act1_prologue');
 
     // Chapter 1 Hero choices -> Checkpoint Verdict -> Hub
     state = await executeChoiceAsync(state, registry.ch1_start.choices![0], false);
@@ -151,11 +238,14 @@ describe('Ascendance 4-Act Book Integrity, Dynamic Lazy Loading & End-to-End Flo
     expect(state.currentSceneId).toBe('hub_main');
     expect(state.hubSlotsRemaining).toBe(3);
 
-    // Hub Family Visit
+    // Hub Family Visit: Amanda is in New York -> label shows long-distance call!
     state = await transitionToSceneAsync(state, 'hub_family', false);
     const familyChoices = registry.hub_family.choices!;
     expect(familyChoices.find((c) => c.id === 'family_visit_joshua')!.visible!(state)).toBe(false);
     const amandaChoice = familyChoices.find((c) => c.id === 'family_visit_amanda')!;
+    const amandaLabel =
+      typeof amandaChoice.label === 'function' ? amandaChoice.label(state) : amandaChoice.label;
+    expect(amandaLabel).toContain('New York');
     state = await executeChoiceAsync(state, amandaChoice, false);
     expect(state.flags['visited_family_hub']).toBe(true);
 

@@ -4,6 +4,7 @@ import type {
   AlignmentScores,
   Attributes,
   CoreAlignment,
+  FamilyLocation,
   FamilyMemberId,
   GameState,
   Pronouns,
@@ -39,14 +40,34 @@ export const FAMILY_META: readonly FamilyMemberMeta[] = [
   { id: 'rosemary', firstName: 'Rosemary', role: 'Younger Sister', pronouns: 'she' },
 ] as const;
 
-export function getLivingFamilyMembers(state: GameState): Array<
-  FamilyMemberMeta & { fullName: string; relationship: number }
-> {
+export interface LivingFamilyMemberView extends FamilyMemberMeta {
+  fullName: string;
+  relationship: number;
+  location: FamilyLocation;
+  cityName?: string;
+}
+
+export function getLivingFamilyMembers(state: GameState): LivingFamilyMemberView[] {
   return FAMILY_META.filter((m) => state.family[m.id].alive).map((m) => ({
     ...m,
     fullName: `${m.firstName} ${state.civilian.surname}`,
     relationship: state.family[m.id].relationship,
+    location: state.family[m.id].location ?? 'fairfield',
+    cityName: state.family[m.id].cityName,
   }));
+}
+
+export function getHouseholdFamilyMembers(state: GameState): LivingFamilyMemberView[] {
+  return getLivingFamilyMembers(state).filter((m) => m.location === 'with_player');
+}
+
+export function formatFamilyLocation(member: {
+  location: FamilyLocation;
+  cityName?: string;
+}): string {
+  if (member.location === 'with_player') return 'Lives with you';
+  if (member.location === 'out_of_city') return member.cityName || 'New York';
+  return 'Fairfield';
 }
 
 export function getDeceasedFamilyMembers(state: GameState): Array<

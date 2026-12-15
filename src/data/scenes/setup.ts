@@ -12,13 +12,13 @@ import {
 export const SETUP_SCENES: Record<string, SceneNode> = {
   title_screen: {
     id: 'title_screen',
+    actNumber: 1,
     chapterNumber: 0,
     chapterTitle: 'Ascendance',
     heading: 'Ascendance',
     paragraphs: (s) => [
-      'Thirteen years ago, humanity stopped an extinction-bound asteroid in high orbit—and its shattered fragments scattered a strange crystalline mineral across the globe. Scientists named it Magliblirium. On the street, everyone calls it the Philosopher Stone.',
-      'Today, the United Heroes Alliance operates openly across continents, while seven quiet years have passed since Knightmare—the strongest villain the world has ever known—vanished without a trace. In Fairfield City, just outside Chicago, most people still just try to survive the week and make rent.',
-      'This is a dark, choice-driven superhero and supervillain RPG. Every choice carries a price, and your path—Hero, Vigilante, or Villain—emerges from what you actually do. Open "Show Stats" in the top bar anytime to inspect your attributes, skills, powers, family, and relationships.',
+      'Thirteen years ago tonight, humanity cracked an extinction-bound asteroid in high orbit—and its shattered fragments scattered Magliblirium, the Philosopher Stone, across the world. In Fairfield City, life moved on.',
+      'This is an interactive superhero and supervillain novel. Open "Show Stats" or "Book" in the top bar at any time to review your character, double-life perception, family, and four-act progress.',
       s.cheatsUsed.length > 0
         ? `Active setup: ${s.difficultyLabel} (${s.startingHeroPoints} Hero Points) · Active cheat codes: ${s.cheatsUsed.join(', ')}.`
         : `Current difficulty: ${s.difficultyLabel} (${s.startingHeroPoints} Hero Points to spend in the Power Forge).`,
@@ -46,18 +46,18 @@ export const SETUP_SCENES: Record<string, SceneNode> = {
     id: 'story_disclaimer',
     actNumber: 1,
     chapterNumber: 0,
-    chapterTitle: 'Reader’s Note',
-    heading: 'Before You Begin: Fairfield Remembers',
+    chapterTitle: 'Before You Begin',
+    heading: 'Before You Begin',
     paragraphs: () => [
-      'Ascendance is written like a long novel where every choice carries a quiet price. Who you spare, who you intimidate, whose mind you enter, what you withhold from Detective Halloway, and whether you make time for your family are all remembered beneath the surface.',
-      'There will be no pop-up alerts telling you "someone will remember that," and no hidden memory ledger inside your Stats or Book screens. Even if Stat Hints are enabled in Settings, the story will never warn you which moments leave lasting scars or quiet debts.',
-      'People in Fairfield City remember what they saw, what they felt, and what did not quite add up—sometimes in a passing remark later tonight, and sometimes chapters or acts down the road.',
+      'This story remembers.',
+      'The choices you make will be kept, and some of them will come back. Not always soon, and not always where you expect them. Nothing is marked as the right answer in advance, and there is no warning before the ones that matter.',
+      'Choose as if it counts.',
     ],
     choices: [
       {
         id: 'disclaimer_accept',
-        label: 'I understand — Begin Ascendance.',
-        nextSceneId: 'identity_name',
+        label: 'Begin Prologue: Before.',
+        nextSceneId: 'prologue_morning',
       },
       {
         id: 'disclaimer_back',
@@ -69,6 +69,7 @@ export const SETUP_SCENES: Record<string, SceneNode> = {
 
   difficulty_menu: {
     id: 'difficulty_menu',
+    actNumber: 1,
     chapterNumber: 0,
     chapterTitle: 'Difficulty Settings',
     heading: 'Difficulty Settings',
@@ -102,6 +103,7 @@ export const SETUP_SCENES: Record<string, SceneNode> = {
   cheat_console: {
     id: 'cheat_console',
     mode: 'input',
+    actNumber: 1,
     chapterNumber: 0,
     chapterTitle: 'Cheat Codes',
     heading: 'Override Console',
@@ -134,16 +136,17 @@ export const SETUP_SCENES: Record<string, SceneNode> = {
   identity_name: {
     id: 'identity_name',
     mode: 'input',
+    actNumber: 1,
     chapterNumber: 0,
-    chapterTitle: 'Prologue: Fragments',
-    heading: 'Who Were You Before the Stone?',
+    chapterTitle: 'Prologue: Before',
+    heading: 'The Badge on the Dresser',
     paragraphs: () => [
-      'In a world that has lived with powered people for thirteen years, you were nobody special—just another resident of Fairfield City clocking shifts, paying bills, and keeping your head down.',
-      'First, what is your civilian first name?',
+      'On the dresser, propped against the mirror, your work badge shows your face looking about as rested as you feel.',
+      'What first name is printed under the laminate?',
     ],
     input: {
       id: 'first_name_input',
-      prompt: 'Civilian First Name',
+      prompt: 'First Name',
       placeholder: 'Alex',
       defaultValue: (s) => s.civilian.firstName,
       submitLabel: 'Confirm First Name',
@@ -158,21 +161,22 @@ export const SETUP_SCENES: Record<string, SceneNode> = {
   identity_surname: {
     id: 'identity_surname',
     mode: 'input',
+    actNumber: 1,
     chapterNumber: 0,
-    chapterTitle: 'Prologue: Fragments',
-    heading: 'Your Family Name',
+    chapterTitle: 'Prologue: Before',
+    heading: 'Family Name',
     paragraphs: (s) => [
-      `And your surname, ${s.civilian.firstName}? Your family—Joshua, Amanda, Brian, and Rosemary—will share this name with you.`,
+      `And the surname beside ${s.civilian.firstName}? Your family—Joshua, Amanda, Brian, and Rosemary—share this name.`,
     ],
     input: {
       id: 'surname_input',
-      prompt: 'Civilian Surname',
-      placeholder: 'Mercer',
+      prompt: 'Last Name',
+      placeholder: 'Carter',
       defaultValue: (s) => s.civilian.surname,
-      submitLabel: 'Confirm Surname',
+      submitLabel: 'Confirm Last Name',
       maxLength: 28,
       onSubmit: (state, value) => {
-        state.civilian.surname = value.trim() || 'Mercer';
+        state.civilian.surname = value.trim() || 'Carter';
         return 'identity_pronouns';
       },
     },
@@ -180,24 +184,20 @@ export const SETUP_SCENES: Record<string, SceneNode> = {
 
   identity_pronouns: {
     id: 'identity_pronouns',
+    actNumber: 1,
     chapterNumber: 0,
-    chapterTitle: 'Prologue: Fragments',
-    heading: 'How Do People Refer to You?',
+    chapterTitle: 'Prologue: Before',
+    heading: 'When People Talk About You',
     paragraphs: (s) => [
-      `${s.civilian.firstName} ${s.civilian.surname}. Choose the pronouns the city and narration will use for you.`,
+      `${s.civilian.firstName} ${s.civilian.surname}. When people talk about you, what do they call you?`,
     ],
     choices: (['he', 'she', 'they'] as Pronouns[]).map((p) => ({
       id: `pronoun_${p}`,
-      label:
-        p === 'he'
-          ? 'He / Him / His'
-          : p === 'she'
-            ? 'She / Her / Hers'
-            : 'They / Them / Theirs',
+      label: p === 'he' ? 'He.' : p === 'she' ? 'She.' : 'They.',
       effect: (s) => {
         s.civilian.pronouns = p;
       },
-      nextSceneId: 'prologue_childhood_sky',
+      nextSceneId: 'prologue_occupation',
     })),
   },
 };

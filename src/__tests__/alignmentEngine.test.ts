@@ -194,4 +194,14 @@ describe('3-Layer Dynamic Alignment & Inertia Engine', () => {
     expect(state.alignment.uhaPerception).toBe('hero');
     expect(getIdentityTensionProfile(state.alignment).id).toBe('wolf_in_sheeps_clothing');
   });
+
+  it('supports undecided_path opening motivation without artificial +15 lock-in', () => {
+    const state = createInitialGameState();
+    commitInitialMotivation(state, 'undecided_path', null);
+
+    expect(state.alignment.startingMotivation).toBe('undecided_path');
+    expect(state.alignment.startingPath).toBeNull();
+    expect(state.alignment.trueAlignment).toBe('undecided');
+    expect(state.alignment.trueScores).toEqual({ hero: 0, vigilante: 0, villain: 0 });
+  });
 });
