@@ -166,6 +166,12 @@ export const LifeBackgroundSchema = z.object({
 
 export const PronounsSchema = z.enum(['he', 'she', 'they']);
 export const OccupationSchema = z.enum([
+  'ldi_systems',
+  'ldi_legal',
+  'ldi_comms',
+  'ldi_safety',
+  'ldi_security',
+  'ldi_risk',
   'transit_tech',
   'paralegal',
   'stringer',

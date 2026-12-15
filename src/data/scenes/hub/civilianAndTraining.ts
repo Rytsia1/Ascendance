@@ -10,8 +10,8 @@ export const HUB_CIVILIAN_TRAINING_SCENES: Record<string, SceneNode> = {
     chapterTitle: 'Fairfield City: Civilian Life',
     heading: 'Civilian Identity & Finances',
     paragraphs: (s) => [
-      `Occupation: ${s.civilian.occupationLabel} ($${s.civilian.monthlySalary}/mo salary) · Home: ${s.civilian.apartment}.`,
-      `Current assignment: ${s.civilian.workProjectName} (${s.civilian.workProgress}% complete). Monthly Rent ($${s.civilian.monthlyRent}): ${s.civilian.rentPaid ? 'PAID' : 'DUE'}.`,
+      `Employer: Lakeshore Development & Infrastructure (LDI) · Role: ${s.civilian.occupationLabel} ($${s.civilian.monthlySalary}/mo salary) · Home: ${s.civilian.apartment}.`,
+      `Current assignment: ${s.civilian.workProjectName} (${s.civilian.workProgress}% complete). Keeping your numbers above Jessica Penrose’s strict cutoff—and giving Mattias Cole no fresh ammunition with HR—keeps your civilian cover intact. Monthly Rent ($${s.civilian.monthlyRent}): ${s.civilian.rentPaid ? 'PAID' : 'DUE'}.`,
     ],
     choices: [
       {

@@ -126,14 +126,14 @@ export const CHAPTER1_SCENES: Record<string, SceneNode> = {
     chapterTitle: 'Chapter 1: Cold Rain Over East Rail',
     heading: 'Alvarez’s Bodega',
     paragraphs: (s) => [
-      'Behind the dumpsters, elderly grocer Mateo Alvarez clutches his ribs beside spilled produce crates. Two Ironjacks collectors stand over him: a scarred veteran waving a tire iron, and a kid barely out of high school holding a trembling .38 revolver.',
-      '"Toby, grab the register envelope!" the veteran barks. The kid—Toby—barely meets Mr. Alvarez’s eyes. "Mr. Alvarez, I’m sorry—my mom’s dialysis bill hit collections, they said one week of runs and I’m square—"',
-      `Before the veteran can swing again, both of them spot ${s.civilian.alias} stepping out of the rain. Eyewitnesses are watching from the bodega doorway—how do you handle them?`,
+      'Behind the dumpsters, elderly grocer Mateo Alvarez clutches his ribs beside spilled produce crates. Two Ironjacks collectors stand over him: Frankie Delgado, a scarred veteran waving a tire iron, and a kid barely out of high school holding a trembling .38 revolver.',
+      '"Toby, grab the register envelope!" Frankie barks. The kid—Toby—barely meets Mr. Alvarez’s eyes. "Mr. Alvarez, I’m sorry—my mom’s dialysis bill hit collections, they said one week of runs and I’m square—"',
+      `Before Frankie can swing again, both of them spot ${s.civilian.alias} stepping out of the rain. Eyewitnesses are watching from the bodega doorway—how do you handle them?`,
     ],
     choices: [
       {
         id: 'bodega_empathic_defuse',
-        label: 'Use Telepathy or Emotion Manipulation to calm Toby’s panic and rattle the veteran’s nerve before a single blow lands.',
+        label: 'Use Telepathy or Emotion Manipulation to calm Toby’s panic and rattle Frankie’s nerve before a single blow lands.',
         visible: (s) => s.powers.hasEmotionManipulation || s.powers.hasTelepathy,
         hint: { kind: 'power', label: 'Mental Non-Combat · Witnessed · Hero +8, Kind +12' },
         effect: (s) => {
@@ -158,7 +158,7 @@ export const CHAPTER1_SCENES: Record<string, SceneNode> = {
               'In a narrow East Rail kitchenette, a nineteen-year-old kid keeps an unloaded receipt folded in his jacket pocket, still wondering how a stranger in the rain knew how terrified he was.',
           });
           s.narrativeFeed.push(
-            'You steady Toby’s racing pulse and cut straight through the veteran’s bluster. Both drop their weapons in stunned silence while Mr. Alvarez exhales in relief.',
+            'You steady Toby’s racing pulse and cut straight through Frankie’s bluster. Both drop their weapons in stunned silence while Mr. Alvarez exhales in relief.',
           );
         },
         nextSceneId: 'ch1_sledge_standoff',
@@ -195,7 +195,7 @@ export const CHAPTER1_SCENES: Record<string, SceneNode> = {
       },
       {
         id: 'bodega_protect_restraint',
-        label: 'Intervene cleanly—knock the veteran out cold, take Toby’s gun without breaking his arm, and tell the kid to get out while he still has a life.',
+        label: 'Intervene cleanly—knock Frankie out cold, take Toby’s gun without breaking his arm, and tell the kid to get out while he still has a life.',
         hint: { kind: 'path', label: 'Witnessed by Citizens · Hero +8, Public Trust +10, Kind +10' },
         effect: (s) => {
           recordAlignmentAction(s, {
@@ -226,7 +226,7 @@ export const CHAPTER1_SCENES: Record<string, SceneNode> = {
       },
       {
         id: 'bodega_brutal_warning',
-        label: 'Make an example of them—snap the veteran’s wrist, slam Toby against the brick, and make sure neither ever steps foot on East Rail again.',
+        label: 'Make an example of them—snap Frankie’s wrist, slam Toby against the brick, and make sure neither ever steps foot on East Rail again.',
         hint: { kind: 'path', label: 'Witnessed by Citizens · Vigilante +8, Harsh +8' },
         effect: (s) => {
           recordAlignmentAction(s, {
@@ -256,7 +256,7 @@ export const CHAPTER1_SCENES: Record<string, SceneNode> = {
       },
       {
         id: 'bodega_claim_cut',
-        label: 'Drop the veteran, pocket the register envelope ($250), and tell Mr. Alvarez and Toby that East Rail pays protection to you now.',
+        label: 'Drop Frankie, pocket the register envelope ($250), and tell Mr. Alvarez and Toby that East Rail pays protection to you now.',
         hint: { kind: 'path', label: 'Witnessed by Citizens · Villain +8, +$250, Public Trust -10' },
         effect: (s) => {
           recordAlignmentAction(s, {

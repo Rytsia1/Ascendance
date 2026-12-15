@@ -163,13 +163,19 @@ export interface LifeBackgroundState {
 }
 
 export type OccupationId =
+  | 'ldi_systems'
+  | 'ldi_legal'
+  | 'ldi_comms'
+  | 'ldi_safety'
+  | 'ldi_security'
+  | 'ldi_risk'
+  // Legacy v1–v5 save compatibility
   | 'transit_tech'
   | 'paralegal'
   | 'stringer'
   | 'care_aide'
   | 'door_security'
   | 'range_officer'
-  // Legacy v1–v4 save compatibility
   | 'reporter'
   | 'engineer'
   | 'attorney'

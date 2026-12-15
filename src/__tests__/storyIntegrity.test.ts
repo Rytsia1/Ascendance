@@ -315,7 +315,7 @@ describe('Ascendance 4-Act Book Integrity, Dynamic Lazy Loading & End-to-End Flo
     );
     expect(state.currentSceneId).toBe('prologue_occupation');
     state = await executeChoiceAsync(state, registry.prologue_occupation.choices![0], false);
-    expect(state.civilian.occupation).toBe('transit_tech');
+    expect(state.civilian.occupation).toBe('ldi_systems');
     expect(state.currentSceneId).toBe('prologue_need');
 
     // Need -> Commute (verify chosen everyday outfit is woven into prose!) -> Phone Buzz -> Shift -> Stone -> Power Forge

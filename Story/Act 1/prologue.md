@@ -20,6 +20,7 @@ status: canon
 > - Fixed family first names (inheriting `{surname}`): Father **Joshua (~54)** (responsible, vocally protective), Mother **Amanda (~51)** (kind, supportive, gentle peacemaker), Older Brother **Brian (28)** (EMT/community responder, considerate, gentle smile, hides his own fatigue), Younger Sister **Rosemary (16)** (Fairfield Central High student, meek, quiet, respectful, conflict-avoidant, secretly sketches powered heroes) — 16 survival combinations plus living arrangement (`with_player`, `fairfield`, `out_of_city` e.g. New York, or mixed).
 > - High School Crushes (3 female, 3 male + none; all age 24, **100% non-powered ordinary civilians** outside factions; also serves as natural romantic/sexual preference framing; **only the 1 chosen crush becomes the primary RO/civilian anchor** in a playthrough): **Alice (F)** (Meridian analyst/accountant, perfectionist, pragmatic-critical), **Claire (F)** (track coach/physio, pushes herself to stay strong, idealistic), **Maya (F)** (Old Ward illustrator/barista & muralist, impulsive, gray-area tolerant) / **Damian (M)** (gym trainer/ops manager, stubborn ego, idealistic), **Thomas (M)** (municipal archivist/librarian, cynical overthinker, pragmatic-critical), **Julian (M)** (Cutler Yards bartender/mechanic/local courier, hides fear of abandonment behind humor, gray-area tolerant) / **Nobody**.
 > - Old Ward & East Rail Circle (100% non-powered civilians): **Reuben (24, M)** (best friend since age 12, warm/funny, turned down Denver because he sensed the player was struggling, potential closest confidant & optional slow-burn RO), **Elena Ocampo (73, F — "Mrs. Ocampo")** (owner of Ocampo's Wash & Fold, tough love, independent), **Eli Ocampo (10, M)** (Elena's grandson looking up to the player as an older sibling figure), **Samuel Okafor (~58, M — "Mr. Okafor", Unit 3B)** (retired building technician, quiet Old Ward code, suspects Magliblirium and quietly helps as long as the building stays safe), **Mateo Alvarez (~70, M)** (weary East Rail bodega owner; stays open & backs Civic Watch if saved, closes down if extorted).
+> - Workplace Canon (**Lakeshore Development & Infrastructure — LDI**, Meridian HQ): All 6 selectable divisions belong to LDI; player is known at the office for **underperforming / below expectations**. Five canonical LDI coworkers (all met at LDI, separate from Fairfield Central High): **Jessica Penrose (38, F)** (strict division Manager), **Catherine Silvestri (24, F)** (friendly HR coordinator), **Britney Moreau (24, F)** (professional teammate), **Vincent Monroe (32, M)** (friendly lobby security guard), and **Mattias Cole (24, M)** (arrogant teammate & owner's nephew who belittles and subtly sabotages the player while keeping a spotless office image — **[MID-STORY SPOILER: secretly Metanite, Fairfield City's arrogant rising-star #1 hero; zero spoiler hints in Act I]**).
 > - 7-Tier Money-Gated Housing is chosen in **Section 7 (Three Months Later)** right after Post-HS savings + 3-month wages + Power Forge Wealth.
 
 ---
@@ -184,14 +185,14 @@ You swing your legs out of bed. The floor is cold. On the dresser, propped again
 **Mirror & Everyday Wardrobe (Age 24 — Interactive Customizer, pure roleplay):**
 - Height, Body Build, Face & Expression, Hair Style & Color, Eye Color, Distinguishing Mark (optional custom), and Everyday Civilian Clothes (presets or custom text).
 
-**Choice: The badge on the dresser. Where does it get you in?**
+**Choice: The LDI lanyard badge on the dresser. Which division at Lakeshore Development & Infrastructure (Meridian) does it swipe you into?**
 
-1. **Fairfield Transit Authority, Maintenance.** *(skill: engineering)*
-2. **Old Ward Tenants' Law Clinic.** *(skill: law)*
-3. **The *Ward Report*.** *(skill: journalism)*
-4. **Lakeshore Home Care.** *(skill: firstAid)*
-5. **Halcyon, a club in Meridian.** *(skill: fighting)*
-6. **Cutler Yards Indoor Range.** *(skill: marksmanship)*
+1. **LDI — Systems & Engineering Analyst.** *(skill: engineering)*
+2. **LDI — Legal & Compliance Associate.** *(skill: law)*
+3. **LDI — Communications & PR Specialist.** *(skill: journalism)*
+4. **LDI — Health & Safety Coordinator.** *(skill: firstAid)*
+5. **LDI — Corporate Security Desk.** *(skill: fighting)*
+6. **LDI — Risk & Asset Protection Coordinator.** *(skill: marksmanship)*
 
 You pull on yesterday's jeans and go into the kitchen. The thing you have been avoiding is on the counter:
 

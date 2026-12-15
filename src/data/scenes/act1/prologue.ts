@@ -23,12 +23,12 @@ import {
 import { recordHiddenMemory } from '../../../engine/memory';
 
 type PrologueOccupationId =
-  | 'transit_tech'
-  | 'paralegal'
-  | 'stringer'
-  | 'care_aide'
-  | 'door_security'
-  | 'range_officer';
+  | 'ldi_systems'
+  | 'ldi_legal'
+  | 'ldi_comms'
+  | 'ldi_safety'
+  | 'ldi_security'
+  | 'ldi_risk';
 
 const PROLOGUE_OCCUPATIONS: Record<
   PrologueOccupationId,
@@ -42,89 +42,89 @@ const PROLOGUE_OCCUPATIONS: Record<
     shiftVignette: string;
   }
 > = {
-  transit_tech: {
-    label: 'Fairfield Transit Authority, Maintenance',
+  ldi_systems: {
+    label: 'LDI — Systems & Engineering Analyst',
     choiceText:
-      'Fairfield Transit Authority, Maintenance. You keep the elevated line running: signal relays, track switches, anything with a fuse in it. Mostly nights. Days when somebody calls out, which is often.',
+      'Systems & Engineering Analyst at Lakeshore Development & Infrastructure (LDI). Fourteenth-floor cubicles in Meridian—auditing aging city utility grids, telemetry logs, and infrastructure specs. You already have a reputation for falling behind quota.',
     hintLabel: 'Engineering +22 · INT +3 · $3,400/mo',
     salary: 3400,
-    project: 'Cutler Yards Signal Relay Overhaul',
+    project: 'Meridian Grid Telemetry Audit',
     applyBonus: (s) => {
       addSkill(s, 'engineering', 22, false);
       addAttribute(s, 'intelligence', 3);
     },
     shiftVignette:
-      'Your call today is a dead signal relay at the Cutler Yards interchange, sitting in a steel box on a catwalk forty feet above the freight tracks. The box was installed in 1987 and has been patched by six different technicians since, every one of them with their own ideas. You work through the morning with your fingers going numb and trains shaking the catwalk under you every eleven minutes. Your supervisor calls twice to ask if it’s done yet. The second time you hold the phone out so he can hear the train.',
+      'Vincent Monroe waves you through the LDI lobby turnstiles with an easy morning grin—"Surviving the parade traffic?"—before the elevator drops you onto fourteen. By ten, manager Jessica Penrose is already tapping your cubicle divider over a missing grid audit sheet that somehow vanished from the shared folder overnight. Across the aisle, Britney Moreau quietly hands you a clean backup template without breaking focus, while Mattias Cole—twenty-four, spotless suit, the owner’s nephew—leans past your monitor with a smug smirk: "Still chasing yesterday’s numbers? Careful, Jessica’s already got HR on speed dial." Near the breakroom, Catherine Silvestri from HR catches your eye with a warm, apologetic smile and reminds you softly to submit your log before five.',
   },
-  paralegal: {
-    label: 'Old Ward Tenants’ Law Clinic',
+  ldi_legal: {
+    label: 'LDI — Legal & Compliance Associate',
     choiceText:
-      'Old Ward Tenants’ Law Clinic. You’re a paralegal. You fill out forms for people who are about to lose their homes, and sometimes the forms work.',
-    hintLabel: 'Law +22 · PSY +3 · $3,100/mo',
-    salary: 3100,
-    project: 'Hollis Street Eviction Stay Filings',
+      'Legal & Compliance Associate at Lakeshore Development & Infrastructure (LDI). Reviewing municipal permits, property acquisitions, and lease transfer clauses across Meridian and Old Ward—under strict deadlines you barely keep up with.',
+    hintLabel: 'Law +22 · PSY +3 · $3,200/mo',
+    salary: 3200,
+    project: 'Old Ward Parcel Compliance Dossier',
     applyBonus: (s) => {
       addSkill(s, 'law', 22, false);
       addAttribute(s, 'psyche', 3);
     },
     shiftVignette:
-      'The clinic’s waiting room is full by nine: a woman with three kids and an eviction notice, a man whose landlord shut off the heat in September to make a point, a couple who don’t speak much English and have brought every piece of paper they own in a grocery bag. You sort the bag into piles on your desk. Somewhere in there is the one letter that matters, and if you find it in time, they get to stay. You find it at a quarter to twelve.',
+      'Lobby guard Vincent Monroe holds the elevator door with a friendly nod, the only warm face before you hit the fluorescent hum of Legal & Compliance. Manager Jessica Penrose expects the Old Ward parcel binder on her desk by noon—except two zoning exhibits you filed yesterday are mysteriously mislabeled. Britney Moreau keeps her voice brisk and professional as she helps cross-check the docket numbers, while Mattias Cole strolls past holding a fresh espresso, loud enough for the bullpen to hear: "Don’t stress it—everyone knows we buffer extra time when your name’s on a file." In the corridor, Catherine Silvestri from HR checks in kindly, asking if you’re managing the workload while gently noting Jessica requested a performance follow-up.',
   },
-  stringer: {
-    label: 'The Ward Report (Stringer)',
+  ldi_comms: {
+    label: 'LDI — Communications & PR Specialist',
     choiceText:
-      'The Ward Report. A local news site that pays by the story, and not well. You chase fires, council meetings, and the occasional powered incident, if you can get there before the tape goes up.',
-    hintLabel: 'Journalism +22 · Law +5 · $2,800/mo',
-    salary: 2800,
-    project: 'Breaking Day Old Ward Feature',
+      'Communications & PR Specialist at Lakeshore Development & Infrastructure (LDI). Drafting press releases, civic impact briefs, and public-relations damage control whenever LDI’s urban projects stall outside Meridian.',
+    hintLabel: 'Journalism +22 · Law +5 · $3,000/mo',
+    salary: 3000,
+    project: 'Breaking Day Civic Impact Brief',
     applyBonus: (s) => {
       addSkill(s, 'journalism', 22, false);
       addSkill(s, 'law', 5, false);
     },
     shiftVignette:
-      'Your editor wants three hundred words on the parade by tonight. "Color," he says, "local angle," which means he wants someone from the Old Ward saying something either sweet or bitter. You spend the morning on Grand Street with your recorder, collecting quotes. Most people say safe and grateful. A woman selling pretzels says the capes never tip. You write that one down twice.',
+      'Vincent Monroe jokes about the parade horns as he badges you into LDI Tower. Upstairs, Jessica Penrose wants three hundred polished words on LDI’s Breaking Day community pledge before lunch—and isn’t amused when the draft you uploaded is missing its final revisions. Britney Moreau professionally slides over the updated civic figures without commentary, while Mattias Cole grins over his shoulder after pitching the exact tagline you left in the shared notes: "Fast floor, rookie—maybe take notes next time." Outside the conference room, Catherine Silvestri from HR offers a sympathetic smile and a quiet reminder to keep your quarterly review checklist up to date.',
   },
-  care_aide: {
-    label: 'Lakeshore Home Care',
+  ldi_safety: {
+    label: 'LDI — Health & Safety Coordinator',
     choiceText:
-      'Lakeshore Home Care. You spend your days in other people’s apartments, changing dressings, counting pills, and listening to stories nobody else has time for.',
-    hintLabel: 'First Aid +24 · END +3 · $2,900/mo',
-    salary: 2900,
-    project: 'Old Ward Home-Visit Care Logs',
+      'Health & Safety Coordinator at Lakeshore Development & Infrastructure (LDI). Auditing building emergency protocols, trauma kits, and contractor incident reports across LDI’s offices and reconstruction sites.',
+    hintLabel: 'First Aid +24 · END +3 · $3,100/mo',
+    salary: 3100,
+    project: 'LDI Tower Emergency Triage Protocol',
     applyBonus: (s) => {
       addSkill(s, 'firstAid', 24, false);
       addAttribute(s, 'endurance', 3);
     },
     shiftVignette:
-      'Your first client is Mr. Halvorsen, ninety-two, who calls you by his dead brother’s name and cheats at cards. Your second is a woman your own age who will not walk again after a powered fight on Lakeshore Drive last spring. She doesn’t talk about how it happened, and you don’t ask. You change the dressing on her hip while the parade coverage plays on her TV with the sound off, and neither of you says anything about that either.',
+      'Vincent Monroe greets you warmly at the front desk and points out a contractor nursing a split knuckle in the first-aid room. You patch the man cleanly, only to get pulled aside by manager Jessica Penrose for turning in your floor evacuation audit ten minutes past her cutoff—after Mattias Cole "helpfully" delayed forwarding the east-wing sign-off sheet while flashing his golden-boy smile to the executives. Britney Moreau briskly prints a spare compliance copy so you don’t miss the afternoon filing, and Catherine Silvestri from HR pauses by your cubicle with friendly concern, encouraging you to catch your breath before the next check-in.',
   },
-  door_security: {
-    label: 'Halcyon Club, Door Security',
+  ldi_security: {
+    label: 'LDI — Corporate Security Desk',
     choiceText:
-      'Halcyon, a club in Meridian. You work the door in a black jacket and decide who gets in. When someone who shouldn’t tries anyway, you decide how they leave.',
-    hintLabel: 'Fighting +22 · STR +3 · $3,000/mo',
-    salary: 3000,
-    project: 'Halcyon Meridian VIP Floor Roster',
+      'Corporate Security Desk at Lakeshore Development & Infrastructure (LDI). Managing HQ floor access, incident response, and executive-event crowd control inside LDI Tower—where one late report puts you straight on Jessica Penrose’s radar.',
+    hintLabel: 'Fighting +22 · STR +3 · $3,100/mo',
+    salary: 3100,
+    project: 'Meridian HQ Access & Floor Incident Log',
     applyBonus: (s) => {
       addSkill(s, 'fighting', 22, false);
       addAttribute(s, 'strength', 3);
     },
     shiftVignette:
-      'Halcyon doesn’t open until ten, but the owner has called everyone in early for a "Breaking Day meeting." It turns out the club is hosting an after-party for "people connected to the parade." He won’t say who, but the guest list has three names that are only initials. He tells the door staff to be polite to everyone and not to touch anybody, no matter what. Someone asks what happens if one of the initials starts something. He looks at you for a long second and says, "Then you call me."',
+      'Down in LDI Tower’s glass lobby, Vincent Monroe greets every arriving employee by name and slides you a hot coffee as you take the access desk. Upstairs, manager Jessica Penrose runs a tight briefing on tonight’s Breaking Day executive reception—three VIP lines marked only by initials—and sharply criticizes a gap in last week’s visitor log that Mattias Cole conveniently flagged for leadership with a mocking half-smile. Britney Moreau keeps the shift roster crisp and professional, cutting off Mattias’s jab with a calm schedule update, while Catherine Silvestri from HR stops by with a friendly word of encouragement about keeping your attendance spotless this month.',
   },
-  range_officer: {
-    label: 'Cutler Yards Indoor Range Officer',
+  ldi_risk: {
+    label: 'LDI — Risk & Asset Protection Coordinator',
     choiceText:
-      'Cutler Yards Indoor Range. Eight lanes, bad ventilation, and regulars who all have opinions about each other. You’re the range officer. You watch everyone’s hands and keep your voice level.',
-    hintLabel: 'Marksmanship +22 · AGI +3 · $3,100/mo',
-    salary: 3100,
-    project: 'Cutler Yards Range Safety Audit',
+      'Risk & Asset Protection Coordinator at Lakeshore Development & Infrastructure (LDI). Overseeing camera coverage, perimeter audits, and armed-escort protocols for LDI’s high-value sites along Meridian and Cutler Yards.',
+    hintLabel: 'Marksmanship +22 · AGI +3 · $3,200/mo',
+    salary: 3200,
+    project: 'Cutler Yards Site Perimeter Assessment',
     applyBonus: (s) => {
       addSkill(s, 'marksmanship', 22, false);
       addAttribute(s, 'agility', 3);
     },
     shiftVignette:
-      'It’s a slow morning at the range, which is good, because the air handler is broken again and the lanes smell like a struck match. A regular named Doyle spends an hour putting tight groups into a paper target with a hand-drawn cape on it. Then he asks if you think regular bullets would work. You tell him to keep his muzzle downrange. He laughs, but he does it.',
+      'Vincent Monroe flashes a cheerful salute as you pass the lobby desk on your way up to Risk & Asset Protection. By eleven, manager Jessica Penrose is dissecting your Cutler Yards perimeter assessment line by line—specifically a missing camera blind-spot annex Mattias Cole quietly stripped from the packet before printing, grinning like he’s doing the company a favor while reminding everyone whose uncle signs the checks. Britney Moreau hands you the clean archive schematics with cool professionalism, and Catherine Silvestri from HR checks in kindly by the copier, gently urging you not to let one rough quarter define your record.',
   },
 };
 
@@ -1561,7 +1561,10 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
     chapterNumber: 0,
     chapterTitle: 'Prologue: Before',
     heading: 'Where the Badge Gets You In',
-    paragraphs: () => ['The badge on the dresser. Where does it get you in?'],
+    paragraphs: () => [
+      'The plastic Lakeshore Development & Infrastructure (LDI) lanyard badge on the dresser gets you past the glass turnstiles in downtown Meridian—though lately half your floor already talks about your performance slipping below expectations.',
+      'Which division at LDI do you work in?',
+    ],
     choices: (Object.keys(PROLOGUE_OCCUPATIONS) as PrologueOccupationId[]).map((occId) => {
       const occ = PROLOGUE_OCCUPATIONS[occId];
       return {
@@ -1642,7 +1645,7 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
       {
         id: 'need_job',
         label:
-          'Your second written warning, printed and signed. One more and you’re out, and the paycheck goes with you, and so does the health insurance. The first warning was fair. This one wasn’t. That doesn’t change anything.',
+          'Your second written warning from LDI, signed by manager Jessica Penrose and handed over gently by Catherine Silvestri in HR. One more mark for underperforming and you’re out, paycheck and health insurance gone. The first warning was fair; the second smelled like Mattias Cole’s fingerprints. That doesn’t change anything.',
         effect: (s) => {
           s.flags['prologue_need'] = 'job';
           recordHiddenMemory(s, {
@@ -1690,7 +1693,7 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
         'Heading out past 412 Hollis, you notice the crack in the plaster again. When you moved in it stopped at the light switch on the third-floor landing. Now it runs past the second-floor landing and keeps going, thin as a hair, toward the street door. You tell yourself to mention it to someone, the way you told yourself last month.',
         `Downstairs, Mrs. Ocampo is hauling up the shutter on the laundromat. She is seventy-something and has never once let you help her with it. "Breaking Day," she says, the way she might say rain. "You going downtown for the parade?" "Working." "Good. Meridian’s going to be crazy. All those capes." She looks at you over her glasses. "You look tired, ${s.civilian.firstName}." "I’m always tired." "That’s what I’m saying."`,
         'The Green Line platform at Hollis and Ninth is crowded for a weekday, half commuters and half people already dressed for the parade. A teenager has a UHA flag tied around his neck like a cape. His mother keeps telling him to take it off before he gets it caught in the doors.',
-        'The train lurches out over the rooftops of the Old Ward: tar roofs, water tanks, a church steeple with a satellite dish bolted to it. Then the river, brown and slow. Then Meridian rising up on the far side, all glass. On the screens above the doors, a banner crawls: 13 YEARS. STILL STANDING. Then the anchor says the other name.',
+        'The train lurches out over the rooftops of the Old Ward: tar roofs, water tanks, a church steeple with a satellite dish bolted to it. Then the river, brown and slow. Then Meridian rising up on the far side, all glass. On the screens above the doors, a banner crawls: 13 YEARS. STILL STANDING. A brief highlight flashes across the feed—Metanite, Fairfield City’s silver-armored rising star and widely called its strongest hero, tossing an arrogant half-salute to cheering cameras downtown before the anchor moves on to the older name.',
         'Seven years ago this month, the figure the world calls Knightmare was seen for the last time—a blurred silhouette on a broken overpass at night, powers never publicly verified. Seven years without a sighting. A retired UHA analyst says the file has never formally closed. A professor says Knightmare is dead. A third guest says nobody that powerful just stops.',
         '"Seven years," says the man pressed against your shoulder in a faded Fairfield Water Department jacket. "Thirteen years they’ve had, those people. All the money in the world, the UN behind them, walking free on American soil without even a registry. They can’t find one man. But they’ll throw themselves a parade." He seems to want an answer.',
       ];
@@ -1919,7 +1922,7 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
     paragraphs: (s) => {
       const occ =
         PROLOGUE_OCCUPATIONS[s.civilian.occupation as PrologueOccupationId] ??
-        PROLOGUE_OCCUPATIONS.transit_tech;
+        PROLOGUE_OCCUPATIONS.ldi_systems;
       const deceased = getDeceasedFamilyMembers(s);
       const lines = [
         'It isn’t anything. It’s the kind of message you get a dozen times a month, and you’ll answer it at lunch. But you already know something about yourself that you’ve never had to test. If your phone rang one day and it was about them, you wouldn’t stop to think. You would just go.',
@@ -2357,7 +2360,7 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
           : need === 'treatment'
             ? 'The old pills started again in November. Everyone calls it a minor adjustment. You hear the difference in the voice every time.'
             : need === 'job'
-              ? 'You’re still employed, technically. Your supervisor hasn’t spoken to you in two weeks, which you know means something.'
+              ? 'You’re still employed at LDI, technically. Jessica Penrose hasn’t eased up on your evaluations, Mattias Cole still smirks every time you clock in late, and Catherine Silvestri in HR quietly warned you there won’t be a fourth chance.'
               : 'The collection agency found your cell number, then your mailing address, and in December a man in a parked car outside Hollis Street wrote something down when you came home. You tell yourself it was nothing.';
       lines.push(`The rest of your life didn’t wait for you to figure this out. ${needFollowUp}`);
 
