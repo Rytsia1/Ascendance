@@ -455,6 +455,16 @@ export const ChoiceMemoryRecordSchema = z.object({
   calledBack: z.boolean().default(false),
 });
 
+export const CheatSettingsSchema = z.object({
+  allForOne: z.boolean().default(false),
+  autoFinishWork: z.boolean().default(false),
+  bonusHeroPoints: finiteNumber.default(0),
+  bonusMoney: finiteNumber.default(0),
+  attributes: AttributesSchema,
+  skills: SkillsSchema,
+  relationshipBoost: finiteNumber.default(0),
+});
+
 export const GameStateSchema = z.object({
   version: z.number().int().min(1),
   currentSceneId: z.string().min(1),
@@ -468,6 +478,7 @@ export const GameStateSchema = z.object({
   startingHeroPoints: finiteNumber,
   heroPointsRemaining: finiteNumber,
   cheatsUsed: z.array(z.string()).default([]),
+  cheatSettings: CheatSettingsSchema.optional(),
   allForOneUnlocked: z.boolean().default(false),
   cheatAutoFinishWork: z.boolean().default(false),
   childhoodBackground: ChildhoodBackgroundSchema,

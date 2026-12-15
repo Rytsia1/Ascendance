@@ -1,7 +1,7 @@
 import type { ActiveCombatState, GameState } from '../../types/gameState';
 import type { CombatSceneConfig } from '../../types/scene';
 import { ENEMIES } from '../../data/enemies';
-import { DIFFICULTY_HP_FACTOR } from './formulas';
+import { getDifficultyCombatProfile, scaleEnemyStat } from './formulas';
 
 export function startCombatEncounter(
   state: GameState,
@@ -12,8 +12,9 @@ export function startCombatEncounter(
     throw new Error(`Unknown enemy ID: ${config.enemyId}`);
   }
 
-  const scale = DIFFICULTY_HP_FACTOR[state.difficulty] ?? 1.0;
-  const scaledHp = Math.round(enemy.maxHp * scale);
+  const profile = getDifficultyCombatProfile(state.difficulty);
+  const mult = profile.statMultiplier;
+  const scaledHp = scaleEnemyStat(enemy.maxHp, mult);
 
   const combat: ActiveCombatState = {
     enemyId: enemy.id,
@@ -22,13 +23,13 @@ export function startCombatEncounter(
     enemyPronouns: enemy.pronouns,
     enemyHp: scaledHp,
     enemyMaxHp: scaledHp,
-    enemyArmor: enemy.armor,
+    enemyArmor: scaleEnemyStat(enemy.armor, mult, true),
     enemyArmorDescription: enemy.armorDescription,
-    enemyStrength: enemy.strength,
-    enemyAgility: enemy.agility,
-    enemyFighting: enemy.fighting,
-    enemyPsyche: enemy.psyche,
-    enemyRangedDamage: enemy.rangedDamage,
+    enemyStrength: scaleEnemyStat(enemy.strength, mult),
+    enemyAgility: scaleEnemyStat(enemy.agility, mult),
+    enemyFighting: scaleEnemyStat(enemy.fighting, mult),
+    enemyPsyche: scaleEnemyStat(enemy.psyche, mult),
+    enemyRangedDamage: scaleEnemyStat(enemy.rangedDamage, mult),
     enemyDamageType: enemy.damageType,
     enemyImmunities: [...enemy.immunities],
     isDarkEncounter: Boolean(enemy.isDarkEncounter),

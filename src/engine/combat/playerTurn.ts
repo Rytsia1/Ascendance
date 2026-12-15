@@ -4,8 +4,10 @@ import { damageHp, getPronouns, healHp, recordAlignmentAction } from '../stats';
 import {
   applyDamageToEnemy,
   evaluateHitQuality,
+  getDifficultyCombatProfile,
   getEffectiveEnemyAgility,
   getPlayerAccuracyBonus,
+  getScaledDebuffRounds,
 } from './formulas';
 import type { CombatActionId, PlayerActionResult } from './types';
 
@@ -21,6 +23,7 @@ export function resolvePlayerAction(
   const c = state.activeCombat!;
   const p = state.powers;
   const ep = getPronouns(c.enemyPronouns);
+  const profile = getDifficultyCombatProfile(state.difficulty);
   const effEnemyAgi = getEffectiveEnemyAgility(c);
   const accBonus = getPlayerAccuracyBonus(state, c);
   const exposedMult = c.enemyExposed ? 1.25 : 1;
@@ -212,10 +215,11 @@ export function resolvePlayerAction(
         Math.max(state.skills.fighting, state.skills.marksmanship, state.attributes.psyche) +
         accBonus +
         8;
-      if (score >= effEnemyAgi * 0.75) {
-        c.enemyStunnedRounds = 2;
+      if (score >= effEnemyAgi * profile.stunHitFactor) {
+        const stunRounds = getScaledDebuffRounds(2, state.difficulty);
+        c.enemyStunnedRounds = stunRounds;
         log.push(
-          `Your ${p.stunName} catches ${c.enemyName} completely off-guard—${ep.subj} ${ep.isAre} staggered and immobilized!`,
+          `Your ${p.stunName} catches ${c.enemyName} completely off-guard—${ep.subj} ${ep.isAre} staggered and immobilized for ${stunRounds} ${stunRounds === 1 ? 'round' : 'rounds'}!`,
         );
       } else {
         log.push(`${c.enemyName} anticipates your ${p.stunName} and leaps out of range.`);
@@ -224,9 +228,10 @@ export function resolvePlayerAction(
     }
 
     case 'use_slow': {
-      c.enemySlowedRounds = 3;
+      const slowRounds = getScaledDebuffRounds(3, state.difficulty);
+      c.enemySlowedRounds = slowRounds;
       log.push(
-        `Your ${p.slowName} settles over ${c.enemyName} like wet concrete—${ep.poss} movements drag to half speed!`,
+        `Your ${p.slowName} settles over ${c.enemyName} like wet concrete—${ep.poss} movements drag to half speed for ${slowRounds} ${slowRounds === 1 ? 'round' : 'rounds'}!`,
       );
       break;
     }
@@ -258,9 +263,10 @@ export function resolvePlayerAction(
     }
 
     case 'use_emotion_disrupt': {
-      c.enemyEmotionDisruptedRounds = 3;
+      const emotionRounds = getScaledDebuffRounds(3, state.difficulty);
+      c.enemyEmotionDisruptedRounds = emotionRounds;
       log.push(
-        `A sharp surge of engineered dread washes through ${c.enemyName}’s chest! ${ep.possCap} breathing hitches—accuracy drops and every swing loses conviction for 3 rounds.`,
+        `A sharp surge of engineered dread washes through ${c.enemyName}’s chest! ${ep.possCap} breathing hitches—accuracy drops and every swing loses conviction for ${emotionRounds} ${emotionRounds === 1 ? 'round' : 'rounds'}.`,
       );
       break;
     }
@@ -317,9 +323,10 @@ export function resolvePlayerAction(
 
     case 'use_waking_haze': {
       c.wakingHazeUsed = true;
-      c.enemyDrowsyRounds = 2;
+      const drowsyRounds = getScaledDebuffRounds(2, state.difficulty);
+      c.enemyDrowsyRounds = drowsyRounds;
       log.push(
-        `Dream-static bleeds across the edges of ${c.enemyName}’s vision—${ep.poss} reflexes blur in a heavy waking nightmare haze for 2 rounds!`,
+        `Dream-static bleeds across the edges of ${c.enemyName}’s vision—${ep.poss} reflexes blur in a heavy waking nightmare haze for ${drowsyRounds} ${drowsyRounds === 1 ? 'round' : 'rounds'}!`,
       );
       break;
     }
@@ -365,9 +372,10 @@ export function resolvePlayerAction(
     }
 
     case 'use_gear_jam': {
-      c.enemyGearJammedRounds = 3;
+      const jamRounds = getScaledDebuffRounds(3, state.difficulty);
+      c.enemyGearJammedRounds = jamRounds;
       log.push(
-        `Reading the mechanical leverage in ${c.enemyName}’s gear, you warp ${ep.poss} firing mechanism and balance—crippling ${ep.poss} ranged attacks for 3 rounds!`,
+        `Reading the mechanical leverage in ${c.enemyName}’s gear, you warp ${ep.poss} firing mechanism and balance—crippling ${ep.poss} ranged attacks for ${jamRounds} ${jamRounds === 1 ? 'round' : 'rounds'}!`,
       );
       break;
     }
@@ -431,7 +439,7 @@ export function resolvePlayerAction(
         (c.enemyEmotionDisruptedRounds > 0 ? 20 : 0) +
         (c.telepathyReadActive ? 15 : 0) +
         (c.enemyHp <= c.enemyMaxHp * 0.55 ? 25 : 0);
-      if (persuasionScore >= 95 && c.parleySceneId) {
+      if (persuasionScore >= profile.parleyThreshold && c.parleySceneId) {
         return {
           skipEnemyAttackForInvis: false,
           playerBrokeInvis: false,

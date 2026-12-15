@@ -1,13 +1,30 @@
-import type { DifficultyId, GameState, PowerCategory } from '../types/gameState';
+import type {
+  Attributes,
+  CheatSettings,
+  DifficultyId,
+  FamilyMemberId,
+  GameState,
+  PowerCategory,
+  Skills,
+} from '../types/gameState';
 import type { PowerDefinition } from '../types/powers';
-import { CHEAT_CODES } from '../data/cheats';
+import {
+  CHEAT_CODES,
+  boostAllRelationships,
+  sanitizeCheatSettings,
+  summarizeCheatSettings,
+} from '../data/cheats';
 import { ORIGIN_BY_ID } from '../data/origins';
 import { POWER_BY_ID, POWER_CATALOG } from '../data/powers';
+import { DIFFICULTY_COMBAT_PROFILES } from './combat/formulas';
+import { createDefaultCheatSettings, createInitialGameState } from './initialState';
+import { addAttribute, addSkill } from './stats';
 
 export interface DifficultyConfig {
   id: DifficultyId;
   label: string;
   heroPoints: number;
+  enemyMultiplier: number;
   powerTierLabel: string;
   maxCheatWeightAllowed: number;
   note: string;
@@ -18,86 +35,149 @@ export const DIFFICULTY_CONFIGS: DifficultyConfig[] = [
     id: 'ridiculously_easy',
     label: 'Ridiculously Easy',
     heroPoints: 1000,
+    enemyMultiplier: DIFFICULTY_COMBAT_PROFILES.ridiculously_easy.statMultiplier,
     powerTierLabel: 'Omega-Class Apex',
     maxCheatWeightAllowed: 99,
-    note: 'Virtually limitless Hero Points (1000). Build an unstoppable apex metahuman.',
+    note: '1,000 Hero Points · Enemies 0.80x stats. Build an unstoppable apex metahuman.',
   },
   {
     id: 'very_easy',
     label: 'Very Easy',
     heroPoints: 500,
+    enemyMultiplier: DIFFICULTY_COMBAT_PROFILES.very_easy.statMultiplier,
     powerTierLabel: 'Alpha-Class Metahuman',
-    maxCheatWeightAllowed: 2,
-    note: 'Generous Hero Points (500) to dominate most threats.',
+    maxCheatWeightAllowed: 99,
+    note: '500 Hero Points · Enemies 0.85x stats. Generous budget to dominate most threats.',
   },
   {
     id: 'easy',
     label: 'Easy',
     heroPoints: 400,
+    enemyMultiplier: DIFFICULTY_COMBAT_PROFILES.easy.statMultiplier,
     powerTierLabel: 'Alpha-Class Metahuman',
-    maxCheatWeightAllowed: 1,
-    note: 'Extra Hero Points (400) for a forgiving heroic rise.',
+    maxCheatWeightAllowed: 99,
+    note: '400 Hero Points · Enemies 0.92x stats. Forgiving heroic rise.',
   },
   {
     id: 'normal',
     label: 'Normal',
     heroPoints: 300,
+    enemyMultiplier: DIFFICULTY_COMBAT_PROFILES.normal.statMultiplier,
     powerTierLabel: 'Beta-Class Metahuman',
-    maxCheatWeightAllowed: 0,
-    note: 'Recommended default (300 Hero Points). Balanced challenge and progression.',
+    maxCheatWeightAllowed: 99,
+    note: 'Recommended default (300 Hero Points · Enemies 1.0x stats). Balanced challenge.',
   },
   {
     id: 'hard',
     label: 'Hard',
     heroPoints: 200,
+    enemyMultiplier: DIFFICULTY_COMBAT_PROFILES.hard.statMultiplier,
     powerTierLabel: 'Gamma-Class Street Meta',
-    maxCheatWeightAllowed: 0,
-    note: 'Tight Hero Points (200). Smart tactics, gear, and hub prep matter.',
+    maxCheatWeightAllowed: 99,
+    note: '200 Hero Points · Enemies 1.35x stats, adaptive AI & heavy strikes every 3rd round.',
   },
   {
     id: 'very_hard',
     label: 'Very Hard',
     heroPoints: 100,
+    enemyMultiplier: DIFFICULTY_COMBAT_PROFILES.very_hard.statMultiplier,
     powerTierLabel: 'Delta-Class Underdog',
-    maxCheatWeightAllowed: 0,
-    note: 'Scarce Hero Points (100). Every decision and dodge counts.',
+    maxCheatWeightAllowed: 99,
+    note: '100 Hero Points · Enemies 1.80x stats, adaptive AI, heavy strikes & -1r debuffs.',
   },
   {
     id: 'impossible',
     label: 'Impossible',
     heroPoints: 50,
+    enemyMultiplier: DIFFICULTY_COMBAT_PROFILES.impossible.statMultiplier,
     powerTierLabel: 'Baseline Street Survivor',
-    maxCheatWeightAllowed: 0,
-    note: 'Only 50 Hero Points. Survive Fairfield City through grit, wits, and steel.',
+    maxCheatWeightAllowed: 99,
+    note: '50 Hero Points · Enemies 2.0x stats, ruthless AI, +25% heavy strikes & high resistance.',
   },
 ];
 
-export function getTotalCheatWeight(state: GameState): number {
-  let weight = 0;
-  for (const code of state.cheatsUsed) {
-    const def = CHEAT_CODES.find((c) => c.code === code);
-    weight += def ? def.cheatWeight : 1;
-  }
-  return weight;
+export function getDifficultyConfig(diffId: DifficultyId): DifficultyConfig {
+  return DIFFICULTY_CONFIGS.find((d) => d.id === diffId) ?? DIFFICULTY_CONFIGS[3];
 }
 
-export function isDifficultyAllowed(state: GameState, diffId: DifficultyId): boolean {
-  const cfg = DIFFICULTY_CONFIGS.find((d) => d.id === diffId);
-  if (!cfg) return false;
-  return getTotalCheatWeight(state) <= cfg.maxCheatWeightAllowed;
+export function getTotalCheatWeight(state: GameState): number {
+  if (state.cheatSettings) {
+    return summarizeCheatSettings(state.cheatSettings).length;
+  }
+  return state.cheatsUsed.length;
+}
+
+export function isDifficultyAllowed(_state: GameState, diffId: DifficultyId): boolean {
+  return DIFFICULTY_CONFIGS.some((d) => d.id === diffId);
+}
+
+/**
+ * Rebuilds all Title-Screen starting fields cleanly from baseline + active difficulty + cheatSettings.
+ * Prevents stat/Hero-Point duplication when toggling cheats or switching difficulty tiers.
+ */
+export function recalculateTitleScreenSetup(state: GameState): string[] {
+  const baseline = createInitialGameState();
+  const diffCfg = getDifficultyConfig(state.difficulty);
+  const settings = sanitizeCheatSettings(state.cheatSettings ?? createDefaultCheatSettings());
+
+  state.difficulty = diffCfg.id;
+  state.difficultyLabel = diffCfg.label;
+  state.powerTierLabel = diffCfg.powerTierLabel;
+  state.cheatSettings = settings;
+
+  // Reset cheat-modifiable starting fields to clean baseline
+  state.allForOneUnlocked = settings.allForOne;
+  state.cheatAutoFinishWork = settings.autoFinishWork;
+  state.civilian.workProgress = settings.autoFinishWork ? 100 : baseline.civilian.workProgress;
+  state.money = baseline.money + settings.bonusMoney;
+
+  state.startingHeroPoints = diffCfg.heroPoints + settings.bonusHeroPoints;
+  state.heroPointsRemaining = state.startingHeroPoints;
+
+  state.attributes = { ...baseline.attributes };
+  state.maxHp = baseline.maxHp;
+  state.hp = baseline.hp;
+  for (const key of Object.keys(settings.attributes) as Array<keyof Attributes>) {
+    const bonus = settings.attributes[key];
+    if (bonus > 0) {
+      addAttribute(state, key, bonus);
+    }
+  }
+
+  state.skills = { ...baseline.skills };
+  for (const key of Object.keys(settings.skills) as Array<keyof Skills>) {
+    const bonus = settings.skills[key];
+    if (bonus > 0) {
+      addSkill(state, key, bonus, false);
+    }
+  }
+
+  state.relationships = { ...baseline.relationships };
+  for (const memberId of ['joshua', 'amanda', 'brian', 'rosemary'] as FamilyMemberId[]) {
+    state.family[memberId].relationship = baseline.family[memberId].relationship;
+  }
+  if (settings.relationshipBoost > 0) {
+    boostAllRelationships(state, settings.relationshipBoost);
+  }
+
+  const summary = summarizeCheatSettings(settings);
+  state.cheatsUsed = summary;
+  return summary;
+}
+
+export function applyCheatSettings(state: GameState, next: Partial<CheatSettings>): string[] {
+  state.cheatSettings = sanitizeCheatSettings(next);
+  return recalculateTitleScreenSetup(state);
 }
 
 export function applyDifficulty(state: GameState, diffId: DifficultyId): boolean {
   const cfg = DIFFICULTY_CONFIGS.find((d) => d.id === diffId);
   if (!cfg || !isDifficultyAllowed(state, diffId)) return false;
 
-  // Preserve any bonus hero points already granted by cheat codes before setting base difficulty
-  const bonusFromCheats = Math.max(0, state.startingHeroPoints - 300);
   state.difficulty = cfg.id;
   state.difficultyLabel = cfg.label;
   state.powerTierLabel = cfg.powerTierLabel;
-  state.startingHeroPoints = cfg.heroPoints + bonusFromCheats;
-  state.heroPointsRemaining = state.startingHeroPoints;
+  recalculateTitleScreenSetup(state);
   return true;
 }
 
@@ -115,21 +195,75 @@ export function applyCheatCode(state: GameState, rawInput: string): { ok: boolea
   if (!cheat) {
     return { ok: false, message: `Code "${trimmed}" was not recognized.` };
   }
-  if (state.cheatsUsed.includes(cheat.code)) {
-    return { ok: false, message: `Code "${cheat.code}" has already been activated.` };
+
+  const settings = sanitizeCheatSettings(state.cheatSettings ?? createDefaultCheatSettings());
+  switch (cheat.code) {
+    case 'AllForOne':
+      if (settings.allForOne) {
+        return { ok: false, message: `Code "${cheat.code}" has already been activated.` };
+      }
+      settings.allForOne = true;
+      break;
+    case 'alldone':
+      if (settings.autoFinishWork) {
+        return { ok: false, message: `Code "${cheat.code}" has already been activated.` };
+      }
+      settings.autoFinishWork = true;
+      break;
+    case 'powerbooster':
+      settings.bonusHeroPoints += 100;
+      break;
+    case 'megabooster':
+      settings.bonusHeroPoints += 200;
+      break;
+    case 'touchedbymidas':
+      settings.bonusMoney += 30000;
+      break;
+    case 'strengthofgoliath':
+      settings.attributes.strength += 20;
+      break;
+    case 'agilityofaspider':
+      settings.attributes.agility += 20;
+      break;
+    case 'enduranceofabear':
+      settings.attributes.endurance += 20;
+      break;
+    case 'intelligenceofnewton':
+      settings.attributes.intelligence += 20;
+      break;
+    case 'psycheofstubborness':
+      settings.attributes.psyche += 20;
+      break;
+    case 'ultimatefighter':
+      settings.skills.fighting += 50;
+      break;
+    case 'bullseye':
+      settings.skills.marksmanship += 50;
+      break;
+    case 'greatengineer':
+      settings.skills.engineering += 50;
+      break;
+    case 'giftoflife':
+      settings.skills.firstAid += 50;
+      break;
+    case 'pulishertitle':
+      settings.skills.journalism += 50;
+      break;
+    case 'superlawyer':
+      settings.skills.law += 50;
+      break;
+    case 'friendswithall':
+      settings.relationshipBoost += 25;
+      break;
+    case 'lovedbyall':
+      settings.relationshipBoost += 45;
+      break;
+    default:
+      break;
   }
-  state.cheatsUsed.push(cheat.code);
-  const effectMsg = cheat.apply(state);
-  // Enforce difficulty cap immediately if needed
-  if (!isDifficultyAllowed(state, state.difficulty)) {
-    const fallback = DIFFICULTY_CONFIGS.find((d) => isDifficultyAllowed(state, d.id));
-    if (fallback) {
-      state.difficulty = fallback.id;
-      state.difficultyLabel = fallback.label;
-      state.powerTierLabel = fallback.powerTierLabel;
-    }
-  }
-  return { ok: true, message: effectMsg };
+
+  applyCheatSettings(state, settings);
+  return { ok: true, message: `Applied ${cheat.code}: ${cheat.description}` };
 }
 
 export function isPowerAllowedByOrigin(state: GameState, power: PowerDefinition): boolean {

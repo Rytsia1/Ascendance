@@ -1,13 +1,15 @@
 import type { Pronouns } from '../../types/gameState';
 import type { SceneNode } from '../../types/scene';
-import { CHEAT_CODES } from '../cheats';
 import {
   DIFFICULTY_CONFIGS,
-  applyCheatCode,
   applyDifficulty,
-  getTotalCheatWeight,
+  getDifficultyConfig,
   isDifficultyAllowed,
 } from '../../engine/powerSystem';
+
+function formatMultiplier(mult: number): string {
+  return `${mult.toFixed(2).replace(/\.00$/, '.0')}x`;
+}
 
 export const SETUP_SCENES: Record<string, SceneNode> = {
   title_screen: {
@@ -16,27 +18,35 @@ export const SETUP_SCENES: Record<string, SceneNode> = {
     chapterNumber: 0,
     chapterTitle: 'Ascendance',
     heading: 'Ascendance',
-    paragraphs: (s) => [
-      'Thirteen years ago tonight, humanity cracked an extinction-bound asteroid in high orbit—and its shattered fragments scattered Magliblirium, the Philosopher Stone, across the world. In Fairfield City, life moved on.',
-      'This is an interactive superhero and supervillain novel. Open "Show Stats" or "Book" in the top bar at any time to review your character, double-life perception, family, and four-act progress.',
-      s.cheatsUsed.length > 0
-        ? `Active setup: ${s.difficultyLabel} (${s.startingHeroPoints} Hero Points) · Active cheat codes: ${s.cheatsUsed.join(', ')}.`
-        : `Current difficulty: ${s.difficultyLabel} (${s.startingHeroPoints} Hero Points to spend in the Power Forge).`,
-    ],
+    paragraphs: (s) => {
+      const diffCfg = getDifficultyConfig(s.difficulty);
+      const multLabel = formatMultiplier(diffCfg.enemyMultiplier);
+      return [
+        'Thirteen years ago tonight, humanity cracked an extinction-bound asteroid in high orbit—and its shattered fragments scattered Magliblirium, the Philosopher Stone, across the world. In Fairfield City, life moved on.',
+        'This is an interactive superhero and supervillain novel. Open "Show Stats" or "Book" in the top bar at any time to review your character, double-life perception, family, and four-act progress.',
+        s.cheatsUsed.length > 0
+          ? `Active setup: ${s.difficultyLabel} (${s.startingHeroPoints.toLocaleString()} Hero Points · Enemies ${multLabel}) · Active cheats (${s.cheatsUsed.length}): ${s.cheatsUsed.join(', ')}.`
+          : `Current difficulty: ${s.difficultyLabel} (${s.startingHeroPoints.toLocaleString()} Hero Points · Enemies ${multLabel}).`,
+      ];
+    },
     choices: [
       {
         id: 'start_now',
-        label: (s) => `Begin your story (${s.difficultyLabel} — ${s.startingHeroPoints} Hero Points).`,
+        label: (s) =>
+          `Begin your story (${s.difficultyLabel} — ${s.startingHeroPoints.toLocaleString()} Hero Points).`,
         nextSceneId: 'story_disclaimer',
       },
       {
         id: 'choose_difficulty',
-        label: 'Change difficulty settings (50 to 1,000 Hero Points).',
+        label: 'Change difficulty settings (50–1,000 Hero Points · Enemy 0.80x–2.0x).',
         nextSceneId: 'difficulty_menu',
       },
       {
         id: 'open_cheats',
-        label: 'Enter a cheat code...',
+        label: (s) =>
+          s.cheatsUsed.length > 0
+            ? `Configure cheats (${s.cheatsUsed.length} active)...`
+            : 'Configure cheats (optional toggles & stat steppers)...',
         nextSceneId: 'cheat_console',
       },
     ],
@@ -74,21 +84,22 @@ export const SETUP_SCENES: Record<string, SceneNode> = {
     chapterTitle: 'Difficulty Settings',
     heading: 'Difficulty Settings',
     paragraphs: (s) => [
-      'Your difficulty setting determines how many Hero Points you receive in the Power Forge and how dangerous opponents are on the streets of Fairfield City.',
-      getTotalCheatWeight(s) > 0
-        ? `Because you have activated cheat codes (weight ${getTotalCheatWeight(s)}), higher difficulty tiers are locked for this run.`
-        : 'Normal (300 Hero Points) is recommended for a balanced first playthrough.',
+      'Your difficulty setting determines both your starting Hero Points in the Power Forge and how dangerous opponents are in Fairfield City—scaling enemy HP, Armor, Strength, Agility, Fighting, Psyche, Ranged Damage, and Hard+ combat tactics.',
+      s.cheatsUsed.length > 0
+        ? `Cheats are currently active (${s.cheatsUsed.length}). You are free to pair cheats with any difficulty tier, though difficulty-prestige achievements (such as Hard-Knocks Survivor) require a cheat-free run.`
+        : 'Normal (300 Hero Points · 1.0x Enemies) is recommended for a balanced first playthrough.',
     ],
     choices: [
       ...DIFFICULTY_CONFIGS.map((cfg) => ({
         id: `diff_${cfg.id}`,
-        label: `${cfg.label} (${cfg.heroPoints} Hero Points) — ${cfg.note}`,
+        label: `${cfg.label} (${cfg.heroPoints.toLocaleString()} Hero Points · Enemy ${formatMultiplier(cfg.enemyMultiplier)}) — ${cfg.note}`,
         selectable: (s: Parameters<NonNullable<SceneNode['onEnter']>>[0]) =>
           isDifficultyAllowed(s, cfg.id),
-        disabledReason: 'Locked while cheat codes are active.',
         effect: (s: Parameters<NonNullable<SceneNode['onEnter']>>[0]) => {
           applyDifficulty(s, cfg.id);
-          s.narrativeFeed.push(`Difficulty set to ${cfg.label} (${s.startingHeroPoints} Hero Points).`);
+          s.narrativeFeed.push(
+            `Difficulty set to ${cfg.label} (${s.startingHeroPoints.toLocaleString()} Hero Points · Enemy ${formatMultiplier(cfg.enemyMultiplier)}).`,
+          );
         },
         nextSceneId: 'title_screen',
       })),
@@ -102,35 +113,16 @@ export const SETUP_SCENES: Record<string, SceneNode> = {
 
   cheat_console: {
     id: 'cheat_console',
-    mode: 'input',
+    mode: 'cheat_checklist',
     actNumber: 1,
     chapterNumber: 0,
-    chapterTitle: 'Cheat Codes',
-    heading: 'Override Console',
-    paragraphs: (s) => [
-      'Optional cheat codes let you experiment with wild builds, extra Hero Points, or cross-origin powers. Note that using cheat codes restricts Hard, Very Hard, and Impossible difficulties.',
-      `Popular codes: ${CHEAT_CODES.slice(0, 6)
-        .map((c) => c.code)
-        .join(', ')}, strengthofgoliath, intelligenceofnewton, ultimatefighter, bullseye, friendswithall.`,
-      s.cheatsUsed.length > 0
-        ? `Already activated: ${s.cheatsUsed.join(', ')}.`
-        : 'Leave blank and submit to return without entering a code.',
+    chapterTitle: 'Cheat Configuration',
+    heading: 'Override Checklist & Modifiers',
+    paragraphs: () => [
+      'Toggle optional gameplay overrides or dial in starting Hero Points (up to +5,000), starting funds (up to +$1,000,000), attributes, skills, and relationships before beginning your story.',
+      'Cheats work freely on every difficulty tier—including Hard, Very Hard, and Impossible—so you can test high-threat encounters with any build. Difficulty-exclusive achievements still require a cheat-free run.',
     ],
-    input: {
-      id: 'cheat_code_input',
-      prompt: 'Enter a cheat code (or leave blank to go back):',
-      placeholder: 'e.g. AllForOne, powerbooster, touchedbymidas',
-      submitLabel: 'Apply Code / Return',
-      allowEmpty: true,
-      onSubmit: (state, value) => {
-        if (!value.trim()) {
-          return 'title_screen';
-        }
-        const res = applyCheatCode(state, value);
-        state.narrativeFeed.push(res.message);
-        return 'cheat_console';
-      },
-    },
+    cheatChecklistNextSceneId: 'title_screen',
   },
 
   identity_name: {

@@ -2,7 +2,11 @@ import React from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import type { GameState } from '../types/gameState';
 import type { SceneNode } from '../types/scene';
-import { getAvailableCombatActions, type CombatActionId } from '../engine/combat';
+import {
+  getAvailableCombatActions,
+  getDifficultyCombatProfile,
+  type CombatActionId,
+} from '../engine/combat';
 import {
   BAR_SPRING,
   ChoiceButton,
@@ -41,6 +45,8 @@ export const CombatView: React.FC<CombatViewProps> = ({
   if (!combat) return null;
 
   const actions = getAvailableCombatActions(state);
+  const diffProfile = getDifficultyCombatProfile(state.difficulty);
+  const scaleLabel = `${diffProfile.statMultiplier.toFixed(2).replace(/\.00$/, '.0')}x`;
   const playerPct = Math.max(0, Math.min(100, Math.round((state.hp / state.maxHp) * 100)));
   const enemyPct = Math.max(0, Math.min(100, Math.round((combat.enemyHp / combat.enemyMaxHp) * 100)));
   const heading =
@@ -49,7 +55,8 @@ export const CombatView: React.FC<CombatViewProps> = ({
   return (
     <SceneStage>
       <div className="chapter-banner">
-        {state.chapterTitle} · Combat Round {combat.round}
+        {state.chapterTitle} · Combat Round {combat.round} · {state.difficultyLabel} ({scaleLabel}{' '}
+        Enemy)
       </div>
       {heading && <h1 className="scene-heading">{heading}</h1>}
 
@@ -97,7 +104,7 @@ export const CombatView: React.FC<CombatViewProps> = ({
             {combat.enemyWeakPointFound
               ? `${Math.floor(combat.enemyArmor / 2)} (Weak Point!)`
               : combat.enemyArmor}{' '}
-            · PSY: {combat.enemyPsyche}
+            · STR: {combat.enemyStrength} · AGI: {combat.enemyAgility} · PSY: {combat.enemyPsyche}
           </div>
           <div className="hp-bar-track" aria-label={`${combat.enemyName} health ${enemyPct}%`}>
             <motion.div
@@ -110,6 +117,11 @@ export const CombatView: React.FC<CombatViewProps> = ({
           <div className="combat-tags">
             <AnimatePresence mode="popLayout" initial={false}>
               <StatusPill key="enemy-title">{combat.enemyTitle}</StatusPill>
+              {diffProfile.statMultiplier !== 1 && (
+                <StatusPill key="enemy-scale">
+                  {state.difficultyLabel} ({scaleLabel})
+                </StatusPill>
+              )}
               {combat.enemyStunnedRounds > 0 && (
                 <StatusPill key="stunned">Stunned ({combat.enemyStunnedRounds}r)</StatusPill>
               )}

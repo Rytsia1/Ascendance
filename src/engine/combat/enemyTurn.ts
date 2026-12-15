@@ -1,7 +1,7 @@
 import type { GameState } from '../../types/gameState';
 import type { EnemyDefinition } from '../../types/scene';
 import { damageHp, healHp } from '../stats';
-import { getPlayerDodgeScore } from './formulas';
+import { getDifficultyCombatProfile, getPlayerDodgeScore } from './formulas';
 
 export function resolveEnemyTurn(
   state: GameState,
@@ -11,6 +11,7 @@ export function resolveEnemyTurn(
 ): void {
   const c = state.activeCombat!;
   const p = state.powers;
+  const profile = getDifficultyCombatProfile(state.difficulty);
 
   if (skipEnemyAttackForInvis) {
     log.push(
@@ -27,13 +28,45 @@ export function resolveEnemyTurn(
     return;
   }
 
-  const useRanged = c.round % 2 === 0;
+  const defaultUseRanged = c.round % 2 === 0;
+  let useRanged = defaultUseRanged;
+
+  if (profile.smartAttackSelection) {
+    const meleeImmune = p.immunities.includes('physical');
+    const rangedImmune = p.immunities.includes(c.enemyDamageType);
+
+    if (rangedImmune && !meleeImmune) {
+      useRanged = false;
+    } else if (meleeImmune && !rangedImmune) {
+      useRanged = true;
+    } else {
+      const projectedMelee = c.enemyStrength + 6;
+      const projectedRanged =
+        c.enemyGearJammedRounds > 0
+          ? Math.max(2, Math.round(c.enemyRangedDamage * 0.6))
+          : c.enemyRangedDamage;
+
+      if (projectedRanged > projectedMelee) {
+        useRanged = true;
+      } else if (projectedMelee > projectedRanged) {
+        useRanged = false;
+      } else {
+        useRanged = defaultUseRanged;
+      }
+    }
+  }
+
   const attackDesc = useRanged
     ? enemy.rangedDescriptions[c.round % enemy.rangedDescriptions.length]
     : enemy.attackDescriptions[c.round % enemy.attackDescriptions.length];
   const dmgType = useRanged ? c.enemyDamageType : 'physical';
 
   let rawEnemyDmg = useRanged ? c.enemyRangedDamage : c.enemyStrength + 6;
+  const isHeavyStrike =
+    profile.heavyStrikeEvery > 0 && c.round % profile.heavyStrikeEvery === 0;
+  if (isHeavyStrike) {
+    rawEnemyDmg = Math.round(rawEnemyDmg * profile.heavyStrikeMultiplier);
+  }
   if (c.enemyEmotionDisruptedRounds > 0) {
     rawEnemyDmg = Math.max(2, Math.round(rawEnemyDmg * 0.75));
   }
@@ -49,22 +82,26 @@ export function resolveEnemyTurn(
     (c.enemyDrowsyRounds > 0 ? 10 : 0) -
     (useRanged && c.enemyGearJammedRounds > 0 ? 8 : 0);
 
+  const strikePrefix = isHeavyStrike ? '[Relentless Strike] ' : '';
+
   if (p.immunities.includes(dmgType)) {
     log.push(
-      `${attackDesc} You walk right through it—your immunity to ${dmgType} nullifies every bit of damage!`,
+      `${strikePrefix}${attackDesc} You walk right through it—your immunity to ${dmgType} nullifies every bit of damage!`,
     );
-  } else if (playerDodge >= enemyAccuracy * 1.45) {
-    log.push(`${attackDesc} You read the motion cleanly and evade without a scratch.`);
+  } else if (playerDodge >= enemyAccuracy * profile.dodgeFullFactor) {
+    log.push(`${strikePrefix}${attackDesc} You read the motion cleanly and evade without a scratch.`);
   } else {
-    const glancing = playerDodge >= enemyAccuracy * 0.95;
+    const glancing = playerDodge >= enemyAccuracy * profile.dodgeGlancingFactor;
     const incoming = glancing ? Math.floor(rawEnemyDmg * 0.55) : rawEnemyDmg;
     const net = Math.max(0, incoming - p.armorStrength);
     if (net <= 0) {
-      log.push(`${attackDesc} Your ${p.armorDescription || 'defenses'} absorbs the entire blow!`);
+      log.push(
+        `${strikePrefix}${attackDesc} Your ${p.armorDescription || 'defenses'} absorbs the entire blow!`,
+      );
     } else {
       damageHp(state, net);
       log.push(
-        `${attackDesc} ${glancing ? 'You partially deflect it, taking' : 'It connects solidly for'} ${net} damage! (Your HP: ${state.hp}/${state.maxHp})`,
+        `${strikePrefix}${attackDesc} ${glancing ? 'You partially deflect it, taking' : 'It connects solidly for'} ${net} damage! (Your HP: ${state.hp}/${state.maxHp})`,
       );
     }
   }

@@ -1044,3 +1044,278 @@ dialog.app-dialog[open]:where(:not([data-closing]))::backdrop {
   gap: 0.6rem;
   padding-top: 0.25rem;
 }
+
+/* ── Hybrid Markdown Checklist & Numeric Stepper Cheat Panel ── */
+.cheat-panel {
+  margin-top: 1.25rem;
+  padding: 1.15rem 1.2rem;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.cheat-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.cheat-toolbar-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.cheat-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.cheat-section-title {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 0.84rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.cheat-md-hash {
+  font-family: var(--font-mono);
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.cheat-md-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.cheat-md-item {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7rem;
+  padding: 0.72rem 0.85rem;
+  border: 1px solid var(--border-color);
+  border-radius: 5px;
+  background-color: var(--bg-page);
+  cursor: pointer;
+  transition:
+    background-color var(--motion-fast) var(--ease-gentle),
+    border-color var(--motion-fast) var(--ease-gentle),
+    box-shadow var(--motion-fast) var(--ease-gentle);
+}
+
+.cheat-md-item:hover {
+  background-color: var(--bg-subtle);
+  border-color: var(--accent);
+}
+
+.cheat-md-item:has(.cheat-sr-checkbox:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.cheat-md-item.is-checked {
+  background-color: var(--notice-bg);
+  border-color: var(--accent);
+}
+
+.cheat-sr-checkbox {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+}
+
+.cheat-md-token {
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: 0.86rem;
+  font-weight: 700;
+  line-height: 1.45;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.cheat-md-item.is-checked .cheat-md-token {
+  color: var(--accent);
+}
+
+.cheat-md-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.18rem;
+  min-width: 0;
+}
+
+.cheat-md-label {
+  font-family: var(--font-sans);
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.cheat-md-desc {
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: var(--text-secondary);
+}
+
+.cheat-stepper-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.cheat-stepper-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  padding: 0.68rem 0.82rem;
+  border: 1px solid var(--border-color);
+  border-radius: 5px;
+  background-color: var(--bg-page);
+  transition:
+    background-color var(--motion-fast) var(--ease-gentle),
+    border-color var(--motion-fast) var(--ease-gentle);
+}
+
+.cheat-stepper-row.is-active {
+  background-color: var(--notice-bg);
+  border-color: var(--accent);
+}
+
+.cheat-stepper-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 180px;
+  flex: 1 1 200px;
+}
+
+.cheat-stepper-label {
+  font-family: var(--font-sans);
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.cheat-stepper-sub {
+  font-family: var(--font-sans);
+  font-size: 0.77rem;
+  color: var(--text-secondary);
+}
+
+.cheat-stepper-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.28rem;
+}
+
+.cheat-step-btn {
+  appearance: none;
+  border: 1px solid var(--border-strong);
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  font-weight: 600;
+  padding: 0.34rem 0.48rem;
+  min-height: 32px;
+  border-radius: 4px;
+  cursor: pointer;
+  transition:
+    background-color var(--motion-fast) var(--ease-gentle),
+    border-color var(--motion-fast) var(--ease-gentle),
+    color var(--motion-fast) var(--ease-gentle);
+}
+
+.cheat-step-btn:hover:not(:disabled) {
+  background-color: var(--bg-hover);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.cheat-step-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.cheat-step-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.cheat-step-edge {
+  background-color: var(--bg-subtle);
+}
+
+.cheat-stepper-input {
+  width: 5.5rem;
+  min-height: 32px;
+  padding: 0.28rem 0.42rem;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+}
+
+.cheat-stepper-input:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.cheat-preview {
+  padding: 0.82rem 0.95rem;
+  background-color: var(--bg-subtle);
+  border-left: 3px solid var(--accent);
+  border-radius: 3px;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: var(--text-primary);
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.cheat-preview-note {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+@media (max-width: 560px) {
+  .cheat-panel {
+    padding: 0.9rem 0.85rem;
+  }
+
+  .cheat-stepper-controls {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .cheat-stepper-input {
+    width: 4.9rem;
+  }
+}

@@ -446,6 +446,16 @@ export interface ChoiceMemoryRecord {
   calledBack: boolean;
 }
 
+export interface CheatSettings {
+  allForOne: boolean;
+  autoFinishWork: boolean;
+  bonusHeroPoints: number;
+  bonusMoney: number;
+  attributes: Attributes;
+  skills: Skills;
+  relationshipBoost: number;
+}
+
 export interface GameState {
   version: number;
   currentSceneId: string;
@@ -459,6 +469,7 @@ export interface GameState {
   startingHeroPoints: number;
   heroPointsRemaining: number;
   cheatsUsed: string[];
+  cheatSettings?: CheatSettings;
   allForOneUnlocked: boolean;
   cheatAutoFinishWork: boolean;
   childhoodBackground: ChildhoodBackground;

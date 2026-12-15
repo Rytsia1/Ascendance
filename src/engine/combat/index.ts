@@ -24,13 +24,18 @@ export type {
   PostDefeatDisposition,
 } from './postDefeat';
 export {
+  DIFFICULTY_COMBAT_PROFILES,
   DIFFICULTY_HP_FACTOR,
+  getDifficultyCombatProfile,
+  scaleEnemyStat,
+  getScaledDebuffRounds,
   getEffectiveEnemyAgility,
   getEffectiveEnemyArmor,
   evaluateHitQuality,
   getPlayerDodgeScore,
   getPlayerAccuracyBonus,
 } from './formulas';
+export type { DifficultyCombatProfile } from './formulas';
 
 export function resolveCombatTurn(
   state: GameState,

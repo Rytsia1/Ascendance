@@ -66,6 +66,7 @@ export interface CombatSceneConfig {
 export type SceneMode =
   | 'story'
   | 'input'
+  | 'cheat_checklist'
   | 'character_creator'
   | 'power_forge'
   | 'combat'
@@ -88,6 +89,7 @@ export interface SceneNode {
   paragraphs: (state: GameState) => string[];
   choices?: ChoiceOption[];
   input?: TextInputConfig;
+  cheatChecklistNextSceneId?: string;
   characterCreator?: CharacterCreatorConfig;
   powerForgeNextSceneId?: string;
   combat?: CombatSceneConfig;

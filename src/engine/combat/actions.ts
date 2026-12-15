@@ -1,5 +1,6 @@
 import type { GameState } from '../../types/gameState';
 import { getPronouns } from '../stats';
+import { getDifficultyCombatProfile, getScaledDebuffRounds } from './formulas';
 import {
   isCombatActionId,
   type CombatActionId,
@@ -124,18 +125,25 @@ export function getAvailableCombatActions(state: GameState): CombatActionOption[
   }
 
   // 8. Control: Stun & Slow
+  const stunRounds = getScaledDebuffRounds(2, state.difficulty);
+  const slowRounds = getScaledDebuffRounds(3, state.difficulty);
+  const emotionRounds = getScaledDebuffRounds(3, state.difficulty);
+  const drowsyRounds = getScaledDebuffRounds(2, state.difficulty);
+  const jamRounds = getScaledDebuffRounds(3, state.difficulty);
+  const parleyTarget = getDifficultyCombatProfile(state.difficulty).parleyThreshold;
+
   if (p.stunName && c.enemyStunnedRounds === 0) {
     actions.push({
       id: 'use_stun',
       label: `Immobilize ${c.enemyName} using your ${p.stunName}.`,
-      hint: 'Control · Stuns opponent for 2 rounds',
+      hint: `Control · Stuns opponent for ${stunRounds} ${stunRounds === 1 ? 'round' : 'rounds'}`,
     });
   }
   if (p.slowName && c.enemySlowedRounds === 0) {
     actions.push({
       id: 'use_slow',
       label: `Weigh ${ep.obj} down with your ${p.slowName}.`,
-      hint: 'Control · Halves enemy Agility for 3 rounds',
+      hint: `Control · Halves enemy Agility for ${slowRounds} ${slowRounds === 1 ? 'round' : 'rounds'}`,
     });
   }
 
@@ -151,7 +159,7 @@ export function getAvailableCombatActions(state: GameState): CombatActionOption[
     actions.push({
       id: 'use_emotion_disrupt',
       label: `Flood ${c.enemyName}’s nerves with dread and hesitation using Emotion Manipulation.`,
-      hint: 'Mental · 3 rounds (-12 enemy Acc, -25% enemy Dmg, +Parley/Mind Control)',
+      hint: `Mental · ${emotionRounds} ${emotionRounds === 1 ? 'round' : 'rounds'} (-12 enemy Acc, -25% enemy Dmg, +Parley/Mind Control)`,
     });
   }
   if (p.hasMindControl && !c.mindControlUsed) {
@@ -170,7 +178,7 @@ export function getAvailableCombatActions(state: GameState): CombatActionOption[
     actions.push({
       id: 'use_waking_haze',
       label: `Project a disorienting waking nightmare haze across ${c.enemyName}’s senses.`,
-      hint: 'Dream (1/fight) · Drowsy 2 rounds (Slows AGI, -10 enemy Acc, +Mind Control)',
+      hint: `Dream (1/fight) · Drowsy ${drowsyRounds} ${drowsyRounds === 1 ? 'round' : 'rounds'} (Slows AGI, -10 enemy Acc, +Mind Control)`,
     });
   }
   if (p.hasMaterialsMastery && !c.materialsSabotageUsed) {
@@ -191,7 +199,7 @@ export function getAvailableCombatActions(state: GameState): CombatActionOption[
     actions.push({
       id: 'use_gear_jam',
       label: `Exploit mechanical flaws to jam ${c.enemyName}’s weapons and ranged gear.`,
-      hint: 'Engineering · 3 rounds (-40% enemy ranged Dmg, -8 ranged Acc)',
+      hint: `Engineering · ${jamRounds} ${jamRounds === 1 ? 'round' : 'rounds'} (-40% enemy ranged Dmg, -8 ranged Acc)`,
     });
   }
 
@@ -244,7 +252,7 @@ export function getAvailableCombatActions(state: GameState): CombatActionOption[
     actions.push({
       id: 'attempt_parley',
       label: `Call for a truce or intimidate ${c.enemyName} into backing down.`,
-      hint: 'Charisma / PSY / Reputation check',
+      hint: `Charisma / PSY check (DC ${parleyTarget})`,
     });
   }
 

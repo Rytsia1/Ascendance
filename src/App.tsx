@@ -6,6 +6,7 @@ import { StoryView } from './components/StoryView';
 import { ChapterCheckpointView } from './components/ChapterCheckpointView';
 import { BookIndexView } from './components/BookIndexView';
 import { TextInputStep } from './components/TextInputStep';
+import { CheatChecklistView } from './components/CheatChecklistView';
 import { CharacterCreatorView } from './components/CharacterCreatorView';
 import { PowerForgeView } from './components/PowerForgeView';
 import { CombatView } from './components/CombatView';
@@ -30,6 +31,8 @@ const StoryStage: React.FC = () => {
     selectChoice,
     submitTextInput,
     submitCharacterCustomization,
+    applyCheatConfiguration,
+    navigateToScene,
     buyPower,
     resetPowers,
     finishForge,
@@ -73,6 +76,17 @@ const StoryStage: React.FC = () => {
         scene={activeScene}
         state={gameState}
         onSubmitValue={(val) => void submitTextInput(val)}
+      />
+    );
+  }
+  if (activeScene.mode === 'cheat_checklist') {
+    return (
+      <CheatChecklistView
+        key={activeScene.id}
+        scene={activeScene}
+        state={gameState}
+        onApplyCheats={(settings, nextId) => void applyCheatConfiguration(settings, nextId)}
+        onCancel={(nextId) => void navigateToScene(nextId)}
       />
     );
   }

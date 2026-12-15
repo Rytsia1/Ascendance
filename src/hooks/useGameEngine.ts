@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { GameState } from '../types/gameState';
+import type { CheatSettings, GameState } from '../types/gameState';
 import type { ChoiceOption } from '../types/scene';
 import { KNOWN_SCENE_IDS, ensureSceneLoaded } from '../data/scenes';
 import { cloneGameState, createInitialGameState } from '../engine/initialState';
 import { executeChoiceAsync, transitionToSceneAsync } from '../engine/storyEngine';
-import { purchasePower } from '../engine/powerSystem';
+import { applyCheatSettings, purchasePower } from '../engine/powerSystem';
 import { resolveCombatTurn, type CombatActionId } from '../engine/combat';
 import { clearAutoSave, loadAutoSaveResult, saveAutoSave } from '../engine/saveManager';
 
@@ -108,6 +108,49 @@ export function useGameEngine(onResetUiPanel?: () => void) {
         const working = cloneGameState(gameState);
         working.narrativeFeed = [];
         updater(working);
+        const next = await transitionToSceneAsync(working, nextSceneId, true);
+        pushUndo(snapshot);
+        setGameState(next);
+        scrollToTop();
+      } finally {
+        setIsTransitioning(false);
+      }
+    },
+    [gameState, isTransitioning, pushUndo],
+  );
+
+  const applyCheatConfiguration = useCallback(
+    async (settings: CheatSettings, nextSceneId: string) => {
+      if (isTransitioning) return;
+      setIsTransitioning(true);
+      try {
+        const snapshot = cloneGameState(gameState);
+        const working = cloneGameState(gameState);
+        const active = applyCheatSettings(working, settings);
+        working.narrativeFeed = [
+          active.length > 0
+            ? `Cheat setup updated (${active.length} active): ${active.join(', ')}.`
+            : 'All cheats cleared. Starting a fair-play run.',
+        ];
+        const next = await transitionToSceneAsync(working, nextSceneId, true);
+        pushUndo(snapshot);
+        setGameState(next);
+        scrollToTop();
+      } finally {
+        setIsTransitioning(false);
+      }
+    },
+    [gameState, isTransitioning, pushUndo],
+  );
+
+  const navigateToScene = useCallback(
+    async (nextSceneId: string) => {
+      if (isTransitioning) return;
+      setIsTransitioning(true);
+      try {
+        const snapshot = cloneGameState(gameState);
+        const working = cloneGameState(gameState);
+        working.narrativeFeed = [];
         const next = await transitionToSceneAsync(working, nextSceneId, true);
         pushUndo(snapshot);
         setGameState(next);
@@ -233,6 +276,8 @@ export function useGameEngine(onResetUiPanel?: () => void) {
     selectChoice,
     submitTextInput,
     submitCharacterCustomization,
+    applyCheatConfiguration,
+    navigateToScene,
     buyPower,
     resetPowers,
     finishForge,

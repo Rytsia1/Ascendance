@@ -1,13 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { createInitialGameState } from '../engine/initialState';
+import { createDefaultCheatSettings, createInitialGameState } from '../engine/initialState';
 import {
   applyCheatCode,
+  applyCheatSettings,
   applyDifficulty,
   getPowerEligibility,
   getPowersForCategory,
   isDifficultyAllowed,
   purchasePower,
 } from '../engine/powerSystem';
+import { ACHIEVEMENTS } from '../data/achievements';
+import { CHEAT_LIMITS } from '../data/cheats';
 import { POWER_ORIGINS } from '../data/origins';
 import { POWER_BY_ID, POWER_CATALOG } from '../data/powers';
 
@@ -69,30 +72,92 @@ describe('Power System, Origins & Cheat Codes', () => {
     expect(state.skills.marksmanship).toBe(30);
   });
 
-  it('supports AllForOne and booster cheat codes with difficulty cap enforcement', () => {
+  it('supports hybrid toggles & numeric stepper cheats with caps, clean recalculation, and unrestricted difficulty pairing', () => {
     const state = createInitialGameState();
     state.powerOrigin = 'earth';
 
+    // Apply multiple cheats including over-cap values -> cleanly clamped to 5,000 HP and $1,000,000 money
+    const summary = applyCheatSettings(state, {
+      ...createDefaultCheatSettings(),
+      allForOne: true,
+      autoFinishWork: true,
+      bonusHeroPoints: 99999,
+      bonusMoney: 5_000_000,
+      attributes: {
+        strength: 25,
+        agility: 0,
+        endurance: 100, // clamped to 92 (base 8 -> 100)
+        intelligence: 0,
+        psyche: 0,
+      },
+      skills: {
+        fighting: 120, // clamped to 90 (base 10 -> 100)
+        marksmanship: 0,
+        engineering: 0,
+        firstAid: 0,
+        journalism: 0,
+        law: 0,
+      },
+      relationshipBoost: 150, // clamped to 100
+    });
+
+    expect(state.allForOneUnlocked).toBe(true);
+    expect(state.cheatAutoFinishWork).toBe(true);
+    expect(state.civilian.workProgress).toBe(100);
+    expect(state.cheatSettings?.bonusHeroPoints).toBe(CHEAT_LIMITS.heroPointsMax);
+    expect(state.startingHeroPoints).toBe(300 + 5000);
+    expect(state.cheatSettings?.bonusMoney).toBe(CHEAT_LIMITS.moneyMax);
+    expect(state.money).toBe(750 + 1_000_000);
+    expect(state.attributes.strength).toBe(33);
+    expect(state.attributes.endurance).toBe(100);
+    expect(state.maxHp).toBe(400);
+    expect(state.skills.fighting).toBe(100);
+    expect(summary.length).toBeGreaterThanOrEqual(7);
+
+    // Cheats do NOT lock Hard / Very Hard / Impossible difficulties!
+    expect(isDifficultyAllowed(state, 'hard')).toBe(true);
+    expect(isDifficultyAllowed(state, 'very_hard')).toBe(true);
     expect(isDifficultyAllowed(state, 'impossible')).toBe(true);
 
-    const afo = applyCheatCode(state, 'AllForOne');
-    expect(afo.ok).toBe(true);
-    expect(state.allForOneUnlocked).toBe(true);
+    // Switching difficulties cleanly preserves bonus Hero Points without double-counting
+    expect(applyDifficulty(state, 'impossible')).toBe(true);
+    expect(state.startingHeroPoints).toBe(50 + 5000);
+    expect(applyDifficulty(state, 'easy')).toBe(true);
+    expect(state.startingHeroPoints).toBe(400 + 5000);
+    expect(applyDifficulty(state, 'very_easy')).toBe(true);
+    expect(state.startingHeroPoints).toBe(500 + 5000);
 
-    // Hard+ difficulties now locked because cheat weight is 1
-    expect(isDifficultyAllowed(state, 'normal')).toBe(false);
-    expect(isDifficultyAllowed(state, 'easy')).toBe(true);
-
-    const boost = applyCheatCode(state, 'megabooster');
-    expect(boost.ok).toBe(true);
-    expect(state.heroPointsRemaining).toBe(500);
-
-    // Cross-origin power (e.g. fire_sword on earth origin) is now purchasable
+    // Cross-origin power (e.g. fire_sword on earth origin) is purchasable with All For One
     const offensive = getPowersForCategory(state, 'offensive');
     expect(offensive.some((x) => x.power.id === 'fire_sword')).toBe(true);
     expect(purchasePower(state, 'fire_sword').ok).toBe(true);
 
-    expect(applyDifficulty(state, 'very_easy')).toBe(true);
-    expect(state.difficulty).toBe('very_easy');
+    // Resetting cheats back to default cleanly restores baseline starting stats & Hero Points
+    const cleared = applyCheatSettings(state, createDefaultCheatSettings());
+    expect(cleared).toEqual([]);
+    expect(state.cheatsUsed).toEqual([]);
+    expect(state.allForOneUnlocked).toBe(false);
+    expect(state.startingHeroPoints).toBe(500);
+    expect(state.money).toBe(750);
+    expect(state.attributes.strength).toBe(8);
+    expect(state.attributes.endurance).toBe(8);
+    expect(state.maxHp).toBe(32);
+    expect(state.skills.fighting).toBe(10);
+  });
+
+  it('keeps legacy applyCheatCode working and gates Hard-Knocks Survivor to cheat-free runs', () => {
+    const state = createInitialGameState();
+    expect(applyDifficulty(state, 'hard')).toBe(true);
+    state.flags['sledge_defeated'] = true;
+
+    const hardAch = ACHIEVEMENTS.find((a) => a.id === 'sledge_hard_victor')!;
+    expect(hardAch.check(state)).toBe(true);
+
+    // Activating a cheat keeps Hard difficulty unlocked, but makes Hard-Knocks Survivor ineligible
+    const boost = applyCheatCode(state, 'megabooster');
+    expect(boost.ok).toBe(true);
+    expect(state.difficulty).toBe('hard');
+    expect(state.startingHeroPoints).toBe(400);
+    expect(hardAch.check(state)).toBe(false);
   });
 });

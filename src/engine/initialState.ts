@@ -1,7 +1,32 @@
-import type { GameState } from '../types/gameState';
+import type { CheatSettings, GameState } from '../types/gameState';
 import { createInitialAlignmentState } from './alignment';
 
 export const GAME_STATE_VERSION = 4;
+
+export function createDefaultCheatSettings(): CheatSettings {
+  return {
+    allForOne: false,
+    autoFinishWork: false,
+    bonusHeroPoints: 0,
+    bonusMoney: 0,
+    attributes: {
+      strength: 0,
+      agility: 0,
+      endurance: 0,
+      intelligence: 0,
+      psyche: 0,
+    },
+    skills: {
+      fighting: 0,
+      marksmanship: 0,
+      firstAid: 0,
+      journalism: 0,
+      law: 0,
+      engineering: 0,
+    },
+    relationshipBoost: 0,
+  };
+}
 
 export function createInitialGameState(): GameState {
   return {
@@ -17,6 +42,7 @@ export function createInitialGameState(): GameState {
     startingHeroPoints: 300,
     heroPointsRemaining: 300,
     cheatsUsed: [],
+    cheatSettings: createDefaultCheatSettings(),
     allForOneUnlocked: false,
     cheatAutoFinishWork: false,
     childhoodBackground: 'undecided',

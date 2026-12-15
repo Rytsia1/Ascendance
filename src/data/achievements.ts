@@ -18,12 +18,14 @@ export const ACHIEVEMENTS: AchievementDefinition[] = [
   {
     id: 'sledge_hard_victor',
     title: 'Hard-Knocks Survivor',
-    description: 'Defeat Rusk "Sledge" Kovac on Hard, Very Hard, or Impossible difficulty.',
+    description:
+      'Defeat Rusk "Sledge" Kovac on Hard, Very Hard, or Impossible difficulty without cheats.',
     points: 20,
     hidden: true,
     check: (s) =>
       Boolean(s.flags['sledge_defeated']) &&
-      ['hard', 'very_hard', 'impossible'].includes(s.difficulty),
+      ['hard', 'very_hard', 'impossible'].includes(s.difficulty) &&
+      s.cheatsUsed.length === 0,
   },
   {
     id: 'smooth_operator',
@@ -153,7 +155,7 @@ export const ACHIEVEMENTS: AchievementDefinition[] = [
   {
     id: 'all_for_one_fun',
     title: 'Unbound Shard',
-    description: 'Activate the AllForOne cheat code and mix powers from multiple origins.',
+    description: 'Enable the All For One cheat toggle and mix powers from multiple origins.',
     points: 5,
     hidden: true,
     check: (s) => s.allForOneUnlocked && s.powers.purchasedIds.length >= 4,

@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
-import type { GameState } from '../types/gameState';
+import type { CheatSettings, GameState } from '../types/gameState';
 import type { ChoiceOption, SceneNode } from '../types/scene';
 import type { UserSettings } from '../types/save';
 import type { CombatActionId } from '../engine/combat';
@@ -23,6 +23,8 @@ export interface GameContextValue {
     updater: (working: GameState) => void,
     nextSceneId: string,
   ) => Promise<void>;
+  applyCheatConfiguration: (settings: CheatSettings, nextSceneId: string) => Promise<void>;
+  navigateToScene: (nextSceneId: string) => Promise<void>;
   buyPower: (powerId: string) => void;
   resetPowers: () => void;
   finishForge: () => Promise<void>;
@@ -73,6 +75,8 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       selectChoice: engine.selectChoice,
       submitTextInput: engine.submitTextInput,
       submitCharacterCustomization: engine.submitCharacterCustomization,
+      applyCheatConfiguration: engine.applyCheatConfiguration,
+      navigateToScene: engine.navigateToScene,
       buyPower: engine.buyPower,
       resetPowers: engine.resetPowers,
       finishForge: engine.finishForge,

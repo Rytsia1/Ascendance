@@ -479,4 +479,118 @@ describe('Turn-Based Tactical Combat Engine', () => {
       true,
     );
   });
+
+  it('scales ALL enemy combat stats across all 7 difficulty tiers (0.80x to 2.0x)', () => {
+    const expectedFactors = [
+      ['ridiculously_easy', 0.8],
+      ['very_easy', 0.85],
+      ['easy', 0.92],
+      ['normal', 1.0],
+      ['hard', 1.35],
+      ['very_hard', 1.8],
+      ['impossible', 2.0],
+    ] as const;
+
+    for (const [difficulty, mult] of expectedFactors) {
+      const state = createInitialGameState();
+      state.difficulty = difficulty;
+      const combat = startCombatEncounter(state, {
+        enemyId: 'sledge_kovac',
+        victorySceneId: 'win',
+        defeatSceneId: 'loss',
+      });
+
+      expect(combat.enemyMaxHp).toBe(Math.round(90 * mult));
+      expect(combat.enemyArmor).toBe(Math.round(10 * mult));
+      expect(combat.enemyStrength).toBe(Math.round(20 * mult));
+      expect(combat.enemyAgility).toBe(Math.round(20 * mult));
+      expect(combat.enemyFighting).toBe(Math.round(24 * mult));
+      expect(combat.enemyPsyche).toBe(Math.round(24 * mult));
+      expect(combat.enemyRangedDamage).toBe(Math.round(20 * mult));
+    }
+  });
+
+  it('applies Hard+ tactical scaling: smarter attack selection, heavy strikes, -1r debuffs on Very Hard+, and stricter parley DC', () => {
+    // 1. Very Hard / Impossible reduces debuff durations by 1 round (min 1)
+    const vhState = createInitialGameState();
+    vhState.difficulty = 'very_hard';
+    vhState.allForOneUnlocked = true;
+    vhState.heroPointsRemaining = 1000;
+    vhState.attributes.endurance = 50;
+    vhState.maxHp = 200;
+    vhState.hp = 200;
+    purchasePower(vhState, 'slow_gravity');
+    purchasePower(vhState, 'emotion_manipulation');
+    purchasePower(vhState, 'dream_manipulation');
+
+    startCombatEncounter(vhState, {
+      enemyId: 'sledge_kovac',
+      canSurrenderOrParley: true,
+      victorySceneId: 'win',
+      defeatSceneId: 'loss',
+      parleySceneId: 'parley',
+    });
+
+    // Base slow = 3r -> Very Hard applies 2r -> end-of-round tick leaves 1r
+    expect(resolveCombatTurn(vhState, 'use_slow').status).toBe('ongoing');
+    expect(vhState.activeCombat?.enemySlowedRounds).toBe(1);
+
+    // Base waking haze = 2r -> Very Hard applies 1r -> end-of-round tick leaves 0r
+    expect(resolveCombatTurn(vhState, 'use_waking_haze').status).toBe('ongoing');
+    expect(vhState.activeCombat?.enemyDrowsyRounds).toBe(0);
+
+    // Round 2 on Very Hard triggers a [Relentless Strike] heavy blow
+    expect(
+      vhState.activeCombat?.combatLog.some((line) => line.includes('[Relentless Strike]')),
+    ).toBe(true);
+
+    // 2. Parley DC scales up on Impossible (125 vs 95 on Normal): score ~100 succeeds on Normal, fails on Impossible
+    const normalParley = createInitialGameState();
+    normalParley.difficulty = 'normal';
+    normalParley.personality.charismatic = 60;
+    normalParley.attributes.psyche = 40; // score = 100 >= 95
+    startCombatEncounter(normalParley, {
+      enemyId: 'sledge_kovac',
+      canSurrenderOrParley: true,
+      victorySceneId: 'win',
+      defeatSceneId: 'loss',
+      parleySceneId: 'parley',
+    });
+    expect(resolveCombatTurn(normalParley, 'attempt_parley').status).toBe('parley');
+
+    const impossibleParley = createInitialGameState();
+    impossibleParley.difficulty = 'impossible';
+    impossibleParley.personality.charismatic = 60;
+    impossibleParley.attributes.psyche = 40; // score = 100 < 125
+    impossibleParley.attributes.endurance = 50;
+    impossibleParley.maxHp = 200;
+    impossibleParley.hp = 200;
+    startCombatEncounter(impossibleParley, {
+      enemyId: 'sledge_kovac',
+      canSurrenderOrParley: true,
+      victorySceneId: 'win',
+      defeatSceneId: 'loss',
+      parleySceneId: 'parley',
+    });
+    expect(resolveCombatTurn(impossibleParley, 'attempt_parley').status).toBe('ongoing');
+
+    // 3. Smart AI on Hard+ switches to non-immune attack type on round 2 when player is immune to ranged elemental damage
+    const smartState = createInitialGameState();
+    smartState.difficulty = 'hard';
+    smartState.attributes.endurance = 60;
+    smartState.maxHp = 240;
+    smartState.hp = 240;
+    smartState.powers.immunities = ['electricity'];
+    startCombatEncounter(smartState, {
+      enemyId: 'sledge_kovac',
+      victorySceneId: 'win',
+      defeatSceneId: 'loss',
+    });
+    smartState.activeCombat!.enemyDamageType = 'electricity';
+    smartState.activeCombat!.round = 2; // Normally even round = ranged, but player is immune to electricity!
+    const hpBefore = smartState.hp;
+    resolveCombatTurn(smartState, 'attack_unarmed');
+    // Enemy switched to physical melee attack instead of wasting an electricity ranged attack
+    expect(smartState.hp).toBeLessThan(hpBefore);
+  });
 });

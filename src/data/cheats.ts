@@ -1,8 +1,125 @@
-import type { FamilyMemberId } from '../types/gameState';
+import type { Attributes, CheatSettings, FamilyMemberId, Skills } from '../types/gameState';
 import type { CheatCodeDefinition } from '../types/powers';
 import { addAttribute, addSkill, fairAdd } from '../engine/stats';
 
-function boostAllRelationships(state: Parameters<CheatCodeDefinition['apply']>[0], delta: number): void {
+export const CHEAT_LIMITS = {
+  heroPointsMax: 5000,
+  moneyMax: 1_000_000,
+  attributeBonusMax: 92, // Base 8 + 92 = 100 max attribute
+  skillBonusMax: 90, // Base 10 + 90 = 100 max skill
+  relationshipBoostMax: 100,
+} as const;
+
+export interface CheatToggleOption {
+  id: 'allForOne' | 'autoFinishWork';
+  label: string;
+  description: string;
+}
+
+export const CHEAT_TOGGLE_OPTIONS: readonly CheatToggleOption[] = [
+  {
+    id: 'allForOne',
+    label: 'All For One (Unlock All 10 Power Origins)',
+    description: 'Access powers from every Origin simultaneously in the Power Forge.',
+  },
+  {
+    id: 'autoFinishWork',
+    label: 'Auto-Finish Day Job (100% Work Project)',
+    description: 'Start with your civilian work assignment already completed at 100%.',
+  },
+] as const;
+
+export interface AttributeStepperMeta {
+  key: keyof Attributes;
+  label: string;
+  shortLabel: string;
+  note?: string;
+}
+
+export const CHEAT_ATTRIBUTE_STEPPERS: readonly AttributeStepperMeta[] = [
+  { key: 'strength', label: 'Strength (STR)', shortLabel: 'STR' },
+  { key: 'agility', label: 'Agility (AGI)', shortLabel: 'AGI' },
+  { key: 'endurance', label: 'Endurance (END)', shortLabel: 'END', note: '+4 Max HP per point' },
+  { key: 'intelligence', label: 'Intelligence (INT)', shortLabel: 'INT' },
+  { key: 'psyche', label: 'Psyche (PSY)', shortLabel: 'PSY' },
+] as const;
+
+export interface SkillStepperMeta {
+  key: keyof Skills;
+  label: string;
+}
+
+export const CHEAT_SKILL_STEPPERS: readonly SkillStepperMeta[] = [
+  { key: 'fighting', label: 'Fighting' },
+  { key: 'marksmanship', label: 'Marksmanship' },
+  { key: 'engineering', label: 'Engineering' },
+  { key: 'firstAid', label: 'First Aid' },
+  { key: 'journalism', label: 'Journalism' },
+  { key: 'law', label: 'Law' },
+] as const;
+
+function clampCheatInt(value: unknown, max: number): number {
+  const num = typeof value === 'number' && Number.isFinite(value) ? Math.round(value) : 0;
+  return Math.max(0, Math.min(max, num));
+}
+
+export function sanitizeCheatSettings(raw?: Partial<CheatSettings>): CheatSettings {
+  return {
+    allForOne: Boolean(raw?.allForOne),
+    autoFinishWork: Boolean(raw?.autoFinishWork),
+    bonusHeroPoints: clampCheatInt(raw?.bonusHeroPoints, CHEAT_LIMITS.heroPointsMax),
+    bonusMoney: clampCheatInt(raw?.bonusMoney, CHEAT_LIMITS.moneyMax),
+    attributes: {
+      strength: clampCheatInt(raw?.attributes?.strength, CHEAT_LIMITS.attributeBonusMax),
+      agility: clampCheatInt(raw?.attributes?.agility, CHEAT_LIMITS.attributeBonusMax),
+      endurance: clampCheatInt(raw?.attributes?.endurance, CHEAT_LIMITS.attributeBonusMax),
+      intelligence: clampCheatInt(raw?.attributes?.intelligence, CHEAT_LIMITS.attributeBonusMax),
+      psyche: clampCheatInt(raw?.attributes?.psyche, CHEAT_LIMITS.attributeBonusMax),
+    },
+    skills: {
+      fighting: clampCheatInt(raw?.skills?.fighting, CHEAT_LIMITS.skillBonusMax),
+      marksmanship: clampCheatInt(raw?.skills?.marksmanship, CHEAT_LIMITS.skillBonusMax),
+      engineering: clampCheatInt(raw?.skills?.engineering, CHEAT_LIMITS.skillBonusMax),
+      firstAid: clampCheatInt(raw?.skills?.firstAid, CHEAT_LIMITS.skillBonusMax),
+      journalism: clampCheatInt(raw?.skills?.journalism, CHEAT_LIMITS.skillBonusMax),
+      law: clampCheatInt(raw?.skills?.law, CHEAT_LIMITS.skillBonusMax),
+    },
+    relationshipBoost: clampCheatInt(raw?.relationshipBoost, CHEAT_LIMITS.relationshipBoostMax),
+  };
+}
+
+export function summarizeCheatSettings(raw: CheatSettings): string[] {
+  const s = sanitizeCheatSettings(raw);
+  const items: string[] = [];
+
+  if (s.allForOne) items.push('AllForOne');
+  if (s.autoFinishWork) items.push('Auto-Finish Work');
+  if (s.bonusHeroPoints > 0) items.push(`+${s.bonusHeroPoints.toLocaleString()} Hero Points`);
+  if (s.bonusMoney > 0) items.push(`+$${s.bonusMoney.toLocaleString()}`);
+
+  for (const attr of CHEAT_ATTRIBUTE_STEPPERS) {
+    const val = s.attributes[attr.key];
+    if (val > 0) items.push(`+${val} ${attr.shortLabel}`);
+  }
+  for (const skill of CHEAT_SKILL_STEPPERS) {
+    const val = s.skills[skill.key];
+    if (val > 0) items.push(`+${val} ${skill.label}`);
+  }
+  if (s.relationshipBoost > 0) {
+    items.push(`+${s.relationshipBoost}% Relationships`);
+  }
+
+  return items;
+}
+
+export function hasActiveCheats(raw?: Partial<CheatSettings>): boolean {
+  return summarizeCheatSettings(sanitizeCheatSettings(raw)).length > 0;
+}
+
+export function boostAllRelationships(
+  state: Parameters<CheatCodeDefinition['apply']>[0],
+  delta: number,
+): void {
   state.relationships.detectiveHalloway = fairAdd(state.relationships.detectiveHalloway, delta);
   state.relationships.armoryDealer = fairAdd(state.relationships.armoryDealer, delta);
   state.relationships.docksBroker = fairAdd(state.relationships.docksBroker, delta);
