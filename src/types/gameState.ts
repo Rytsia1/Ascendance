@@ -94,11 +94,18 @@ export type ChildhoodBackground = 'undecided' | 'south_docks' | 'east_rail' | 'o
 
 export type FamilyMemberId = 'joshua' | 'amanda' | 'brian' | 'rosemary';
 export type FamilyLocation = 'with_player' | 'fairfield' | 'out_of_city';
+export type FamilyLossCategory =
+  | 'accident'
+  | 'illness'
+  | 'police'
+  | 'criminal'
+  | 'collateral_frozenstar_meltdown';
 
 export interface FamilyMemberState {
   alive: boolean;
   relationship: number;
   lossCause?: string;
+  lossCategory?: FamilyLossCategory;
   location?: FamilyLocation;
   cityName?: string;
 }

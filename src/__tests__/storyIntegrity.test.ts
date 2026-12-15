@@ -100,6 +100,10 @@ describe('Ascendance 4-Act Book Integrity, Dynamic Lazy Loading & End-to-End Flo
       'prologue_childhood_strength',
       'prologue_childhood_secondary',
       'prologue_childhood_weakness',
+      'prologue_family_joshua_cause',
+      'prologue_family_amanda_cause',
+      'prologue_family_brian_cause',
+      'prologue_family_rosemary_cause',
       'prologue_hs_achievement',
       'prologue_post_hs',
       'prologue_occupation',
@@ -222,10 +226,26 @@ describe('Ascendance 4-Act Book Integrity, Dynamic Lazy Loading & End-to-End Flo
     expect(state.attributes.psyche).toBe(basePsy - 2);
     expect(state.currentSceneId).toBe('prologue_family_joshua');
 
-    // Mixed family: Joshua deceased, Amanda alive, Brian deceased, Rosemary alive
+    // Mixed family (2-step): Joshua deceased (Police), Amanda alive, Brian deceased (Frozenstar vs. Meltdown), Rosemary alive
     state = await executeChoiceAsync(state, registry.prologue_family_joshua.choices![1], false);
+    expect(state.currentSceneId).toBe('prologue_family_joshua_cause');
+    expect(registry.prologue_family_joshua_cause.choices).toHaveLength(5);
+    const joshuaPolice = registry.prologue_family_joshua_cause.choices!.find(
+      (c) => c.id === 'joshua_deceased_police',
+    )!;
+    state = await executeChoiceAsync(state, joshuaPolice, false);
+    expect(state.family.joshua.lossCategory).toBe('police');
+
     state = await executeChoiceAsync(state, registry.prologue_family_amanda.choices![0], false);
     state = await executeChoiceAsync(state, registry.prologue_family_brian.choices![1], false);
+    expect(state.currentSceneId).toBe('prologue_family_brian_cause');
+    expect(registry.prologue_family_brian_cause.choices).toHaveLength(5);
+    const brianCollateral = registry.prologue_family_brian_cause.choices!.find(
+      (c) => c.id === 'brian_deceased_meridian',
+    )!;
+    state = await executeChoiceAsync(state, brianCollateral, false);
+    expect(state.family.brian.lossCategory).toBe('collateral_frozenstar_meltdown');
+
     state = await executeChoiceAsync(state, registry.prologue_family_rosemary.choices![0], false);
 
     expect(state.currentSceneId).toBe('prologue_living_arrangement');
@@ -321,6 +341,11 @@ describe('Ascendance 4-Act Book Integrity, Dynamic Lazy Loading & End-to-End Flo
 
     state = await executeChoiceAsync(state, crushTextChoice, false);
     expect(state.currentSceneId).toBe('prologue_shift');
+    expect(
+      registry.prologue_shift
+        .paragraphs(state)
+        .some((p) => p.includes('Frozenstar') && p.includes('Meltdown')),
+    ).toBe(true);
     state = await executeChoiceAsync(state, registry.prologue_shift.choices![0], false);
     expect(state.currentSceneId).toBe('prologue_stone_find');
     state = await executeChoiceAsync(state, registry.prologue_stone_find.choices![1], false);
@@ -405,6 +430,11 @@ describe('Ascendance 4-Act Book Integrity, Dynamic Lazy Loading & End-to-End Flo
     state = await transitionToSceneAsync(state, 'ch1_bodega_dilemma', false);
     state = await executeChoiceAsync(state, registry.ch1_bodega_dilemma.choices![0], false);
     state = await transitionToSceneAsync(state, 'ch1_gray_aftermath', false);
+    const aftermathLines = registry.ch1_gray_aftermath.paragraphs(state);
+    expect(aftermathLines.some((p) => p.includes('Fairfield PD shield'))).toBe(true);
+    expect(aftermathLines.some((p) => p.includes('Frozenstar') && p.includes('Meltdown'))).toBe(
+      true,
+    );
     state = await executeChoiceAsync(state, registry.ch1_gray_aftermath.choices![0], false);
     expect(state.currentSceneId).toBe('ch1_morning_after');
 

@@ -545,6 +545,17 @@ export const CHAPTER1_SCENES: Record<string, SceneNode> = {
           'Beneath Halloway’s steady voice, your mental senses catch bone-deep exhaustion—and quiet relief. She is terrified Chicago spillover crews are going to swallow East Rail whole, and part of her desperately hopes you aren’t just another predator in a mask.',
         );
       }
+      const deceased = getDeceasedFamilyMembers(s);
+      if (deceased.some((d) => d.lossCategory === 'police')) {
+        lines.push(
+          'Your eyes catch the brass Fairfield PD shield pinned to Halloway’s coat and the grip of her service pistol. You remember another badge, another night, and an internal review that cleared the shooter in three weeks.',
+        );
+      }
+      if (deceased.some((d) => d.lossCategory === 'collateral_frozenstar_meltdown')) {
+        lines.push(
+          'Even in the rain, the thought of Halloway forwarding your file to the United Heroes Alliance turns your stomach cold—the same Alliance that stood behind Frozenstar after the smoke cleared from Meltdown’s blast.',
+        );
+      }
       lines.push(
         'There are no spotless answers in Fairfield City. If the cash goes into precinct evidence, Mr. Alvarez and six other shops will wait a year in bureaucracy while rent comes due Monday. If you take it, Detective Halloway—and the UHA desk she files powered reports with—will remember.',
       );

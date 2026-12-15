@@ -25,10 +25,20 @@ export const HUB_SOCIAL_SCENES: Record<string, SceneNode> = {
       const deceased = getDeceasedFamilyMembers(s);
 
       if (living.length === 0) {
-        return [
+        const soloLines = [
           'Lake Michigan wind bites through your jacket as you sit on the weathered cedar bench overlooking Fairfield’s breakwater. No one waiting at home; no missed calls from family.',
           `You think of Joshua, Amanda, Brian, and Rosemary ${s.civilian.surname}—and quietly ask yourself what they would think of the person you are becoming behind the mask.`,
         ];
+        if (deceased.some((d) => d.lossCategory === 'collateral_frozenstar_meltdown')) {
+          soloLines.push(
+            'Across the dark water, Meridian’s skyline glows bright—the same towers that watched Frozenstar and Meltdown turn your family’s life into a footnote.',
+          );
+        } else if (deceased.some((d) => d.lossCategory === 'police')) {
+          soloLines.push(
+            'A Fairfield PD cruiser rolls slowly along the lakefront drive behind you. Your jaw tightens before you even realize it.',
+          );
+        }
+        return soloLines;
       }
 
       const lines = [
@@ -40,6 +50,11 @@ export const HUB_SOCIAL_SCENES: Record<string, SceneNode> = {
         lines.push(
           `Even on warm evenings, the empty chairs left by ${deceased.map((d) => d.firstName).join(', ')} linger quietly in the corners of the room.`,
         );
+        if (deceased.some((d) => d.lossCategory === 'collateral_frozenstar_meltdown')) {
+          lines.push(
+            'Nobody at the table says the names Frozenstar or Meltdown out loud anymore—they don’t have to.',
+          );
+        }
       }
       lines.push('Who will you spend this evening with?');
       return lines;

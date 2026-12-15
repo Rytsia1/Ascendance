@@ -90,41 +90,18 @@ Nobody grows up without a blind spot.
 
 Thirteen years is long enough for a city to change—and long enough for a family to scatter, or not make it. On the dresser sits an old four-by-six photograph of the {surname} family, soft at the edges from moving apartments.
 
-**Choice: Your father, Joshua {surname}.**
+For each immediate family member—Father **Joshua {surname}**, Mother **Amanda {surname}**, Older Brother **Brian {surname}**, and Younger Sister **Rosemary {surname}**—you first choose whether they are **still here** or **gone**. If gone, you choose **how Fairfield took them** from 5 distinct causes:
 
-1. **He's still here.** Gray at the temples now, calloused hands, still the quietest voice in any room he walks into.
-   <!-- remembered: family.joshua = alive -->
-2. **He's gone.** A crane cable snapped at the Cutler Yards loading docks before you were old enough to know what to do with a suit and tie.
-   <!-- remembered: family.joshua = deceased (yards_accident) -->
-3. **He's gone.** Two brutal Midwest winters and a slow illness that never let up took him piece by piece.
-   <!-- remembered: family.joshua = deceased (illness) -->
-
-**Choice: Your mother, Amanda {surname}.**
-
-1. **She's still here.** Sharp-eyed, practical, still the first person to notice when you're lying about how tired you are.
-   <!-- remembered: family.amanda = alive -->
-2. **She's gone.** A sudden medical crisis one October evening, and a hospital corridor that still smells like bleach whenever you remember it.
-   <!-- remembered: family.amanda = deceased (medical_crisis) -->
-3. **She's gone.** She was caught in the wrong intersection during an early powered street clash years ago—before anyone knew how fast a block could come apart.
-   <!-- remembered: family.amanda = deceased (powered_crossfire) -->
-
-**Choice: Your older brother, Brian {surname}.**
-
-1. **He's still here.** Still trades dry jokes with you, still works too many hours, still steps in front of trouble before thinking twice.
-   <!-- remembered: family.brian = alive -->
-2. **He's gone.** Nine years ago he was on his lunch break in Meridian when two powered people started a fight outside his building. The report called him *collateral*. It never said whose fight it was.
-   <!-- remembered: family.brian = deceased (meridian_collateral; long-term revenge seed) -->
-3. **He's gone.** Black ice on the highway south toward Chicago took him in one blind winter second.
-   <!-- remembered: family.brian = deceased (highway_crash) -->
-
-**Choice: Your younger sister, Rosemary {surname}.**
-
-1. **She's still here.** Nineteen, restless, works the counter at a bakery in Cutler Yards, and still sketches skylines in the margins of receipts.
-   <!-- remembered: family.rosemary = alive -->
-2. **She's gone.** A congenital heart condition took her far too young, leaving half-finished sketchbooks stacked in a closet.
-   <!-- remembered: family.rosemary = deceased (heart_condition) -->
-3. **She's gone.** An electrical fire tore through a Cutler Yards community workshop before the engines could get through the rail crossing.
-   <!-- remembered: family.rosemary = deceased (workshop_fire) -->
+1. **Accident** *(tailored per member: Cutler Yards crane cable / Lake Avenue traffic / black ice south toward Chicago / Cutler Yards workshop fire)*
+   <!-- remembered: lossCategory = accident -->
+2. **Illness** *(slow Midwest winter illness / sudden medical crisis / undiagnosed arrhythmia / congenital heart condition)*
+   <!-- remembered: lossCategory = illness -->
+3. **Killed by police** *(wrong-address raid, botched street chase crossfire, mistaken-identity traffic stop, or stray round—internal review cleared the badge)*
+   <!-- remembered: lossCategory = police (Cautious +6, Aggressive +4, Halloway -6, Public -4, hidden vow) -->
+4. **Killed by a criminal** *(armed mugging, bodega holdup, extortion crew, or bakery robbery)*
+   <!-- remembered: lossCategory = criminal (Aggressive +6, Moral -4, hidden vow) -->
+5. **Collateral damage — Frozenstar vs. Meltdown** *(caught in the blast zone when UHA hero **Frozenstar** clashed with the supervillain **Meltdown** in Fairfield City; the official file called them collateral)*
+   <!-- remembered: lossCategory = collateral_frozenstar_meltdown (Aggressive +6, Cautious +4, UHA -6, long-term vengeance seed) -->
 
 `[if at least one family member is alive]`
 **Choice: By the time you reach twenty-four, who else has a key to your place—and where are the rest of them?**

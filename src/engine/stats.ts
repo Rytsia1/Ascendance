@@ -5,6 +5,7 @@ import type {
   Attributes,
   CoreAlignment,
   FamilyLocation,
+  FamilyLossCategory,
   FamilyMemberId,
   GameState,
   Pronouns,
@@ -71,12 +72,17 @@ export function formatFamilyLocation(member: {
 }
 
 export function getDeceasedFamilyMembers(state: GameState): Array<
-  FamilyMemberMeta & { fullName: string; lossCause?: string }
+  FamilyMemberMeta & {
+    fullName: string;
+    lossCause?: string;
+    lossCategory?: FamilyLossCategory;
+  }
 > {
   return FAMILY_META.filter((m) => !state.family[m.id].alive).map((m) => ({
     ...m,
     fullName: `${m.firstName} ${state.civilian.surname}`,
     lossCause: state.family[m.id].lossCause,
+    lossCategory: state.family[m.id].lossCategory,
   }));
 }
 

@@ -375,6 +375,18 @@ describe('Resilient Save System (Zod v4, Migrations, Sanitization, Recovery & Qu
     state.civilian.homeType = 'rowhouse_hollis';
     state.civilian.unmaskedIdentity = true;
     state.family.rosemary = { alive: true, relationship: 75, location: 'with_player' };
+    state.family.joshua = {
+      alive: false,
+      relationship: 0,
+      lossCause: 'a botched Fairfield PD raid',
+      lossCategory: 'police',
+    };
+    state.family.brian = {
+      alive: false,
+      relationship: 0,
+      lossCause: 'collateral damage during Frozenstar vs. Meltdown',
+      lossCategory: 'collateral_frozenstar_meltdown',
+    };
     state.family.amanda = {
       alive: true,
       relationship: 72,
@@ -390,6 +402,8 @@ describe('Resilient Save System (Zod v4, Migrations, Sanitization, Recovery & Qu
       expect(imported.state.civilian.homeType).toBe('rowhouse_hollis');
       expect(imported.state.civilian.unmaskedIdentity).toBe(true);
       expect(imported.state.family.rosemary.location).toBe('with_player');
+      expect(imported.state.family.joshua.lossCategory).toBe('police');
+      expect(imported.state.family.brian.lossCategory).toBe('collateral_frozenstar_meltdown');
       expect(imported.state.family.amanda.location).toBe('out_of_city');
       expect(imported.state.family.amanda.cityName).toBe('New York');
     }

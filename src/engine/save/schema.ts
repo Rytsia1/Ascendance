@@ -85,10 +85,19 @@ export const ChildhoodBackgroundSchema = z.enum([
 
 export const FamilyLocationSchema = z.enum(['with_player', 'fairfield', 'out_of_city']);
 
+export const FamilyLossCategorySchema = z.enum([
+  'accident',
+  'illness',
+  'police',
+  'criminal',
+  'collateral_frozenstar_meltdown',
+]);
+
 export const FamilyMemberSchema = z.object({
   alive: z.boolean(),
   relationship: finiteNumber,
   lossCause: z.string().optional(),
+  lossCategory: FamilyLossCategorySchema.optional(),
   location: FamilyLocationSchema.optional(),
   cityName: z.string().optional(),
 });

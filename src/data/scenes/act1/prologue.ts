@@ -614,15 +614,32 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
         nextSceneId: 'prologue_family_amanda',
       },
       {
+        id: 'joshua_deceased',
+        label: 'He’s gone. There’s an empty chair where he used to sit.',
+        nextSceneId: 'prologue_family_joshua_cause',
+      },
+    ],
+  },
+
+  prologue_family_joshua_cause: {
+    id: 'prologue_family_joshua_cause',
+    actNumber: 1,
+    chapterNumber: 0,
+    chapterTitle: 'Prologue: Before',
+    heading: 'How You Lost Joshua',
+    paragraphs: (s) => [`How did Fairfield take your father, Joshua ${s.civilian.surname}?`],
+    choices: [
+      {
         id: 'joshua_deceased_yards',
         label:
-          'He’s gone. A crane cable snapped at the Cutler Yards loading docks before you were old enough to know what to do with a suit and tie.',
+          'A workplace accident. A crane cable snapped at the Cutler Yards loading docks before you were old enough to know what to do with a suit and tie.',
         hint: { kind: 'stat', label: 'Cautious +4' },
         effect: (s) => {
           s.family.joshua = {
             alive: false,
             relationship: 0,
             lossCause: 'a crane cable snapping at the Cutler Yards loading docks',
+            lossCategory: 'accident',
           };
           s.personality.cautious = fairAdd(s.personality.cautious, 4);
         },
@@ -631,15 +648,94 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
       {
         id: 'joshua_deceased_illness',
         label:
-          'He’s gone. Two brutal Midwest winters and a slow illness that never let up took him piece by piece.',
+          'Illness. Two brutal Midwest winters and a slow illness that never let up took him piece by piece.',
         hint: { kind: 'stat', label: 'Kind +4' },
         effect: (s) => {
           s.family.joshua = {
             alive: false,
             relationship: 0,
             lossCause: 'a slow illness over two Midwest winters',
+            lossCategory: 'illness',
           };
           s.personality.kind = fairAdd(s.personality.kind, 4);
+        },
+        nextSceneId: 'prologue_family_amanda',
+      },
+      {
+        id: 'joshua_deceased_police',
+        label:
+          'Killed by police. A wrong-address Fairfield PD raid on Hollis Street ended in two gunshots before he even finished raising his hands. Internal affairs cleared the officer in three weeks.',
+        hint: { kind: 'stat', label: 'Cautious +6 · Aggressive +4 · Halloway -6 · Public -4' },
+        effect: (s) => {
+          s.family.joshua = {
+            alive: false,
+            relationship: 0,
+            lossCause: 'a botched Fairfield PD raid on Hollis Street',
+            lossCategory: 'police',
+          };
+          s.personality.cautious = fairAdd(s.personality.cautious, 6);
+          s.personality.aggressive = fairAdd(s.personality.aggressive, 4);
+          s.relationships.detectiveHalloway = fairAdd(s.relationships.detectiveHalloway, -6);
+          s.factions.publicTrust = fairAdd(s.factions.publicTrust, -4);
+          recordHiddenMemory(s, {
+            id: 'prologue_lost_joshua_police',
+            subject: 'family_joshua',
+            category: 'vow',
+            visibility: 'secret',
+            sentiment: 'negative',
+            sceneId: 'prologue_family_joshua_cause',
+          });
+        },
+        nextSceneId: 'prologue_family_amanda',
+      },
+      {
+        id: 'joshua_deceased_criminal',
+        label:
+          'Killed by a criminal. An armed mugger cornered him behind the rail-yard bus stop after a late shift, took forty dollars from his wallet, and left him bleeding on the gravel.',
+        hint: { kind: 'stat', label: 'Aggressive +6 · Moral -4' },
+        effect: (s) => {
+          s.family.joshua = {
+            alive: false,
+            relationship: 0,
+            lossCause: 'an armed mugger behind the rail-yard bus stop',
+            lossCategory: 'criminal',
+          };
+          s.personality.aggressive = fairAdd(s.personality.aggressive, 6);
+          s.personality.moralAxis = fairAdd(s.personality.moralAxis, -4);
+          recordHiddenMemory(s, {
+            id: 'prologue_lost_joshua_criminal',
+            subject: 'family_joshua',
+            category: 'vow',
+            visibility: 'secret',
+            sentiment: 'negative',
+            sceneId: 'prologue_family_joshua_cause',
+          });
+        },
+        nextSceneId: 'prologue_family_amanda',
+      },
+      {
+        id: 'joshua_deceased_collateral',
+        label:
+          'Collateral damage. Five years ago UHA hero Frozenstar and the supervillain Meltdown tore through Meridian in a clash of flash-ice and molten slag. A shattered bridge pillar came down on his truck. The official file called him collateral.',
+        hint: { kind: 'stat', label: 'Aggressive +6 · Cautious +4 · UHA -6' },
+        effect: (s) => {
+          s.family.joshua = {
+            alive: false,
+            relationship: 0,
+            lossCause: 'collateral damage during Frozenstar vs. Meltdown in Meridian',
+            lossCategory: 'collateral_frozenstar_meltdown',
+          };
+          s.personality.aggressive = fairAdd(s.personality.aggressive, 6);
+          s.personality.cautious = fairAdd(s.personality.cautious, 4);
+          s.factions.uhaStanding = fairAdd(s.factions.uhaStanding, -6);
+          recordHiddenMemory(s, {
+            id: 'prologue_lost_joshua_frozenstar_meltdown',
+            subject: 'family_joshua',
+            category: 'vow',
+            visibility: 'secret',
+            sentiment: 'negative',
+            sceneId: 'prologue_family_joshua_cause',
+          });
         },
         nextSceneId: 'prologue_family_amanda',
       },
@@ -664,39 +760,127 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
         nextSceneId: 'prologue_family_brian',
       },
       {
+        id: 'amanda_deceased',
+        label: 'She’s gone. Only her handwriting in the margins of old recipes is left.',
+        nextSceneId: 'prologue_family_amanda_cause',
+      },
+    ],
+  },
+
+  prologue_family_amanda_cause: {
+    id: 'prologue_family_amanda_cause',
+    actNumber: 1,
+    chapterNumber: 0,
+    chapterTitle: 'Prologue: Before',
+    heading: 'How You Lost Amanda',
+    paragraphs: (s) => [`How did you lose your mother, Amanda ${s.civilian.surname}?`],
+    choices: [
+      {
         id: 'amanda_deceased_crisis',
         label:
-          'She’s gone. A sudden medical crisis one October evening, and a hospital corridor that still smells like bleach whenever you remember it.',
+          'Illness. A sudden medical crisis one October evening, and a hospital corridor that still smells like bleach whenever you remember it.',
         hint: { kind: 'stat', label: 'Kind +4' },
         effect: (s) => {
           s.family.amanda = {
             alive: false,
             relationship: 0,
             lossCause: 'a sudden medical crisis',
+            lossCategory: 'illness',
           };
           s.personality.kind = fairAdd(s.personality.kind, 4);
         },
         nextSceneId: 'prologue_family_brian',
       },
       {
-        id: 'amanda_deceased_crossfire',
+        id: 'amanda_deceased_accident',
         label:
-          'She’s gone. She was caught in the wrong intersection during an early powered street clash years ago—before anyone knew how fast a block could come apart.',
-        hint: { kind: 'stat', label: 'Cautious +6' },
+          'An accident. A delivery truck lost its brakes on the icy grade down Lake Avenue and jumped the curb outside the bus shelter.',
+        hint: { kind: 'stat', label: 'Cautious +4' },
         effect: (s) => {
           s.family.amanda = {
             alive: false,
             relationship: 0,
-            lossCause: 'crossfire during an early powered street clash',
+            lossCause: 'a winter traffic accident on Lake Avenue',
+            lossCategory: 'accident',
+          };
+          s.personality.cautious = fairAdd(s.personality.cautious, 4);
+        },
+        nextSceneId: 'prologue_family_brian',
+      },
+      {
+        id: 'amanda_deceased_police',
+        label:
+          'Killed by police. Officers chasing a suspect down Ninth Street opened fire into a crowded corner store without checking the doorway. The precinct issued a two-line statement and moved on.',
+        hint: { kind: 'stat', label: 'Cautious +6 · Aggressive +4 · Halloway -6 · Public -4' },
+        effect: (s) => {
+          s.family.amanda = {
+            alive: false,
+            relationship: 0,
+            lossCause: 'Fairfield PD crossfire during a botched street chase',
+            lossCategory: 'police',
           };
           s.personality.cautious = fairAdd(s.personality.cautious, 6);
+          s.personality.aggressive = fairAdd(s.personality.aggressive, 4);
+          s.relationships.detectiveHalloway = fairAdd(s.relationships.detectiveHalloway, -6);
+          s.factions.publicTrust = fairAdd(s.factions.publicTrust, -4);
           recordHiddenMemory(s, {
-            id: 'prologue_lost_amanda_crossfire',
+            id: 'prologue_lost_amanda_police',
             subject: 'family_amanda',
             category: 'vow',
             visibility: 'secret',
             sentiment: 'negative',
-            sceneId: 'prologue_family_amanda',
+            sceneId: 'prologue_family_amanda_cause',
+          });
+        },
+        nextSceneId: 'prologue_family_brian',
+      },
+      {
+        id: 'amanda_deceased_criminal',
+        label:
+          'Killed by a criminal. A masked gunman panicked during a late-night bodega holdup on Hollis Street and shot the first person who moved.',
+        hint: { kind: 'stat', label: 'Aggressive +6 · Moral -4' },
+        effect: (s) => {
+          s.family.amanda = {
+            alive: false,
+            relationship: 0,
+            lossCause: 'a late-night bodega robbery on Hollis Street',
+            lossCategory: 'criminal',
+          };
+          s.personality.aggressive = fairAdd(s.personality.aggressive, 6);
+          s.personality.moralAxis = fairAdd(s.personality.moralAxis, -4);
+          recordHiddenMemory(s, {
+            id: 'prologue_lost_amanda_criminal',
+            subject: 'family_amanda',
+            category: 'vow',
+            visibility: 'secret',
+            sentiment: 'negative',
+            sceneId: 'prologue_family_amanda_cause',
+          });
+        },
+        nextSceneId: 'prologue_family_brian',
+      },
+      {
+        id: 'amanda_deceased_crossfire',
+        label:
+          'Collateral damage. She was caught in the wrong intersection when UHA hero Frozenstar and the supervillain Meltdown collided downtown—glass shattered, steam exploded across the asphalt, and neither of them even slowed down to look back.',
+        hint: { kind: 'stat', label: 'Aggressive +6 · Cautious +4 · UHA -6' },
+        effect: (s) => {
+          s.family.amanda = {
+            alive: false,
+            relationship: 0,
+            lossCause: 'collateral damage during Frozenstar vs. Meltdown',
+            lossCategory: 'collateral_frozenstar_meltdown',
+          };
+          s.personality.aggressive = fairAdd(s.personality.aggressive, 6);
+          s.personality.cautious = fairAdd(s.personality.cautious, 4);
+          s.factions.uhaStanding = fairAdd(s.factions.uhaStanding, -6);
+          recordHiddenMemory(s, {
+            id: 'prologue_lost_amanda_frozenstar_meltdown',
+            subject: 'family_amanda',
+            category: 'vow',
+            visibility: 'secret',
+            sentiment: 'negative',
+            sceneId: 'prologue_family_amanda_cause',
           });
         },
         nextSceneId: 'prologue_family_brian',
@@ -722,40 +906,128 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
         nextSceneId: 'prologue_family_rosemary',
       },
       {
-        id: 'brian_deceased_meridian',
-        label:
-          'He’s gone. Nine years ago he was on his lunch break in Meridian when two powered people started a fight outside his building. The report called him collateral. It never said whose fight it was.',
-        hint: { kind: 'stat', label: 'Aggressive +5' },
-        effect: (s) => {
-          s.family.brian = {
-            alive: false,
-            relationship: 0,
-            lossCause: 'a powered street fight in Meridian nine years ago',
-          };
-          s.personality.aggressive = fairAdd(s.personality.aggressive, 5);
-          recordHiddenMemory(s, {
-            id: 'prologue_lost_brian_meridian',
-            subject: 'family_brian',
-            category: 'vow',
-            visibility: 'secret',
-            sentiment: 'negative',
-            sceneId: 'prologue_family_brian',
-          });
-        },
-        nextSceneId: 'prologue_family_rosemary',
+        id: 'brian_deceased',
+        label: 'He’s gone. His old jacket still hangs at the back of the closet.',
+        nextSceneId: 'prologue_family_brian_cause',
       },
+    ],
+  },
+
+  prologue_family_brian_cause: {
+    id: 'prologue_family_brian_cause',
+    actNumber: 1,
+    chapterNumber: 0,
+    chapterTitle: 'Prologue: Before',
+    heading: 'How You Lost Brian',
+    paragraphs: (s) => [`How did you lose your older brother, Brian ${s.civilian.surname}?`],
+    choices: [
       {
         id: 'brian_deceased_highway',
         label:
-          'He’s gone. Black ice on the highway south toward Chicago took him in one blind winter second.',
+          'An accident. Black ice on the highway south toward Chicago took him in one blind winter second.',
         hint: { kind: 'stat', label: 'Cautious +4' },
         effect: (s) => {
           s.family.brian = {
             alive: false,
             relationship: 0,
             lossCause: 'black ice on the highway south toward Chicago',
+            lossCategory: 'accident',
           };
           s.personality.cautious = fairAdd(s.personality.cautious, 4);
+        },
+        nextSceneId: 'prologue_family_rosemary',
+      },
+      {
+        id: 'brian_deceased_illness',
+        label:
+          'Illness. Double shifts and an undiagnosed heart arrhythmia caught up with him on a Tuesday morning before an ambulance could clear the rail crossing.',
+        hint: { kind: 'stat', label: 'Kind +4' },
+        effect: (s) => {
+          s.family.brian = {
+            alive: false,
+            relationship: 0,
+            lossCause: 'an undiagnosed cardiac condition',
+            lossCategory: 'illness',
+          };
+          s.personality.kind = fairAdd(s.personality.kind, 4);
+        },
+        nextSceneId: 'prologue_family_rosemary',
+      },
+      {
+        id: 'brian_deceased_police',
+        label:
+          'Killed by police. Mistaken identity during a late-night traffic stop near Cutler Yards. He reached for his work ID and an officer didn’t wait to see what was in his hand.',
+        hint: { kind: 'stat', label: 'Cautious +6 · Aggressive +4 · Halloway -6 · Public -4' },
+        effect: (s) => {
+          s.family.brian = {
+            alive: false,
+            relationship: 0,
+            lossCause: 'a fatal Fairfield PD traffic stop near Cutler Yards',
+            lossCategory: 'police',
+          };
+          s.personality.cautious = fairAdd(s.personality.cautious, 6);
+          s.personality.aggressive = fairAdd(s.personality.aggressive, 4);
+          s.relationships.detectiveHalloway = fairAdd(s.relationships.detectiveHalloway, -6);
+          s.factions.publicTrust = fairAdd(s.factions.publicTrust, -4);
+          recordHiddenMemory(s, {
+            id: 'prologue_lost_brian_police',
+            subject: 'family_brian',
+            category: 'vow',
+            visibility: 'secret',
+            sentiment: 'negative',
+            sceneId: 'prologue_family_brian_cause',
+          });
+        },
+        nextSceneId: 'prologue_family_rosemary',
+      },
+      {
+        id: 'brian_deceased_criminal',
+        label:
+          'Killed by a criminal. He refused to pay protection to an armed shakedown crew outside his garage—so they waited for him in the alley with a steel pipe and a pistol.',
+        hint: { kind: 'stat', label: 'Aggressive +6 · Moral -4' },
+        effect: (s) => {
+          s.family.brian = {
+            alive: false,
+            relationship: 0,
+            lossCause: 'an armed extortion crew outside his workplace',
+            lossCategory: 'criminal',
+          };
+          s.personality.aggressive = fairAdd(s.personality.aggressive, 6);
+          s.personality.moralAxis = fairAdd(s.personality.moralAxis, -4);
+          recordHiddenMemory(s, {
+            id: 'prologue_lost_brian_criminal',
+            subject: 'family_brian',
+            category: 'vow',
+            visibility: 'secret',
+            sentiment: 'negative',
+            sceneId: 'prologue_family_brian_cause',
+          });
+        },
+        nextSceneId: 'prologue_family_rosemary',
+      },
+      {
+        id: 'brian_deceased_meridian',
+        label:
+          'Collateral damage. He was on his lunch break in Meridian when UHA hero Frozenstar and the supervillain Meltdown leveled half a storefront outside his building. The report called him collateral. Frozenstar gave a press conference two days later.',
+        hint: { kind: 'stat', label: 'Aggressive +6 · Cautious +4 · UHA -6' },
+        effect: (s) => {
+          s.family.brian = {
+            alive: false,
+            relationship: 0,
+            lossCause: 'collateral damage during Frozenstar vs. Meltdown in Meridian',
+            lossCategory: 'collateral_frozenstar_meltdown',
+          };
+          s.personality.aggressive = fairAdd(s.personality.aggressive, 6);
+          s.personality.cautious = fairAdd(s.personality.cautious, 4);
+          s.factions.uhaStanding = fairAdd(s.factions.uhaStanding, -6);
+          recordHiddenMemory(s, {
+            id: 'prologue_lost_brian_frozenstar_meltdown',
+            subject: 'family_brian',
+            category: 'vow',
+            visibility: 'secret',
+            sentiment: 'negative',
+            sceneId: 'prologue_family_brian_cause',
+          });
         },
         nextSceneId: 'prologue_family_rosemary',
       },
@@ -780,15 +1052,32 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
         nextSceneId: 'prologue_living_arrangement',
       },
       {
+        id: 'rosemary_deceased',
+        label: 'She’s gone. Half-finished sketchbooks still sit stacked in a closet.',
+        nextSceneId: 'prologue_family_rosemary_cause',
+      },
+    ],
+  },
+
+  prologue_family_rosemary_cause: {
+    id: 'prologue_family_rosemary_cause',
+    actNumber: 1,
+    chapterNumber: 0,
+    chapterTitle: 'Prologue: Before',
+    heading: 'How You Lost Rosemary',
+    paragraphs: (s) => [`How did you lose your younger sister, Rosemary ${s.civilian.surname}?`],
+    choices: [
+      {
         id: 'rosemary_deceased_heart',
         label:
-          'She’s gone. A congenital heart condition took her far too young, leaving half-finished sketchbooks stacked in a closet.',
+          'Illness. A congenital heart condition took her far too young, leaving half-finished sketchbooks stacked in a closet.',
         hint: { kind: 'stat', label: 'Kind +5' },
         effect: (s) => {
           s.family.rosemary = {
             alive: false,
             relationship: 0,
             lossCause: 'a congenital heart condition',
+            lossCategory: 'illness',
           };
           s.personality.kind = fairAdd(s.personality.kind, 5);
         },
@@ -798,15 +1087,97 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
       {
         id: 'rosemary_deceased_fire',
         label:
-          'She’s gone. An electrical fire tore through a Cutler Yards community workshop before the engines could get through the rail crossing.',
+          'An accident. An electrical fire tore through a Cutler Yards community workshop before the engines could get through the rail crossing.',
         hint: { kind: 'stat', label: 'Aggressive +4' },
         effect: (s) => {
           s.family.rosemary = {
             alive: false,
             relationship: 0,
             lossCause: 'an electrical fire in a Cutler Yards workshop',
+            lossCategory: 'accident',
           };
           s.personality.aggressive = fairAdd(s.personality.aggressive, 4);
+        },
+        nextSceneId: (s) =>
+          getLivingFamilyMembers(s).length > 0 ? 'prologue_living_arrangement' : 'prologue_hs_crush',
+      },
+      {
+        id: 'rosemary_deceased_police',
+        label:
+          'Killed by police. A stray Fairfield PD round tore through a storefront window on Hollis during a botched chase. Nobody wore a badge to her funeral.',
+        hint: { kind: 'stat', label: 'Cautious +6 · Aggressive +4 · Halloway -6 · Public -4' },
+        effect: (s) => {
+          s.family.rosemary = {
+            alive: false,
+            relationship: 0,
+            lossCause: 'a stray Fairfield PD round during a botched chase',
+            lossCategory: 'police',
+          };
+          s.personality.cautious = fairAdd(s.personality.cautious, 6);
+          s.personality.aggressive = fairAdd(s.personality.aggressive, 4);
+          s.relationships.detectiveHalloway = fairAdd(s.relationships.detectiveHalloway, -6);
+          s.factions.publicTrust = fairAdd(s.factions.publicTrust, -4);
+          recordHiddenMemory(s, {
+            id: 'prologue_lost_rosemary_police',
+            subject: 'family_rosemary',
+            category: 'vow',
+            visibility: 'secret',
+            sentiment: 'negative',
+            sceneId: 'prologue_family_rosemary_cause',
+          });
+        },
+        nextSceneId: (s) =>
+          getLivingFamilyMembers(s).length > 0 ? 'prologue_living_arrangement' : 'prologue_hs_crush',
+      },
+      {
+        id: 'rosemary_deceased_criminal',
+        label:
+          'Killed by a criminal. A stick-up man hit the Cutler Yards bakery right before closing and pulled the trigger over sixty dollars in the register.',
+        hint: { kind: 'stat', label: 'Aggressive +6 · Moral -4' },
+        effect: (s) => {
+          s.family.rosemary = {
+            alive: false,
+            relationship: 0,
+            lossCause: 'a violent bakery robbery in Cutler Yards',
+            lossCategory: 'criminal',
+          };
+          s.personality.aggressive = fairAdd(s.personality.aggressive, 6);
+          s.personality.moralAxis = fairAdd(s.personality.moralAxis, -4);
+          recordHiddenMemory(s, {
+            id: 'prologue_lost_rosemary_criminal',
+            subject: 'family_rosemary',
+            category: 'vow',
+            visibility: 'secret',
+            sentiment: 'negative',
+            sceneId: 'prologue_family_rosemary_cause',
+          });
+        },
+        nextSceneId: (s) =>
+          getLivingFamilyMembers(s).length > 0 ? 'prologue_living_arrangement' : 'prologue_hs_crush',
+      },
+      {
+        id: 'rosemary_deceased_collateral',
+        label:
+          'Collateral damage. She was walking home past the Cutler Yards overpass when UHA hero Frozenstar and the supervillain Meltdown blew the concrete deck apart in a storm of jagged ice and white-hot fire. Both walked away; she didn’t.',
+        hint: { kind: 'stat', label: 'Aggressive +6 · Cautious +4 · UHA -6' },
+        effect: (s) => {
+          s.family.rosemary = {
+            alive: false,
+            relationship: 0,
+            lossCause: 'collateral damage during Frozenstar vs. Meltdown near Cutler Yards',
+            lossCategory: 'collateral_frozenstar_meltdown',
+          };
+          s.personality.aggressive = fairAdd(s.personality.aggressive, 6);
+          s.personality.cautious = fairAdd(s.personality.cautious, 4);
+          s.factions.uhaStanding = fairAdd(s.factions.uhaStanding, -6);
+          recordHiddenMemory(s, {
+            id: 'prologue_lost_rosemary_frozenstar_meltdown',
+            subject: 'family_rosemary',
+            category: 'vow',
+            visibility: 'secret',
+            sentiment: 'negative',
+            sceneId: 'prologue_family_rosemary_cause',
+          });
         },
         nextSceneId: (s) =>
           getLivingFamilyMembers(s).length > 0 ? 'prologue_living_arrangement' : 'prologue_hs_crush',
@@ -1550,6 +1921,11 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
         lines.push(
           `Your mind goes first to the empty chairs in your own house—${formatNameList(deceased.map((d) => d.firstName))}—and the quiet arithmetic of who isn’t coming back.`,
         );
+        if (deceased.some((d) => d.lossCategory === 'collateral_frozenstar_meltdown')) {
+          lines.push(
+            'You remember the news footage from that afternoon: Frozenstar’s jagged ice walls cracking against Meltdown’s white-hot blast wave, and the polite UHA spokesperson calling your loss "regrettable collateral." Sixty seconds of black screens downtown does not balance that ledger.',
+          );
+        }
       }
       lines.push('Thirteen years is long enough for something else to be taken from anyone. What else sits heavy when the screens go black?');
       return lines;
