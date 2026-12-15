@@ -90,17 +90,58 @@ describe('Ascendance 4-Act Book Integrity, Dynamic Lazy Loading & End-to-End Flo
     }
   });
 
-  it('enforces zero stat/path hints on all Prologue choices and renders all 10 first-night accidents', () => {
-    for (const [id, scene] of Object.entries(PROLOGUE_SCENES)) {
-      if (scene.choices) {
-        for (const choice of scene.choices) {
+  it('provides mechanical hints on Prologue build choices, marks Crushes with (F)/(M), never leaks hidden memories, and renders all 10 first-night accidents', async () => {
+    const registry = await loadAllScenes();
+    const sampleState = createInitialGameState();
+
+    // Mechanical Prologue scenes must expose clear hints by default
+    const mechanicalPrologueScenes = [
+      'prologue_childhood_strength',
+      'prologue_childhood_secondary',
+      'prologue_childhood_weakness',
+      'prologue_hs_achievement',
+      'prologue_post_hs',
+      'prologue_occupation',
+      'prologue_commute',
+      'prologue_magliblirium',
+      'prologue_fire_escape',
+      'prologue_home',
+      'prologue_costume',
+    ];
+    for (const sceneId of mechanicalPrologueScenes) {
+      const scene = PROLOGUE_SCENES[sceneId];
+      expect(scene.choices?.length).toBeGreaterThan(0);
+      for (const choice of scene.choices!) {
+        const resolved =
+          typeof choice.hint === 'function' ? choice.hint(sampleState) : choice.hint;
+        expect(
+          resolved?.label,
+          `Mechanical Prologue choice "${choice.id}" in "${sceneId}" must have a hint`,
+        ).toBeTruthy();
+      }
+    }
+
+    // Zero hints across the entire game may ever leak hidden memory terminology
+    for (const [sceneId, scene] of Object.entries(registry)) {
+      for (const choice of scene.choices ?? []) {
+        const resolved =
+          typeof choice.hint === 'function' ? choice.hint(sampleState) : choice.hint;
+        if (resolved?.label) {
           expect(
-            choice.hint,
-            `Prologue scene "${id}" choice "${choice.id}" must not expose stat/path hints`,
-          ).toBeUndefined();
+            resolved.label.toLowerCase(),
+            `Hint in "${sceneId}/${choice.id}" leaked memory terms`,
+          ).not.toMatch(/remember|memory/);
         }
       }
     }
+
+    // All 6 High School crushes must include explicit (F) or (M) gender tags
+    const crushLabels = PROLOGUE_SCENES.prologue_hs_crush.choices!
+      .filter((c) => c.id !== 'hs_crush_none')
+      .map((c) => (typeof c.label === 'function' ? c.label(sampleState) : c.label));
+    expect(crushLabels).toHaveLength(6);
+    expect(crushLabels.filter((l) => l.includes('(F)')).length).toBe(3);
+    expect(crushLabels.filter((l) => l.includes('(M)')).length).toBe(3);
 
     const origins: PowerOriginId[] = [
       'earth',
@@ -494,5 +535,34 @@ describe('Ascendance 4-Act Book Integrity, Dynamic Lazy Loading & End-to-End Flo
     expect(state.memories.some((m) => m.id === 'ch1_neglected_living_family')).toBe(true);
     const endParagraphs = registry.ch1_end_summary.paragraphs(state);
     expect(endParagraphs.some((p) => p.startsWith('Unseen Ripples —'))).toBe(true);
+  });
+
+  it('wires Post-Defeat Dispositions into Sledge Kovac victory & Hub Patrol and adapts Detective Nora Halloway aftermath', async () => {
+    const registry = await loadAllScenes();
+    let state = createInitialGameState();
+    state.civilian.alias = 'Red Verdict';
+    commitInitialMotivation(state, 'own_justice', 'vigilante');
+
+    // Defeat Sledge -> Kill him -> Nora Halloway reacts immediately to the body in ch1_gray_aftermath
+    state = await transitionToSceneAsync(state, 'ch1_sledge_victory', false);
+    const killSledge = registry.ch1_sledge_victory.choices!.find(
+      (c) => c.id === 'post_defeat_sledge_kovac_kill',
+    )!;
+    state = await executeChoiceAsync(state, killSledge, false);
+    expect(state.currentSceneId).toBe('ch1_gray_aftermath');
+    expect(state.flags['killed_sledge_kovac']).toBe(true);
+    expect(
+      registry.ch1_gray_aftermath
+        .paragraphs(state)
+        .some((p) => p.includes('you ended him')),
+    ).toBe(true);
+
+    // Hub Patrol Victory exposes Spare / Arrest / Threaten / Kill (no Rob)
+    state = await transitionToSceneAsync(state, 'hub_patrol_win', false);
+    const patrolChoices = registry.hub_patrol_win.choices!;
+    expect(patrolChoices.map((c) => c.id)).toContain('post_defeat_ironjack_raider_spare');
+    expect(patrolChoices.map((c) => c.id)).toContain('post_defeat_ironjack_raider_arrest');
+    expect(patrolChoices.map((c) => c.id)).toContain('post_defeat_ironjack_raider_threaten');
+    expect(patrolChoices.map((c) => c.id)).toContain('post_defeat_ironjack_raider_kill');
   });
 });

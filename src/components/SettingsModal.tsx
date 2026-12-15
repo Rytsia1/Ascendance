@@ -90,7 +90,7 @@ export const SettingsModal: React.FC = () => {
 
       <div className="setting-row">
         <label className="setting-label" htmlFor="toggle-hints">
-          Show Stat &amp; Power Hints on Choices
+          Show Stat &amp; Power Hints in Story Chapters (Prologue &amp; Combat always shown)
         </label>
         <input
           id="toggle-hints"

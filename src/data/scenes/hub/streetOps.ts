@@ -1,4 +1,5 @@
 import type { SceneNode } from '../../../types/scene';
+import { buildPostDefeatChoices } from '../../../engine/combat';
 import { establishSyndicateOrWatch } from '../../../engine/hubEngine';
 import { addSkill, fairAdd, recordAlignmentAction } from '../../../engine/stats';
 import { spendHubSlot } from './helpers';
@@ -17,7 +18,7 @@ export const HUB_STREET_OPS_SCENES: Record<string, SceneNode> = {
       {
         id: 'patrol_fight',
         label: 'Drop into the streetlight glare and take the Ironjacks enforcer head-on!',
-        hint: { kind: 'path', label: 'Combat · Hero +5 · +$450 Reward, Public Trust +15' },
+        hint: { kind: 'path', label: 'Combat vs. Ironjacks Bruiser · Choose Fate After Victory' },
         effect: (s) => {
           spendHubSlot(s, 'patrol');
         },
@@ -99,22 +100,40 @@ export const HUB_STREET_OPS_SCENES: Record<string, SceneNode> = {
     chapterTitle: 'Fairfield City: Night Patrol',
     heading: 'One Block Quieter',
     onEnter: (s) => {
-      recordAlignmentAction(s, {
-        axis: 'hero',
-        amount: 5,
-        visibility: 'public',
-        sceneId: 'hub_patrol_win',
-      });
-      s.money += 450;
       addSkill(s, 'fighting', 5);
-      s.factions.publicTrust = fairAdd(s.factions.publicTrust, 15);
-      s.relationships.detectiveHalloway = fairAdd(s.relationships.detectiveHalloway, 10);
     },
     paragraphs: () => [
-      'The Ironjacks enforcer crashes against a dumpster and stays down. The nurse exhales shakily and thanks you twice before getting into her car.',
-      'By morning, a neighborhood merchant pool leaves $450 at your dead-drop—and Detective Halloway logs another quiet mark in your favor.',
+      'The Ironjacks bruiser crashes against the dumpster and stays down, his weighted chain clattering into the gutter. Behind you, the late-shift nurse catches her breath beside her hatchback—safe, watching in the sodium streetlight as you stand over the beaten enforcer.',
+      'What do you do with him?',
     ],
-    choices: [{ id: 'patrol_win_return', label: 'Return to the Fairfield City Hub.', nextSceneId: 'hub_main' }],
+    choices: buildPostDefeatChoices({
+      enemyId: 'ironjack_raider',
+      enemyName: 'the Ironjacks bruiser',
+      enemyPronouns: 'he',
+      sceneId: 'hub_patrol_win',
+      nextSceneId: 'hub_main',
+      memorySubject: 'fairfield_streets',
+      streetVisibility: 'witnessed_public',
+      killVisibility: 'public',
+      threatenRewardRp: 10,
+      onResolve: (s, disposition) => {
+        if (disposition === 'spare' || disposition === 'arrest' || disposition === 'power_bonus') {
+          s.money += 450;
+          s.narrativeFeed.push(
+            'The grateful nurse drives off safely, and by morning a neighborhood merchant pool leaves $450 at your dead-drop.',
+          );
+        } else if (disposition === 'threaten') {
+          s.money += 250;
+          s.narrativeFeed.push(
+            'Before scrambling away, the bruised enforcer points out an Ironjacks dead-drop behind the 11th Street laundry (+$250).',
+          );
+        } else if (disposition === 'kill') {
+          s.narrativeFeed.push(
+            'The nurse slams her car door and speeds down 11th Street in pale shock. By morning, Precinct 4 has yellow tape strung across the entire block.',
+          );
+        }
+      },
+    }),
   },
 
   hub_patrol_loss: {

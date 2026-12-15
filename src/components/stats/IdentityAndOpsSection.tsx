@@ -28,12 +28,12 @@ const CHILDHOOD_LABELS: Record<GameState['childhoodBackground'], string> = {
 };
 
 const HS_CRUSH_LABELS: Record<HighSchoolCrushId, string> = {
-  alice: 'Alice',
-  claire: 'Claire',
-  maya: 'Maya',
-  damian: 'Damian',
-  thomas: 'Thomas',
-  julian: 'Julian',
+  alice: 'Alice (F)',
+  claire: 'Claire (F)',
+  maya: 'Maya (F)',
+  damian: 'Damian (M)',
+  thomas: 'Thomas (M)',
+  julian: 'Julian (M)',
   none: 'Nobody',
 };
 

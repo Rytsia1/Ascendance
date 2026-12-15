@@ -9,6 +9,7 @@ import {
 } from '../../../engine/stats';
 import { formatAlignmentName, getIdentityTensionProfile } from '../../../engine/alignment';
 import { recordHiddenMemory, selectUnseenRipples } from '../../../engine/memory';
+import { buildPostDefeatChoices } from '../../../engine/combat';
 
 export const CHAPTER1_SCENES: Record<string, SceneNode> = {
   ch1_start: {
@@ -392,14 +393,6 @@ export const CHAPTER1_SCENES: Record<string, SceneNode> = {
     onEnter: (s) => {
       s.flags['sledge_defeated'] = true;
       addSkill(s, 'fighting', 6);
-      recordHiddenMemory(s, {
-        id: 'ch1_sledge_defeated',
-        subject: 'sledge',
-        category: 'cruelty',
-        visibility: 'rumored',
-        sentiment: 'negative',
-        sceneId: 'ch1_sledge_victory',
-      });
       if (s.flags['sledge_escape_route_known'] && !s.flags['sledge_culvert_claimed']) {
         s.flags['sledge_culvert_claimed'] = true;
         s.flags['ironjacks_ledger_found'] = true;
@@ -418,17 +411,41 @@ export const CHAPTER1_SCENES: Record<string, SceneNode> = {
         );
       }
       lines.push(
-        'Atop the steel drum sits Sledge’s soaked canvas duffel—zipped half-open, overflowing with banded bills extorted from half the blocks in East Rail.',
+        'Atop the steel drum sits Sledge’s soaked canvas duffel—zipped half-open, overflowing with banded bills extorted from half the blocks in East Rail. Blue lights sweep the alley mouth a block away. Sledge glares up at you from the puddles, beaten and waiting for what you do next.',
       );
       return lines;
     },
-    choices: [
-      {
-        id: 'victory_to_aftermath',
-        label: 'Turn toward the flashing blue lights sweeping the alley mouth.',
-        nextSceneId: 'ch1_gray_aftermath',
+    choices: buildPostDefeatChoices({
+      enemyId: 'sledge_kovac',
+      enemyName: 'Rusk "Sledge" Kovac',
+      enemyPronouns: 'he',
+      sceneId: 'ch1_sledge_victory',
+      nextSceneId: 'ch1_gray_aftermath',
+      memorySubject: 'sledge',
+      streetVisibility: 'witnessed_public',
+      killVisibility: 'public',
+      threatenRewardRp: 12,
+      ripples: {
+        spare:
+          'Word moves quietly through East Rail’s repair shops: Sledge Kovac walked away from his first real beating with both legs working, because the new mask chose not to break him.',
+        arrest:
+          'In Precinct 4’s holding block, Sledge Kovac stares at the cinderblock ceiling under reinforced cuffs—and Fairfield PD’s intake sheet carries your alias in neat ink.',
+        threaten:
+          'Two blocks from the rail yard, an Ironjacks runner checks every shadow twice; Sledge came back bruised and swearing the new mask knows where half their dead-drops sit.',
+        kill:
+          'Crime-scene tape still snaps in the lake wind outside Alvarez’s alley. By morning, every gang in Fairfield—and the UHA regional desk—knows the newcomer on East Rail does not leave enemies breathing.',
+        power_bonus:
+          'Even hours after the rain stops, Sledge Kovac cannot cleanly explain what happened in the last ten seconds of that alley fight—only that he never wants to cross your path again.',
       },
-    ],
+      onResolve: (s, disposition) => {
+        if (disposition === 'threaten' || disposition === 'power_bonus') {
+          if (!s.flags['ironjacks_ledger_found']) {
+            s.flags['ironjacks_ledger_found'] = true;
+            addSkill(s, 'journalism', 4);
+          }
+        }
+      },
+    }),
   },
 
   ch1_sledge_parley: {
@@ -502,10 +519,27 @@ export const CHAPTER1_SCENES: Record<string, SceneNode> = {
       s.flags['ch1_completed_patrol'] = true;
     },
     paragraphs: (s) => {
+      const disp = s.flags['disposition_sledge_kovac'];
       const lines = [
         'An unmarked sedan skids to a halt across the alley mouth. Detective Nora Halloway—Fairfield PD Major Crimes, rain streaming off a worn wool coat—steps out with one hand resting near her holster, scanning the wreckage.',
-        `"Hold right there!" Halloway calls out, her eyes flicking from you to the spilled Ironjacks cash duffel—at least $1,500 in dirty bills—and back to Mr. Alvarez peering from his doorway. "No registration laws doesn't mean no laws at all, ${s.civilian.alias}. Tell me what I'm looking at."`,
       ];
+      if (disp === 'killed') {
+        lines.push(
+          `Her beam lands on Rusk Kovac’s motionless body in the pooling rain. Halloway’s jaw goes rigid and her thumb clicks the retention strap off her sidearm. "You didn’t just put him down, ${s.civilian.alias}—you ended him," she says, voice tight and flat over the rain. "No registration laws doesn't mean open executions in East Rail. Talk—now."`,
+        );
+      } else if (disp === 'arrested') {
+        lines.push(
+          `Her flashlight sweeps across Sledge—bound cleanly under the sodium lamp, breathing steady—then lifts to the spilled cash duffel and Mr. Alvarez peering from his doorway. "Zip-tied and breathing," Halloway murmurs, some of the tension leaving her shoulders. "I can work with that, ${s.civilian.alias}. Now tell me what we’re doing with the bag."`,
+        );
+      } else if (disp === 'spared' || disp === 'threatened') {
+        lines.push(
+          `Her flashlight traces the scraped asphalt where Sledge dragged himself off into the rail yard dark, then settles on the spilled cash duffel and Mr. Alvarez peering from his doorway. "Left the Ironjacks’ heavy alive enough to crawl away," Halloway calls out, eyes sharp. "No registration laws doesn't mean no laws at all, ${s.civilian.alias}. Tell me what I'm looking at."`,
+        );
+      } else {
+        lines.push(
+          `"Hold right there!" Halloway calls out, her eyes flicking from you to the spilled Ironjacks cash duffel—at least $1,500 in dirty bills—and back to Mr. Alvarez peering from his doorway. "No registration laws doesn't mean no laws at all, ${s.civilian.alias}. Tell me what I'm looking at."`,
+        );
+      }
       if (s.powers.hasTelepathy || s.powers.hasEmotionManipulation) {
         lines.push(
           'Beneath Halloway’s steady voice, your mental senses catch bone-deep exhaustion—and quiet relief. She is terrified Chicago spillover crews are going to swallow East Rail whole, and part of her desperately hopes you aren’t just another predator in a mask.',

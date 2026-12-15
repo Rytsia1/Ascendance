@@ -35,6 +35,7 @@ const PROLOGUE_OCCUPATIONS: Record<
   {
     label: string;
     choiceText: string;
+    hintLabel: string;
     salary: number;
     project: string;
     applyBonus: (s: GameState) => void;
@@ -45,6 +46,7 @@ const PROLOGUE_OCCUPATIONS: Record<
     label: 'Fairfield Transit Authority, Maintenance',
     choiceText:
       'Fairfield Transit Authority, Maintenance. You keep the elevated line running: signal relays, track switches, anything with a fuse in it. Mostly nights. Days when somebody calls out, which is often.',
+    hintLabel: 'Engineering +22 · INT +3 · $3,400/mo',
     salary: 3400,
     project: 'Cutler Yards Signal Relay Overhaul',
     applyBonus: (s) => {
@@ -58,6 +60,7 @@ const PROLOGUE_OCCUPATIONS: Record<
     label: 'Old Ward Tenants’ Law Clinic',
     choiceText:
       'Old Ward Tenants’ Law Clinic. You’re a paralegal. You fill out forms for people who are about to lose their homes, and sometimes the forms work.',
+    hintLabel: 'Law +22 · PSY +3 · $3,100/mo',
     salary: 3100,
     project: 'Hollis Street Eviction Stay Filings',
     applyBonus: (s) => {
@@ -71,6 +74,7 @@ const PROLOGUE_OCCUPATIONS: Record<
     label: 'The Ward Report (Stringer)',
     choiceText:
       'The Ward Report. A local news site that pays by the story, and not well. You chase fires, council meetings, and the occasional powered incident, if you can get there before the tape goes up.',
+    hintLabel: 'Journalism +22 · Law +5 · $2,800/mo',
     salary: 2800,
     project: 'Breaking Day Old Ward Feature',
     applyBonus: (s) => {
@@ -84,6 +88,7 @@ const PROLOGUE_OCCUPATIONS: Record<
     label: 'Lakeshore Home Care',
     choiceText:
       'Lakeshore Home Care. You spend your days in other people’s apartments, changing dressings, counting pills, and listening to stories nobody else has time for.',
+    hintLabel: 'First Aid +24 · END +3 · $2,900/mo',
     salary: 2900,
     project: 'Old Ward Home-Visit Care Logs',
     applyBonus: (s) => {
@@ -97,6 +102,7 @@ const PROLOGUE_OCCUPATIONS: Record<
     label: 'Halcyon Club, Door Security',
     choiceText:
       'Halcyon, a club in Meridian. You work the door in a black jacket and decide who gets in. When someone who shouldn’t tries anyway, you decide how they leave.',
+    hintLabel: 'Fighting +22 · STR +3 · $3,000/mo',
     salary: 3000,
     project: 'Halcyon Meridian VIP Floor Roster',
     applyBonus: (s) => {
@@ -110,6 +116,7 @@ const PROLOGUE_OCCUPATIONS: Record<
     label: 'Cutler Yards Indoor Range Officer',
     choiceText:
       'Cutler Yards Indoor Range. Eight lanes, bad ventilation, and regulars who all have opinions about each other. You’re the range officer. You watch everyone’s hands and keep your voice level.',
+    hintLabel: 'Marksmanship +22 · AGI +3 · $3,100/mo',
     salary: 3100,
     project: 'Cutler Yards Range Safety Audit',
     applyBonus: (s) => {
@@ -189,89 +196,108 @@ const HOME_OPTIONS: Record<
 const CHILDHOOD_PRIMARY_OPTIONS: Array<{
   attr: keyof Attributes;
   label: string;
+  hintLabel: string;
 }> = [
   {
     attr: 'strength',
     label:
       'You were unusually strong for your age. First one called to haul crates, move furniture, or shove a stuck freight door.',
+    hintLabel: 'STR +10',
   },
   {
     attr: 'agility',
     label:
       'You were quick on your feet. Fast around corners, hard to tag, impossible to pin down in an alley.',
+    hintLabel: 'AGI +10',
   },
   {
     attr: 'endurance',
     label:
       'You could take a hit and keep going. Cold mornings, long walks, bruised ribs—you just didn’t stay down.',
+    hintLabel: 'END +10 (+40 HP)',
   },
   {
     attr: 'intelligence',
     label:
       'You were sharp. You figured out broken radios, homework, and adults’ lies before anyone else finished talking.',
+    hintLabel: 'INT +10',
   },
   {
     attr: 'psyche',
     label:
       'You were stubborn and hard to rattle. When older kids tried to push you around, you stared right back until they blinked.',
+    hintLabel: 'PSY +10',
   },
 ];
 
 const CHILDHOOD_SECONDARY_OPTIONS: Array<{
   attr: keyof Attributes;
   label: string;
+  hintLabel: string;
 }> = [
   {
     attr: 'strength',
     label: 'You had real physical strength behind your frame.',
+    hintLabel: 'STR +4',
   },
   {
     attr: 'agility',
     label: 'You moved with natural balance and quick reflexes.',
+    hintLabel: 'AGI +4',
   },
   {
     attr: 'endurance',
     label: 'You had quiet stamina that outlasted everyone else.',
+    hintLabel: 'END +4 (+16 HP)',
   },
   {
     attr: 'intelligence',
     label: 'You picked up books and patterns faster than anyone expected.',
+    hintLabel: 'INT +4',
   },
   {
     attr: 'psyche',
     label: 'You had a calm nerve and an easy way of holding a room.',
+    hintLabel: 'PSY +4',
   },
 ];
 
 const CHILDHOOD_WEAKNESS_OPTIONS: Array<{
   attr: keyof Attributes;
   label: string;
+  hintLabel: string;
 }> = [
   {
     attr: 'strength',
     label: 'A little slight and underpowered. Heavy lifting and straight-up brawls never came easy.',
+    hintLabel: 'STR -2',
   },
   {
     attr: 'agility',
     label: 'A bit clumsy. Loose floorboards, icy steps, and tight footwork had a way of catching you out.',
+    hintLabel: 'AGI -2',
   },
   {
     attr: 'endurance',
     label: 'Short-winded and easy to wear down. Hard blows lingered longer than you ever admitted.',
+    hintLabel: 'END -2 (-8 HP)',
   },
   {
     attr: 'intelligence',
     label: 'Scattered with books and theory. Long lectures and dense paperwork always made your eyes glaze over.',
+    hintLabel: 'INT -2',
   },
   {
     attr: 'psyche',
     label: 'Soft-hearted and easy to shake. Loud rooms and cold stares got under your skin faster than they should.',
+    hintLabel: 'PSY -2',
   },
 ];
 
 const HIGH_SCHOOL_CRUSHES: Array<{
   id: Exclude<HighSchoolCrushId, 'none'>;
   name: string;
+  gender: 'F' | 'M';
   subject: MemorySubject;
   choiceLabel: string;
   commuteText: string;
@@ -280,66 +306,72 @@ const HIGH_SCHOOL_CRUSHES: Array<{
   {
     id: 'alice',
     name: 'Alice',
+    gender: 'F',
     subject: 'crush_alice',
     choiceLabel:
-      'Alice. Always two chapters ahead of the teacher, ink smudges on her thumb, sharp enough to dismantle an argument in three quiet sentences.',
+      'Alice (F). Always two chapters ahead of the teacher, ink smudges on her thumb, sharp enough to dismantle an argument in three quiet sentences.',
     commuteText:
-      'Alice, from Fairfield Central. You haven’t texted since spring. "Breaking Day traffic has Meridian gridlocked. Saw someone who looked like you near the Green Line—still surviving Old Ward? Coffee sometime if you ever stop working."',
+      'Alice (F), from Fairfield Central. You haven’t texted since spring. "Breaking Day traffic has Meridian gridlocked. Saw someone who looked like you near the Green Line—still surviving Old Ward? Coffee sometime if you ever stop working."',
     timeskipFollowUp:
       'Alice sent one more text in November asking if you were still alive on Hollis Street. You typed half an answer on a cold rooftop and never hit send.',
   },
   {
     id: 'claire',
     name: 'Claire',
+    gender: 'F',
     subject: 'crush_claire',
     choiceLabel:
-      'Claire. Track captain with tape wrapped around her ankles, fierce on the starting blocks, laughing like she never ran out of air.',
+      'Claire (F). Track captain with tape wrapped around her ankles, fierce on the starting blocks, laughing like she never ran out of air.',
     commuteText:
-      'Claire, from high school track. "Ran six miles along the lakefront before the parade barriers went up. Thought of the old Fairfield Central bleachers. Tell me you’re not sitting inside all day."',
+      'Claire (F), from high school track. "Ran six miles along the lakefront before the parade barriers went up. Thought of the old Fairfield Central bleachers. Tell me you’re not sitting inside all day."',
     timeskipFollowUp:
       'Claire tagged you in an old photo of the Fairfield Central track crew in late November. You stared at how ordinary you looked in it for ten minutes.',
   },
   {
     id: 'maya',
     name: 'Maya',
+    gender: 'F',
     subject: 'crush_maya',
     choiceLabel:
-      'Maya. Paint under her fingernails, headphones hanging around her neck, warm and a little reckless—the only one in the Old Ward who treated rules like rough drafts.',
+      'Maya (F). Paint under her fingernails, headphones hanging around her neck, warm and a little reckless—the only one in the Old Ward who treated rules like rough drafts.',
     commuteText:
-      'Maya, from the Old Ward. "painted a mural on 7th last night before the parade crews could wash the wall. u still on hollis? come look before the city buffs it."',
+      'Maya (F), from the Old Ward. "painted a mural on 7th last night before the parade crews could wash the wall. u still on hollis? come look before the city buffs it."',
     timeskipFollowUp:
       'The city buffed Maya’s mural on 7th in October; by December there was already a sharper one painted right over the primer.',
   },
   {
     id: 'damian',
     name: 'Damian',
+    gender: 'M',
     subject: 'crush_damian',
     choiceLabel:
-      'Damian. Varsity jacket worn thin at the elbows, competitive down to the bone, the guy everyone looked to when a game went sideways.',
+      'Damian (M). Varsity jacket worn thin at the elbows, competitive down to the bone, the guy everyone looked to when a game went sideways.',
     commuteText:
-      'Damian, from Fairfield Central. "Meridian is a zoo for Breaking Day. Driving past Old Ward later—if you’re off shift early, first round at 6th is on me. Don’t flake."',
+      'Damian (M), from Fairfield Central. "Meridian is a zoo for Breaking Day. Driving past Old Ward later—if you’re off shift early, first round at 6th is on me. Don’t flake."',
     timeskipFollowUp:
       'Damian asked twice in November if you were training somewhere because you looked leaner across the shoulders. You blamed the stairs at 412 Hollis.',
   },
   {
     id: 'thomas',
     name: 'Thomas',
+    gender: 'M',
     subject: 'crush_thomas',
     choiceLabel:
-      'Thomas. Quiet in the back row with dog-eared notebooks, razor-sharp when he actually spoke, seeing angles nobody else caught.',
+      'Thomas (M). Quiet in the back row with dog-eared notebooks, razor-sharp when he actually spoke, seeing angles nobody else caught.',
     commuteText:
-      'Thomas, from high school. "Every Breaking Day broadcast quotes the same three UHA talking points. Thought of you—nobody else ever bothered reading the footnotes. How’s Hollis Street holding up?"',
+      'Thomas (M), from high school. "Every Breaking Day broadcast quotes the same three UHA talking points. Thought of you—nobody else ever bothered reading the footnotes. How’s Hollis Street holding up?"',
     timeskipFollowUp:
       'Thomas emailed you a link to a buried zoning notice about Hollis Street landlords in November, with a single line: "Thought you’d want to see who owns your block."',
   },
   {
     id: 'julian',
     name: 'Julian',
+    gender: 'M',
     subject: 'crush_julian',
     choiceLabel:
-      'Julian. Easy smile, dry humor, always knowing a shortcut through every locked door in school—the kind of charm that got him out of trouble twice a week.',
+      'Julian (M). Easy smile, dry humor, always knowing a shortcut through every locked door in school—the kind of charm that got him out of trouble twice a week.',
     commuteText:
-      'Julian, from Fairfield Central. "Tell me you’re skipping the parade. I know a rooftop in Cutler Yards with a clean view of Meridian’s fireworks and zero capes. Say the word."',
+      'Julian (M), from Fairfield Central. "Tell me you’re skipping the parade. I know a rooftop in Cutler Yards with a clean view of Meridian’s fireworks and zero capes. Say the word."',
     timeskipFollowUp:
       'Julian’s name popped up on your phone once in December—"Heard a rumor Old Ward’s getting loud at night. Stay smart"—and nothing after.',
   },
@@ -356,54 +388,64 @@ function ensureBackground(state: GameState) {
   return state.background;
 }
 
-const ORIGIN_CHOICES: Array<{ id: PowerOriginId; label: string }> = [
+const ORIGIN_CHOICES: Array<{ id: PowerOriginId; originLabel: string; label: string }> = [
   {
     id: 'earth',
+    originLabel: 'Earth Origin',
     label:
       'Your bones go heavy. Not tired: heavy, dense, anchored, as if the floor has stopped holding you up and started holding on to you. Through your feet you can feel the whole building settle on its old brick, and the ground under the building, and the deep slow ache of the ground under that.',
   },
   {
     id: 'fire',
+    originLabel: 'Fire Origin',
     label:
       'A heat rises under your skin like a fever that doesn’t make you sick. The radiator’s hiss suddenly sounds weak and far away. Your breath comes out hot enough that you can see it shimmer.',
   },
   {
     id: 'water',
+    originLabel: 'Water Origin',
     label:
       'You hear the water. It’s in the pipes in the walls, in the glass by your bed, in the faucet that never quite stops dripping, and in your own veins. All of it is waiting, as if it’s been waiting your whole life for you to say something.',
   },
   {
     id: 'air',
+    originLabel: 'Air Origin',
     label:
       'Every hair on your arms stands up. The air in the room turns grainy, and you can feel its weight and its direction. Somewhere over the lake a storm you can’t see is moving, and you know exactly where it is.',
   },
   {
     id: 'darkness',
+    originLabel: 'Darkness Origin',
     label:
       'The shadows lean toward you. The lamp is still on. But the dark under the bed, behind the door, and in the corners has all turned to face you, the way a dog turns its head when it hears its name.',
   },
   {
     id: 'light',
+    originLabel: 'Light Origin',
     label:
       'You see the light itself. Not the things it touches, but the light: bending around the window frame, pooling under the lamp, scattering off the dust. It has a texture. It looks like something you could pick up.',
   },
   {
     id: 'animal',
+    originLabel: 'Animal Origin',
     label:
       'The world comes in through your nose. Wet plaster, rust, Mrs. Ocampo’s detergent rising through the floor, a dog three buildings away, and your own blood. Your heart is beating very fast, and some old part of you is not afraid at all. It’s hungry.',
   },
   {
     id: 'time',
+    originLabel: 'Time Origin',
     label:
       'The clock on the wall stutters. The second hand ticks, hangs, ticks. A drop of water falls from the kitchen faucet, and you see it land before it lands. For one long moment you are standing a little ahead of everything else.',
   },
   {
     id: 'mental',
+    originLabel: 'Mental Origin',
     label:
       'The walls get thin. Through them, the building comes in like six radios on six stations: a baby dreaming in 2A, the couple next door arguing about money without raising their voices, Mrs. Ocampo downstairs praying under her breath in Tagalog. None of it is said out loud.',
   },
   {
     id: 'inventor',
+    originLabel: 'Inventor Origin',
     label:
       'Everything suddenly makes sense. The radiator, the lock on your door, the cheap clock on the wall: you can see how each one works, and why it fails, and three better ways to build it. Your head is full of drawings. Your hands want tools.',
   },
@@ -494,6 +536,7 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
     choices: CHILDHOOD_PRIMARY_OPTIONS.map((opt) => ({
       id: `child_primary_${opt.attr}`,
       label: opt.label,
+      hint: { kind: 'stat', label: opt.hintLabel },
       effect: (s) => {
         addAttribute(s, opt.attr, 10);
         ensureBackground(s).childhoodPrimary = opt.attr;
@@ -515,6 +558,7 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
     choices: CHILDHOOD_SECONDARY_OPTIONS.map((opt) => ({
       id: `child_secondary_${opt.attr}`,
       label: opt.label,
+      hint: { kind: 'stat', label: opt.hintLabel },
       visible: (s) => s.background?.childhoodPrimary !== opt.attr,
       effect: (s) => {
         addAttribute(s, opt.attr, 4);
@@ -537,6 +581,7 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
     choices: CHILDHOOD_WEAKNESS_OPTIONS.map((opt) => ({
       id: `child_weakness_${opt.attr}`,
       label: opt.label,
+      hint: { kind: 'stat', label: opt.hintLabel },
       visible: (s) =>
         s.background?.childhoodPrimary !== opt.attr &&
         s.background?.childhoodSecondary !== opt.attr,
@@ -572,6 +617,7 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
         id: 'joshua_deceased_yards',
         label:
           'He’s gone. A crane cable snapped at the Cutler Yards loading docks before you were old enough to know what to do with a suit and tie.',
+        hint: { kind: 'stat', label: 'Cautious +4' },
         effect: (s) => {
           s.family.joshua = {
             alive: false,
@@ -586,6 +632,7 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
         id: 'joshua_deceased_illness',
         label:
           'He’s gone. Two brutal Midwest winters and a slow illness that never let up took him piece by piece.',
+        hint: { kind: 'stat', label: 'Kind +4' },
         effect: (s) => {
           s.family.joshua = {
             alive: false,
@@ -620,6 +667,7 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
         id: 'amanda_deceased_crisis',
         label:
           'She’s gone. A sudden medical crisis one October evening, and a hospital corridor that still smells like bleach whenever you remember it.',
+        hint: { kind: 'stat', label: 'Kind +4' },
         effect: (s) => {
           s.family.amanda = {
             alive: false,
@@ -634,6 +682,7 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
         id: 'amanda_deceased_crossfire',
         label:
           'She’s gone. She was caught in the wrong intersection during an early powered street clash years ago—before anyone knew how fast a block could come apart.',
+        hint: { kind: 'stat', label: 'Cautious +6' },
         effect: (s) => {
           s.family.amanda = {
             alive: false,
@@ -676,6 +725,7 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
         id: 'brian_deceased_meridian',
         label:
           'He’s gone. Nine years ago he was on his lunch break in Meridian when two powered people started a fight outside his building. The report called him collateral. It never said whose fight it was.',
+        hint: { kind: 'stat', label: 'Aggressive +5' },
         effect: (s) => {
           s.family.brian = {
             alive: false,
@@ -698,6 +748,7 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
         id: 'brian_deceased_highway',
         label:
           'He’s gone. Black ice on the highway south toward Chicago took him in one blind winter second.',
+        hint: { kind: 'stat', label: 'Cautious +4' },
         effect: (s) => {
           s.family.brian = {
             alive: false,
@@ -732,6 +783,7 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
         id: 'rosemary_deceased_heart',
         label:
           'She’s gone. A congenital heart condition took her far too young, leaving half-finished sketchbooks stacked in a closet.',
+        hint: { kind: 'stat', label: 'Kind +5' },
         effect: (s) => {
           s.family.rosemary = {
             alive: false,
@@ -747,6 +799,7 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
         id: 'rosemary_deceased_fire',
         label:
           'She’s gone. An electrical fire tore through a Cutler Yards community workshop before the engines could get through the rail crossing.',
+        hint: { kind: 'stat', label: 'Aggressive +4' },
         effect: (s) => {
           s.family.rosemary = {
             alive: false,
@@ -914,6 +967,7 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
         id: 'hs_ach_varsity_athletics',
         label:
           'Varsity track and the boxing gym. Early mornings, sore calves, and learning how to keep your hands up when someone swings first.',
+        hint: { kind: 'skill', label: 'Fighting +10 · AGI +2' },
         effect: (s) => {
           ensureBackground(s).highSchoolAchievement = 'varsity_athletics' as HighSchoolAchievementId;
           addSkill(s, 'fighting', 10, false);
@@ -925,6 +979,7 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
         id: 'hs_ach_academic_robotics',
         label:
           'Honors lab and the robotics club. Staying past five o’clock soldering salvaged boards nobody else could make work.',
+        hint: { kind: 'skill', label: 'Engineering +12 · INT +2' },
         effect: (s) => {
           ensureBackground(s).highSchoolAchievement = 'academic_robotics' as HighSchoolAchievementId;
           addSkill(s, 'engineering', 12, false);
@@ -936,6 +991,7 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
         id: 'hs_ach_school_paper',
         label:
           'The school newspaper and debate table. Asking teachers and council members questions they didn’t want on the record.',
+        hint: { kind: 'skill', label: 'Journalism +10 · Law +8' },
         effect: (s) => {
           ensureBackground(s).highSchoolAchievement = 'school_paper' as HighSchoolAchievementId;
           addSkill(s, 'journalism', 10, false);
@@ -947,6 +1003,7 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
         id: 'hs_ach_theater_social',
         label:
           'Theater crew and the social center of the lunchroom. Reading a room in two seconds flat and knowing how to talk people down.',
+        hint: { kind: 'stat', label: 'Charismatic +10 · PSY +3' },
         effect: (s) => {
           ensureBackground(s).highSchoolAchievement = 'theater_social' as HighSchoolAchievementId;
           s.personality.charismatic = fairAdd(s.personality.charismatic, 10);
@@ -958,6 +1015,7 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
         id: 'hs_ach_street_shifts',
         label:
           'After-school shifts and alley scraps. Working off the books to help with bills and learning early how to hold your ground.',
+        hint: { kind: 'skill', label: 'Fighting +10 · Marksmanship +6 · +$400' },
         effect: (s) => {
           ensureBackground(s).highSchoolAchievement = 'street_shifts' as HighSchoolAchievementId;
           addSkill(s, 'fighting', 10, false);
@@ -970,6 +1028,7 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
         id: 'hs_ach_clinic_volunteer',
         label:
           'Volunteering at the neighborhood clinic. Taping sprains, sorting supplies, and learning how to stay calm around blood.',
+        hint: { kind: 'skill', label: 'First Aid +14 · Kind +6' },
         effect: (s) => {
           ensureBackground(s).highSchoolAchievement = 'clinic_volunteer' as HighSchoolAchievementId;
           addSkill(s, 'firstAid', 14, false);
@@ -995,6 +1054,7 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
         id: 'post_hs_college',
         label:
           'College. Four years of cramped dorms, night shifts, and student loans—walking out with a degree and a head sharpened by late-night exams.',
+        hint: { kind: 'stat', label: 'INT +4 · Journalism +8 · Law +8 · +$600' },
         effect: (s) => {
           const bg = ensureBackground(s);
           bg.postHsPath = 'college' as PostHsPathId;
@@ -1011,6 +1071,7 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
         id: 'post_hs_trades_work',
         label:
           'Straight into work and the trades. Skipping the lecture halls, pulling overtime across Fairfield’s rail yards and shops, and putting real money away.',
+        hint: { kind: 'skill', label: 'Engineering +12 · END +3 · +$2,000' },
         effect: (s) => {
           const bg = ensureBackground(s);
           bg.postHsPath = 'trades_work' as PostHsPathId;
@@ -1026,6 +1087,7 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
         id: 'post_hs_military',
         label:
           'You joined the military. Four years of early reveille, range drills, and learning to stay steady when everything goes loud—discharged and back in Fairfield by twenty-four.',
+        hint: { kind: 'skill', label: 'Fighting +15 · Marksmanship +15 · END +4 · +$2,500' },
         effect: (s) => {
           const bg = ensureBackground(s);
           bg.postHsPath = 'military' as PostHsPathId;
@@ -1042,6 +1104,7 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
         id: 'post_hs_street_hustle',
         label:
           'Hustling and drifting. Odd jobs, backroom card tables, and two restless years bouncing between Chicago and Milwaukee before drifting back to Fairfield with cash folded in your boot.',
+        hint: { kind: 'stat', label: 'Fighting +12 · AGI +4 · Infamy +8 · +$3,200' },
         effect: (s) => {
           const bg = ensureBackground(s);
           bg.postHsPath = 'street_hustle' as PostHsPathId;
@@ -1058,6 +1121,7 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
         id: 'post_hs_family_caretaker',
         label:
           'Staying close to home. Taking local shifts, covering family bills, and becoming the person everyone called whenever something broke or someone got sick.',
+        hint: { kind: 'skill', label: 'First Aid +15 · PSY +4 · Living Family +12 · +$1,100' },
         effect: (s) => {
           const bg = ensureBackground(s);
           bg.postHsPath = 'family_caretaker' as PostHsPathId;
@@ -1110,6 +1174,7 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
       return {
         id: `occ_${occId}`,
         label: occ.choiceText,
+        hint: { kind: 'skill', label: occ.hintLabel },
         effect: (s) => {
           s.civilian.occupation = occId as OccupationId;
           s.civilian.occupationLabel = occ.label;
@@ -1238,6 +1303,7 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
       {
         id: 'view_uha_trust',
         label: '“They’ve kept a lot of people alive in thirteen years.”',
+        hint: { kind: 'path', label: 'Hero +3 · UHA +6 · Public +4 · Kind +6' },
         effect: (s) => {
           s.flags['prologue_view_uha'] = 'trust';
           recordAlignmentAction(s, {
@@ -1255,6 +1321,7 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
       {
         id: 'view_uha_resent',
         label: '“They don’t come down to the Old Ward anyway. What do I care what they find?”',
+        hint: { kind: 'path', label: 'Vigilante +3 · Cautious +8 · Moral -6' },
         effect: (s) => {
           s.flags['prologue_view_uha'] = 'resent';
           recordAlignmentAction(s, {
@@ -1271,6 +1338,7 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
       {
         id: 'view_uha_indifferent',
         label: 'Nothing. You give him the kind of half-smile that ends conversations.',
+        hint: { kind: 'stat', label: 'Cautious +4' },
         effect: (s) => {
           s.flags['prologue_view_uha'] = 'indifferent';
           s.personality.cautious = fairAdd(s.personality.cautious, 4);
@@ -1304,6 +1372,7 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
             ? 'Rosemary, your little sister. She has never once used a capital letter. "saw the breaking day parade feed from nyc. tell me fairfield isnt losing its mind again. also i need to tell u something later not over text. its fine. mostly"'
             : 'Rosemary, your little sister. She has never once used a capital letter. "r u coming to the roof for fireworks tonight or are u being old again. also i need to tell u something but not over text. its fine. mostly"',
         visible: (s) => s.family.rosemary.alive,
+        hint: { kind: 'relationship', label: 'Rosemary +6' },
         effect: (s) => {
           s.flags['prologue_bond'] = 'family_rosemary';
           s.family.rosemary.relationship = fairAdd(s.family.rosemary.relationship, 6);
@@ -1325,6 +1394,7 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
             ? 'Brian, your older brother. "Breaking Day traffic even out here in Brooklyn. Don’t work a double tonight if you can help it. Call me Sunday."'
             : 'Brian, your older brother. "Breaking Day. Tavern on 6th after your shift, first round’s on me. Don’t give me tired as an excuse."',
         visible: (s) => s.family.brian.alive,
+        hint: { kind: 'relationship', label: 'Brian +6' },
         effect: (s) => {
           s.flags['prologue_bond'] = 'family_brian';
           s.family.brian.relationship = fairAdd(s.family.brian.relationship, 6);
@@ -1351,6 +1421,10 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
             : `${parentName}. "Good morning sweetheart. The hallway light is flickering again and the super says Monday. Don’t stay out too late around the parade crowds."`;
         },
         visible: (s) => s.family.amanda.alive || s.family.joshua.alive,
+        hint: (s) => ({
+          kind: 'relationship',
+          label: `${s.family.amanda.alive ? 'Amanda' : 'Joshua'} +6`,
+        }),
         effect: (s) => {
           s.flags['prologue_bond'] = 'family_parent';
           if (s.family.amanda.alive) {
@@ -1390,6 +1464,7 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
         id: 'bond_eli',
         label:
           'Eli, ten years old, Mrs. Ocampo’s grandson, texting from his grandmother’s phone. "this is eli. grandma says i cant go on the roof for fireworks unless a grownup comes. ur a grownup right. please"',
+        hint: { kind: 'stat', label: 'Kind +4' },
         effect: (s) => {
           s.flags['prologue_bond'] = 'neighbor_eli';
           s.personality.kind = fairAdd(s.personality.kind, 4);
@@ -1575,6 +1650,7 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
         id: 'instinct_report',
         label:
           'Somebody should know about this. The UHA tip line is printed on the back of every bus in the city. You take out your phone. But you want to be sure before you call, so you reach for the stone first.',
+        hint: { kind: 'stat', label: 'Moral +4' },
         effect: (s) => {
           s.flags['prologue_first_instinct'] = 'report';
           s.personality.moralAxis = fairAdd(s.personality.moralAxis, 4);
@@ -1585,6 +1661,7 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
         id: 'instinct_sell',
         label:
           'These sell. You’ve heard what people pay, and you’ve heard where. You think about the letter in your jacket, and you reach for the stone to feel how heavy it is.',
+        hint: { kind: 'stat', label: 'Moral -4' },
         effect: (s) => {
           s.flags['prologue_first_instinct'] = 'sell';
           s.personality.moralAxis = fairAdd(s.personality.moralAxis, -4);
@@ -1616,6 +1693,7 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
     choices: ORIGIN_CHOICES.map((o) => ({
       id: `origin_${o.id}`,
       label: o.label,
+      hint: { kind: 'power', label: o.originLabel },
       effect: (s) => {
         s.powerOrigin = o.id;
       },
@@ -1707,6 +1785,7 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
         id: 'secrecy_silence',
         label:
           'You say nothing. You stand very still in the dark until the footsteps finally give up and walk away.',
+        hint: { kind: 'stat', label: 'Cautious +6' },
         effect: (s) => {
           const household = getHouseholdFamilyMembers(s);
           s.flags['prologue_secrecy'] = 'silence';
@@ -1755,6 +1834,7 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
         id: 'intent_protect',
         label:
           'Somebody has to be there when things fall. Not in Meridian, with cameras and banners, but here, where nobody comes. If you can stand between people and the worst of it, then that’s where you’re going to stand.',
+        hint: { kind: 'path', label: 'Hero Path · First Aid +5 · Kind +8 · Moral +8' },
         effect: (s) => {
           commitInitialMotivation(s, 'protect_fairfield', 'hero');
           addSkill(s, 'firstAid', 5);
@@ -1775,6 +1855,7 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
         id: 'intent_take',
         label:
           'This city has been taking from you your whole life. The rent, the bills, the people, the years. Now you have something nobody can take back, and it’s your turn.',
+        hint: { kind: 'path', label: 'Villain Path · Marksmanship +5 · Aggressive +8 · Moral -10' },
         effect: (s) => {
           commitInitialMotivation(s, 'seize_control', 'villain');
           addSkill(s, 'marksmanship', 5);
@@ -1795,6 +1876,7 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
         id: 'intent_trust_no_one',
         label:
           'You don’t trust any of them. Not the UHA, not the police, not the people who decide what counts as justice and who gets it. From now on, you decide what’s right, and you answer to yourself.',
+        hint: { kind: 'path', label: 'Vigilante Path · Fighting +5 · Cautious +8 · Moral -8' },
         effect: (s) => {
           commitInitialMotivation(s, 'own_justice', 'vigilante');
           addSkill(s, 'fighting', 5);
@@ -1815,6 +1897,7 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
         id: 'intent_undecided',
         label:
           'You don’t know yet. You don’t know what this is for, or what you are now. Maybe that’s the most honest answer anyone could give, and maybe you’ll find out by doing things and seeing what you can live with.',
+        hint: { kind: 'path', label: 'Uncommitted Path (No Starting Lock)' },
         effect: (s) => {
           commitInitialMotivation(s, 'undecided_path', null);
           recordHiddenMemory(s, {
@@ -1917,6 +2000,12 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
       return {
         id: `home_${homeType}`,
         label: opt.label,
+        hint: {
+          kind: 'cost',
+          label: isFallback
+            ? `-$${opt.rent.toLocaleString()} · Rent $${opt.rent.toLocaleString()}/mo (Always Available)`
+            : `-$${opt.rent.toLocaleString()} · Rent $${opt.rent.toLocaleString()}/mo`,
+        },
         selectable: isFallback ? () => true : (s: GameState) => s.money >= opt.rent,
         disabledReason: isFallback
           ? undefined
@@ -1970,6 +2059,7 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
         id: 'costume_recognizable',
         label:
           'Something people will remember. A fitted suit in colors you chose yourself, with a mark on the chest that you drew forty times before you got it right. If you’re going to be seen, you want to be seen clearly.',
+        hint: { kind: 'stat', label: 'Charismatic +10 · Arrogant +8' },
         effect: (s) => {
           s.civilian.costumeSummary =
             'Fitted suit in chosen colors with a hand-drawn chest mark and clean mask';
@@ -1983,6 +2073,7 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
         id: 'costume_anonymous',
         label:
           'Something people will forget. Thrift-store layers, a dark hood, and a scarf pulled up to the eyes. If anyone describes you afterward, they’ll be describing half the Old Ward.',
+        hint: { kind: 'stat', label: 'Cautious +10 · Humble +10' },
         effect: (s) => {
           s.civilian.costumeSummary =
             'Thrift-store dark layers, pulled hood, and scarf over the lower face';
@@ -1996,6 +2087,7 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
         id: 'costume_intimidating',
         label:
           'Something that ends arguments. Dark, armored, with a face that isn’t a face. You want anyone who sees you coming to have already decided not to try.',
+        hint: { kind: 'stat', label: 'Aggressive +12 · Harsh +10' },
         effect: (s) => {
           s.civilian.costumeSummary = 'Dark armored plating with a featureless visor helm';
           s.civilian.unmaskedIdentity = false;
@@ -2008,6 +2100,7 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
         id: 'costume_no_mask',
         label:
           'Nothing. No mask. Just your own coat and your own face. If someone wants to know who you are, let them try to do something about it.',
+        hint: { kind: 'stat', label: 'Unmasked Identity · Arrogant +10 · Impulsive +12' },
         effect: (s) => {
           s.civilian.costumeSummary = 'No mask—your own winter coat and your own bare face';
           s.civilian.unmaskedIdentity = true;

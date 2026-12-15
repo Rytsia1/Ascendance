@@ -45,13 +45,13 @@ export function getAvailableCombatActions(state: GameState): CombatActionOption[
       label: `Attack ${ep.obj} with your ${state.meleeWeapon.name}${p.channelMelee ? ' (energy-channeled)' : ''}.`,
       hint: `Melee · Dmg ${state.attributes.strength * strMult + bonus} · Fighting vs AGI`,
     });
-  } else {
-    actions.push({
-      id: 'attack_unarmed',
-      label: `Close in and punch ${ep.obj} bare-handed.`,
-      hint: `Melee · Dmg ${state.attributes.strength * strMult} · Fighting vs AGI`,
-    });
   }
+
+  actions.push({
+    id: 'attack_unarmed',
+    label: `Close in and punch ${ep.obj} bare-handed.`,
+    hint: `Unarmed · Dmg ${state.attributes.strength * strMult} · Fighting vs AGI`,
+  });
 
   // 2. Super Speed Flurry
   if (p.speedMultiplier > 1) {
@@ -265,7 +265,7 @@ function getUnavailableReason(state: GameState, actionId: CombatActionId): strin
     case 'attack_melee_weapon':
       return 'You have no melee weapon equipped.';
     case 'attack_unarmed':
-      return 'You have a melee weapon equipped; use your weapon attack instead.';
+      return 'Unarmed strikes require an active combat encounter.';
     case 'attack_speed_flurry':
       return 'Requires Super Speed power.';
     case 'attack_ranged_weapon':

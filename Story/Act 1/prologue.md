@@ -13,12 +13,12 @@ status: canon
 >
 > - `{name}`, `{surname}`, `{alias}` are player inputs. `{they}/{them}/{their}` follow the pronoun choice.
 > - Player is **24 years old** on the 13th anniversary of Breaking Day (11 years old when the asteroid broke apart).
-> - Each choice ends in an HTML comment `<!-- remembered: ... -->`. That is what the game stores silently under the hood (`GameState.memories` / `alignment` / `family` / `background`). **No stat or path hints are shown on any choice.**
+> - Each choice ends in an HTML comment `<!-- remembered: ... -->`. That is what the game stores silently under the hood (`GameState.memories` / `alignment` / `family` / `background`). Mechanical Prologue choices display concise build/stat hints by default in the game UI while keeping hidden memories completely silent; Act 1+ story hints default to OFF unless enabled in Settings.
 > - Blocks marked `[if ...]` are variant text; show only the one that matches.
 > - Story time: Section 1 spans ages 11–24; Sections 2–6 take place on Breaking Day (13th anniversary, late September, Age 24); Section 7 is three months later (late December).
 > - Canon Fairfield City districts: **Meridian** (downtown glass towers, UHA regional office), **Old Ward** (old brick quarter, Hollis Street), **Cutler Yards** (industrial side across the river, including East Rail & South Docks).
 > - Fixed family first names (inheriting `{surname}`): Father **Joshua**, Mother **Amanda**, Older Brother **Brian**, Younger Sister **Rosemary** — 16 survival combinations plus living arrangement (`with_player`, `fairfield`, `out_of_city` e.g. New York, or mixed).
-> - High School Crushes (3 female, 3 male + none): **Alice**, **Claire**, **Maya** / **Damian**, **Thomas**, **Julian** / **Nobody**.
+> - High School Crushes (3 female, 3 male + none): **Alice (F)**, **Claire (F)**, **Maya (F)** / **Damian (M)**, **Thomas (M)**, **Julian (M)** / **Nobody**.
 > - 7-Tier Money-Gated Housing is chosen in **Section 7 (Three Months Later)** right after Post-HS savings + 3-month wages + Power Forge Wealth.
 
 ---
@@ -148,17 +148,17 @@ High school came and went in four fast winters at Fairfield Central—brick corr
 
 **Choice: In high school, who did you have a thing for?**
 
-1. **Alice.** Always two chapters ahead of the teacher, ink smudges on her thumb, sharp enough to dismantle an argument in three quiet sentences.
+1. **Alice (F).** Always two chapters ahead of the teacher, ink smudges on her thumb, sharp enough to dismantle an argument in three quiet sentences.
    <!-- remembered: hs_crush = alice -->
-2. **Claire.** Track captain with tape wrapped around her ankles, fierce on the starting blocks, laughing like she never ran out of air.
+2. **Claire (F).** Track captain with tape wrapped around her ankles, fierce on the starting blocks, laughing like she never ran out of air.
    <!-- remembered: hs_crush = claire -->
-3. **Maya.** Paint under her fingernails, headphones hanging around her neck, warm and a little reckless—the only one in the Old Ward who treated rules like rough drafts.
+3. **Maya (F).** Paint under her fingernails, headphones hanging around her neck, warm and a little reckless—the only one in the Old Ward who treated rules like rough drafts.
    <!-- remembered: hs_crush = maya -->
-4. **Damian.** Varsity jacket worn thin at the elbows, competitive down to the bone, the guy everyone looked to when a game went sideways.
+4. **Damian (M).** Varsity jacket worn thin at the elbows, competitive down to the bone, the guy everyone looked to when a game went sideways.
    <!-- remembered: hs_crush = damian -->
-5. **Thomas.** Quiet in the back row with dog-eared notebooks, razor-sharp when he actually spoke, seeing angles nobody else caught.
+5. **Thomas (M).** Quiet in the back row with dog-eared notebooks, razor-sharp when he actually spoke, seeing angles nobody else caught.
    <!-- remembered: hs_crush = thomas -->
-6. **Julian.** Easy smile, dry humor, always knowing a shortcut through every locked door in school—the kind of charm that got him out of trouble twice a week.
+6. **Julian (M).** Easy smile, dry humor, always knowing a shortcut through every locked door in school—the kind of charm that got him out of trouble twice a week.
    <!-- remembered: hs_crush = julian -->
 7. **Nobody.** You kept your head down, got through the bells, and saved your energy for surviving the week.
    <!-- remembered: hs_crush = none -->

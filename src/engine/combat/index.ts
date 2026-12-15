@@ -17,6 +17,12 @@ export type {
 export { startCombatEncounter } from './encounter';
 export { getAvailableCombatActions, validateCombatAction } from './actions';
 export { captureCombatRoundSnapshot, applyTimeRewind } from './rewind';
+export { buildPostDefeatChoices, resolveBonusPowerKind } from './postDefeat';
+export type {
+  PostDefeatBonusPowerKind,
+  PostDefeatConfig,
+  PostDefeatDisposition,
+} from './postDefeat';
 export {
   DIFFICULTY_HP_FACTOR,
   getEffectiveEnemyAgility,

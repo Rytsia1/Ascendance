@@ -53,7 +53,9 @@ export const StoryView: React.FC<StoryViewProps> = ({
       {visibleChoices.length > 0 && (
         <div className="choice-list" role="group" aria-label="Story choices">
           {visibleChoices.map(({ choice, label, selectable, disabledReason }, idx) => {
-            const hint = showHints ? resolveChoiceHint(choice, state) : undefined;
+            const isPrologueScene = (scene.chapterNumber ?? state.chapterNumber) === 0;
+            const effectiveShowHints = isPrologueScene || showHints;
+            const hint = effectiveShowHints ? resolveChoiceHint(choice, state) : undefined;
             return (
               <ChoiceButton
                 key={choice.id}

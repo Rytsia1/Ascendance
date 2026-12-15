@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createInitialGameState } from '../engine/initialState';
 import { purchasePower } from '../engine/powerSystem';
 import {
+  buildPostDefeatChoices,
   evaluateHitQuality,
   getAvailableCombatActions,
   getEffectiveEnemyAgility,
@@ -409,5 +410,73 @@ describe('Turn-Based Tactical Combat Engine', () => {
     expect(state.activeCombat?.telepathyReadActive).toBe(false);
     expect(state.activeCombat?.enemyWeakPointFound).toBe(false);
     expect(state.flags['sledge_escape_route_known']).toBeUndefined();
+  });
+
+  it('keeps bare-handed attack_unarmed available alongside equipped melee weapons, elemental weapons, and claws', () => {
+    const state = createInitialGameState();
+    state.allForOneUnlocked = true;
+    state.heroPointsRemaining = 1000;
+    purchasePower(state, 'end_30');
+    purchasePower(state, 'fire_sword');
+    state.meleeWeapon = {
+      id: 'tactical_baton',
+      name: 'Reinforced Tactical Baton',
+      damageBonus: 12,
+      kind: 'melee',
+    };
+
+    startCombatEncounter(state, {
+      enemyId: 'ironjack_raider',
+      victorySceneId: 'hub_patrol_win',
+      defeatSceneId: 'hub_patrol_loss',
+    });
+
+    const ids = getAvailableCombatActions(state).map((a) => a.id);
+    expect(ids).toContain('attack_elemental_weapon');
+    expect(ids).toContain('attack_melee_weapon');
+    expect(ids).toContain('attack_unarmed');
+
+    expect(validateCombatAction(state, 'attack_unarmed').ok).toBe(true);
+    const res = resolveCombatTurn(state, 'attack_unarmed');
+    expect(['ongoing', 'victory']).toContain(res.status);
+  });
+
+  it('builds standardized Post-Defeat Dispositions (Spare/Arrest/Threaten/Kill + optional Bonus Power, no Rob)', () => {
+    const baseState = createInitialGameState();
+    const choices = buildPostDefeatChoices({
+      enemyId: 'sledge_kovac',
+      enemyName: 'Rusk "Sledge" Kovac',
+      enemyPronouns: 'he',
+      sceneId: 'ch1_sledge_victory',
+      nextSceneId: 'ch1_gray_aftermath',
+      memorySubject: 'sledge',
+    });
+
+    const visibleNoPower = choices.filter((c) => (c.visible ? c.visible(baseState) : true));
+    expect(visibleNoPower.map((c) => c.id)).toEqual([
+      'post_defeat_sledge_kovac_spare',
+      'post_defeat_sledge_kovac_arrest',
+      'post_defeat_sledge_kovac_threaten',
+      'post_defeat_sledge_kovac_kill',
+    ]);
+    expect(choices.some((c) => c.id.includes('rob'))).toBe(false);
+
+    // With Mind Control owned -> 1 bonus power choice appears
+    const mentalState = createInitialGameState();
+    mentalState.powers.hasMindControl = true;
+    const visibleWithPower = choices.filter((c) => (c.visible ? c.visible(mentalState) : true));
+    expect(visibleWithPower).toHaveLength(5);
+    expect(visibleWithPower[4].id).toBe('post_defeat_sledge_kovac_power_bonus');
+
+    // Executing Kill applies lethal-vigilante split (Vigilante +8, Villain +6), permanent flag, and hidden memory
+    const killChoice = choices.find((c) => c.id === 'post_defeat_sledge_kovac_kill')!;
+    killChoice.effect!(baseState);
+    expect(baseState.flags['killed_sledge_kovac']).toBe(true);
+    expect(baseState.flags['disposition_sledge_kovac']).toBe('killed');
+    expect(baseState.alignment.trueScores.vigilante).toBe(8);
+    expect(baseState.alignment.trueScores.villain).toBe(6);
+    expect(baseState.memories.some((m) => m.id === 'ch1_sledge_victory_sledge_kovac_killed')).toBe(
+      true,
+    );
   });
 });
