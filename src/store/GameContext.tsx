@@ -3,6 +3,7 @@ import type { CheatSettings, GameState } from '../types/gameState';
 import type { ChoiceOption, SceneNode } from '../types/scene';
 import type { UserSettings } from '../types/save';
 import type { CombatActionId } from '../engine/combat';
+import { isSceneSaveLoadLocked, isSceneUndoLocked } from '../engine/storyEngine';
 import { useActiveScene } from '../hooks/useActiveScene';
 import { useGameEngine } from '../hooks/useGameEngine';
 import { useSettings } from '../hooks/useSettings';
@@ -65,8 +66,8 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const { settings, updateSettings } = useSettings();
   const activeSceneState = useActiveScene(engine.gameState.currentSceneId);
 
-  const isUndoLocked = Boolean(activeSceneState.scene?.lockUndo);
-  const isSaveLoadLocked = Boolean(activeSceneState.scene?.lockSaveLoad);
+  const isUndoLocked = isSceneUndoLocked(activeSceneState.scene, engine.gameState);
+  const isSaveLoadLocked = isSceneSaveLoadLocked(activeSceneState.scene, engine.gameState);
 
   const gameValue = useMemo<GameContextValue>(
     () => ({

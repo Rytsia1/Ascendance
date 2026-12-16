@@ -3,7 +3,12 @@ import type { CheatSettings, GameState } from '../types/gameState';
 import type { ChoiceOption } from '../types/scene';
 import { KNOWN_SCENE_IDS, ensureSceneLoaded, getLoadedScene } from '../data/scenes';
 import { cloneGameState, createInitialGameState } from '../engine/initialState';
-import { executeChoiceAsync, transitionToSceneAsync } from '../engine/storyEngine';
+import {
+  executeChoiceAsync,
+  isSceneSaveLoadLocked,
+  isSceneUndoLocked,
+  transitionToSceneAsync,
+} from '../engine/storyEngine';
 import { applyCheatSettings, purchasePower } from '../engine/powerSystem';
 import { resolveCombatTurn, type CombatActionId } from '../engine/combat';
 import { clearAutoSave, loadAutoSaveResult, saveAutoSave } from '../engine/saveManager';
@@ -64,7 +69,7 @@ export function useGameEngine(onResetUiPanel?: () => void) {
     (snapshot: GameState, nextState: GameState) => {
       const prevScene = getLoadedScene(snapshot.currentSceneId);
       const nextScene = getLoadedScene(nextState.currentSceneId);
-      if (prevScene?.lockUndo || nextScene?.lockUndo) {
+      if (isSceneUndoLocked(prevScene, snapshot) || isSceneUndoLocked(nextScene, nextState)) {
         setUndoStack([]);
       } else {
         pushUndo(snapshot);
@@ -248,7 +253,7 @@ export function useGameEngine(onResetUiPanel?: () => void) {
 
   const undo = useCallback(() => {
     const active = getLoadedScene(gameState.currentSceneId);
-    if (active?.lockUndo || undoStack.length === 0 || isTransitioning) return;
+    if (isSceneUndoLocked(active, gameState) || undoStack.length === 0 || isTransitioning) return;
     const previous = undoStack[undoStack.length - 1];
     setUndoStack((prev) => prev.slice(0, -1));
     saveAutoSave(previous);
@@ -273,7 +278,7 @@ export function useGameEngine(onResetUiPanel?: () => void) {
   const loadSavedState = useCallback(
     (loaded: GameState, notice: string, warnings: string[] = []) => {
       const active = getLoadedScene(gameState.currentSceneId);
-      if (active?.lockSaveLoad) return;
+      if (isSceneSaveLoadLocked(active, gameState)) return;
       const copy = cloneGameState(loaded);
       copy.narrativeFeed = [notice, ...warnings];
       saveAutoSave(copy);

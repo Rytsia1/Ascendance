@@ -6,6 +6,19 @@ import { startCombatEncounter } from './combat';
 import { evaluateAchievements } from './achievements';
 import { saveAutoSave, saveChapterCheckpoint } from './saveManager';
 
+export function isSceneUndoLocked(scene: SceneNode | null | undefined, state: GameState): boolean {
+  if (!scene?.lockUndo) return false;
+  return typeof scene.lockUndo === 'function' ? scene.lockUndo(state) : scene.lockUndo;
+}
+
+export function isSceneSaveLoadLocked(
+  scene: SceneNode | null | undefined,
+  state: GameState,
+): boolean {
+  if (!scene?.lockSaveLoad) return false;
+  return typeof scene.lockSaveLoad === 'function' ? scene.lockSaveLoad(state) : scene.lockSaveLoad;
+}
+
 export function resolveChoiceLabel(choice: ChoiceOption, state: GameState): string {
   return typeof choice.label === 'function' ? choice.label(state) : choice.label;
 }

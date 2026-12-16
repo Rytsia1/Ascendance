@@ -861,7 +861,7 @@ export function buildCordonMetaniteRoleplayChoices(): ChoiceOption[] {
           fire:
             'A nearby medic hears the mutter and lets out a dry, dusty laugh under her mask. Up on the slab, Metanite’s cadence never misses a beat—"Fairfield sticks together, folks."',
           earth:
-            'The cameraman steadies his tripod with a curse, glancing down at the shifting concrete. Metanite doesn’t look down once; he’s already turning his best angle toward Channel 7.',
+            'The cameraman steadies his tripod with a curse, glancing down at the shifting concrete. Metanite doesn’t look down once; he’s already turning his best angle toward WFFC Channel 6.',
           darkness:
             'From the unlit edge of the van, the performance looks paper-thin: every pause timed for the chyron, every "folks" pitched straight at the boom mics.',
           mental:

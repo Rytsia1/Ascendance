@@ -245,7 +245,7 @@ export const CHAPTER2_CORDON_AND_AFTERMATH_SCENES: Record<string, SceneNode> = {
     paragraphs: (s) => {
       const lines = [
         'The reporter finds you in under two minutes.',
-        "Her name is Priya Anand, according to the mic flag: FAIRFIELD 7 NEWS. She's thirty and in a good coat that is now the same color as everything else. She has a cameraman at her shoulder and the particular, hungry courtesy of a person with eleven minutes until the hour.",
+        "Her name is Priya Anand, according to the mic flag: WFFC CHANNEL 6. She's thirty and in a good coat that is now the same color as everything else. She has a cameraman at her shoulder and the particular, hungry courtesy of a person with eleven minutes until the hour.",
         '"Excuse me. I\'m told you went in."',
         '"Everyone says that," you say.',
         '"Everyone\'s right." She has a notebook as well as a mic, which tells you something about her. "A man from the crew on seven, Hector Lund\'s crew, is saying someone came for them. He doesn\'t have a name. He says he doesn\'t care." She angles the mic down, a courtesy. "What do I call you?"',
@@ -305,7 +305,7 @@ export const CHAPTER2_CORDON_AND_AFTERMATH_SCENES: Record<string, SceneNode> = {
             sentiment: 'positive',
             method: 'persuasion',
             rumorChannels: ['news'],
-            summary: `gave your real name (${s.civilian.firstName} ${s.civilian.surname}) directly into Priya Anand’s Fairfield 7 News camera`,
+            summary: `gave your real name (${s.civilian.firstName} ${s.civilian.surname}) directly into Priya Anand’s WFFC Channel 6 camera`,
             sceneId: 'ch2_cordon_press',
             actNumber: CH2_ACT,
             chapterNumber: CH2_NUM,
@@ -992,7 +992,7 @@ export const CHAPTER2_CORDON_AND_AFTERMATH_SCENES: Record<string, SceneNode> = {
       const exp = numFlag(s, 'ch2_exposure');
       const lines = [
         'Eli is on the laundromat step again.',
-        "He has his grandmother's phone, the one he's not supposed to have, held in both hands as if it were hot. He doesn't greet you. He turns the screen so you can see it. It's the Fairfield 7 clip, paused, a blurry shot of someone in a ruined lobby carrying someone else.",
+        "He has his grandmother's phone, the one he's not supposed to have, held in both hands as if it were hot. He doesn't greet you. He turns the screen so you can see it. It's the WFFC Channel 6 clip, paused, a blurry shot of someone in a ruined lobby carrying someone else.",
         '"Is that you?" he says.',
       ];
 
@@ -1031,7 +1031,7 @@ export const CHAPTER2_CORDON_AND_AFTERMATH_SCENES: Record<string, SceneNode> = {
             sentiment: 'uneasy',
             method: 'stealth',
             rumorChannels: [],
-            summary: 'told ten-year-old Eli that the figure in the Fairfield 7 clip wasn’t you',
+            summary: 'told ten-year-old Eli that the figure in the WFFC Channel 6 clip wasn’t you',
             sceneId: 'ch2_hollis_eli',
             actNumber: CH2_ACT,
             chapterNumber: CH2_NUM,
@@ -1374,10 +1374,8 @@ export const CHAPTER2_CORDON_AND_AFTERMATH_SCENES: Record<string, SceneNode> = {
     choices: [
       {
         id: 'ch2_to_ch3',
-        label: 'Continue to Chapter 3.',
-        selectable: () => false,
-        disabledReason: 'Chapter 3: Midtown Desperation is not yet playable.',
-        nextSceneId: 'ch2_end_summary',
+        label: 'Continue into Act I · Chapter 3: Midtown Desperation.',
+        nextSceneId: 'ch3_start',
       },
       {
         id: 'ch2_freeplay',

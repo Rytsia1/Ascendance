@@ -68,7 +68,9 @@ export const BOOK_ACTS: readonly BookActEntry[] = [
         chapterNumber: 3,
         title: 'Chapter 3: Midtown Desperation',
         subtitle: 'A cornered bank job, thin margins, and lines you swore you would not cross.',
-        status: 'planned',
+        status: 'playable',
+        chunkId: 'chapter3',
+        entrySceneId: 'ch3_start',
         hasHubInterludeAfter: true,
       },
       {

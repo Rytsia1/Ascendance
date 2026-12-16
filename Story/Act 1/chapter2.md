@@ -702,7 +702,7 @@ You can feel the lenses decide whether you're worth it.
 
 The reporter finds you in under two minutes.
 
-Her name is Priya Anand, according to the mic flag: FAIRFIELD 7 NEWS. She's thirty and in a good coat that is now the same color as everything else. She has a cameraman at her shoulder and the particular, hungry courtesy of a person with eleven minutes until the hour.
+Her name is Priya Anand, according to the mic flag: WFFC CHANNEL 6. She's thirty and in a good coat that is now the same color as everything else. She has a cameraman at her shoulder and the particular, hungry courtesy of a person with eleven minutes until the hour.
 
 "Excuse me. I'm told you went in."
 
@@ -1020,7 +1020,7 @@ At the bottom, Eli is sitting on the laundromat step with his backpack in his la
 
 Eli is on the laundromat step again.
 
-He has his grandmother's phone, the one he's not supposed to have, held in both hands as if it were hot. He doesn't greet you. He turns the screen so you can see it. It's the Fairfield 7 clip, paused, a blurry shot of someone in a ruined lobby carrying someone else.
+He has his grandmother's phone, the one he's not supposed to have, held in both hands as if it were hot. He doesn't greet you. He turns the screen so you can see it. It's the WFFC Channel 6 clip, paused, a blurry shot of someone in a ruined lobby carrying someone else.
 
 "Is that you?" he says.
 

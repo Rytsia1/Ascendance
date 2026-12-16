@@ -1,6 +1,6 @@
 import type { SceneNode } from '../../types/scene';
 
-export type SceneChunkId = 'setup' | 'prologue' | 'chapter1' | 'hub' | 'chapter2';
+export type SceneChunkId = 'setup' | 'prologue' | 'chapter1' | 'hub' | 'chapter2' | 'chapter3';
 
 export interface SceneChunkManifestEntry {
   id: SceneChunkId;
@@ -111,7 +111,7 @@ export const CHAPTER_CHUNKS: Record<SceneChunkId, SceneChunkManifestEntry> = {
       'hub_investigate',
       'hub_dream_walk',
     ],
-    prefetchNext: ['chapter1', 'chapter2'],
+    prefetchNext: ['chapter1', 'chapter2', 'chapter3'],
     load: () => import('./hub').then((m) => m.HUB_SCENES),
   },
   chapter2: {
@@ -148,8 +148,52 @@ export const CHAPTER_CHUNKS: Record<SceneChunkId, SceneChunkManifestEntry> = {
       'ch2_checkpoint',
       'ch2_end_summary',
     ],
-    prefetchNext: ['hub'],
+    prefetchNext: ['chapter3', 'hub'],
     load: () => import('./act1/chapter2').then((m) => m.CHAPTER2_SCENES),
+  },
+  chapter3: {
+    id: 'chapter3',
+    sceneIds: [
+      'ch3_start',
+      'ch3_ldi_desk',
+      'ch3_mattias_lift',
+      'ch3_need_pressure',
+      'ch3_family_ask',
+      'ch3_okafor_night',
+      'ch3_friday_morning',
+      'ch3_third_street',
+      'ch3_lobby',
+      'ch3_masks_on',
+      'ch3_floor',
+      'ch3_jory',
+      'ch3_cardigan',
+      'ch3_corridor',
+      'ch3_annex',
+      'ch3_alarm',
+      'ch3_gale',
+      'ch3_fight',
+      'ch3_finish',
+      'ch3_staging',
+      'ch3_gus',
+      'ch3_spoils',
+      'ch3_stash',
+      'ch3_exit',
+      'ch3_alley',
+      'ch3_p1_enters',
+      'ch3_statement',
+      'ch3_after_street',
+      'ch3_halloway_street',
+      'ch3_money_evening',
+      'ch3_sal_pay',
+      'ch3_news_night',
+      'ch3_saturday_hollis',
+      'ch3_rent_morning',
+      'ch3_gray_suit',
+      'ch3_checkpoint',
+      'ch3_end_summary',
+    ],
+    prefetchNext: ['hub'],
+    load: () => import('./act1/chapter3').then((m) => m.CHAPTER3_SCENES),
   },
 };
 

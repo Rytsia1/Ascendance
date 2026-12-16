@@ -427,7 +427,19 @@ export type MemorySubject =
   | 'metanite'
   | 'dale'
   | 'hector'
-  | 'pierce';
+  | 'pierce'
+  | 'ldi'
+  | 'alder'
+  | 'hana'
+  | 'jory'
+  | 'rafe'
+  | 'ines'
+  | 'gus'
+  | 'crew'
+  | 'fairweather'
+  | 'p1'
+  | 'serrano_custody'
+  | 'bank';
 
 export type MemoryCategory =
   | 'mercy'
@@ -441,7 +453,9 @@ export type MemoryCategory =
   | 'extortion'
   | 'coverup'
   | 'vow'
-  | 'defiance';
+  | 'defiance'
+  | 'neglect'
+  | 'honesty';
 
 export type MemoryMethod =
   | 'violence'

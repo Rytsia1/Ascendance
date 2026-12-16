@@ -136,6 +136,35 @@ export const ACHIEVEMENTS: AchievementDefinition[] = [
       Boolean(s.flags['ch2_hollis_clinic']),
   },
   {
+    id: 'ch3_complete',
+    title: 'Midtown Desperation',
+    description: 'Survive Friday at Great Lakes Trust & Bancorp and complete Act I · Chapter 3.',
+    points: 15,
+    check: (s) => Boolean(s.flags['ch3_summary_reached']),
+  },
+  {
+    id: 'ch3_fairweather_saved',
+    title: 'Eleven-Fifty',
+    description: 'Step into the Annex and help Fairweather disable the suit—or put both sides down alive.',
+    points: 10,
+    check: (s) =>
+      s.flags['ch3_fight_lane'] === 'help' || s.flags['ch3_fight_lane'] === 'spare',
+  },
+  {
+    id: 'ch3_halloway_file',
+    title: "Off Precinct One's Copy",
+    description: 'Give Detective Halloway the gray door or the getaway sedan’s plate.',
+    points: 10,
+    check: (s) => Boolean(s.flags['ch3_hal_tell']) || Boolean(s.flags['ch3_plate_given']),
+  },
+  {
+    id: 'ch3_clean_exit',
+    title: 'Before Eleven-Forty',
+    description: 'Walk out of Great Lakes Trust at 11:38 with your cashed envelope intact.',
+    points: 10,
+    check: (s) => Boolean(s.flags['ch3_summary_reached']) && s.flags['ch3_in_bank'] === false,
+  },
+  {
     id: 'path_shifted',
     title: 'The Price of Becoming',
     description: 'Shift your True Alignment at a Chapter Checkpoint through sustained choices.',

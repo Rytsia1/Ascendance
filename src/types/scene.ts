@@ -94,8 +94,8 @@ export interface SceneNode {
   chapterNumber?: number;
   chapterTitle?: string;
   isCheckpoint?: boolean;
-  lockUndo?: boolean;
-  lockSaveLoad?: boolean;
+  lockUndo?: boolean | ((state: GameState) => boolean);
+  lockSaveLoad?: boolean | ((state: GameState) => boolean);
   heading?: string | ((state: GameState) => string);
   paragraphs: (state: GameState) => string[];
   choices?: ChoiceOption[];

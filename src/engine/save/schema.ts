@@ -438,6 +438,18 @@ export const MemorySubjectSchema = z.enum([
   'dale',
   'hector',
   'pierce',
+  'ldi',
+  'alder',
+  'hana',
+  'jory',
+  'rafe',
+  'ines',
+  'gus',
+  'crew',
+  'fairweather',
+  'p1',
+  'serrano_custody',
+  'bank',
 ]);
 
 export const MemoryCategorySchema = z.enum([
@@ -453,6 +465,8 @@ export const MemoryCategorySchema = z.enum([
   'coverup',
   'vow',
   'defiance',
+  'neglect',
+  'honesty',
 ]);
 
 export const MemoryMethodSchema = z.enum([
