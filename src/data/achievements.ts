@@ -165,6 +165,20 @@ export const ACHIEVEMENTS: AchievementDefinition[] = [
     check: (s) => Boolean(s.flags['ch3_summary_reached']) && s.flags['ch3_in_bank'] === false,
   },
   {
+    id: 'ch3_arc_breaker',
+    title: 'Cold Vents',
+    description: 'Shut down Ines’s overheated Gunmetal Arc-Suit in combat inside the Great Lakes Trust Annex.',
+    points: 10,
+    check: (s) => Boolean(s.flags['ch3_ines_beaten']),
+  },
+  {
+    id: 'ch3_annex_champion',
+    title: 'Last One Standing in Row Three',
+    description: 'Win both phases of the Annex clash against Ines and Fairweather.',
+    points: 15,
+    check: (s) => Boolean(s.flags['ch3_annex_both_beaten']),
+  },
+  {
     id: 'path_shifted',
     title: 'The Price of Becoming',
     description: 'Shift your True Alignment at a Chapter Checkpoint through sustained choices.',
@@ -189,7 +203,11 @@ export const ACHIEVEMENTS: AchievementDefinition[] = [
     description: 'Use Telepathy mid-combat to expose an enemy’s armor weakness and escape route.',
     points: 10,
     check: (s) =>
-      Boolean(s.flags['sledge_escape_route_known']) || Boolean(s.flags['ironjack_drop_known']),
+      Boolean(s.flags['sledge_escape_route_known']) ||
+      Boolean(s.flags['ironjack_drop_known']) ||
+      Boolean(s.flags['rafe_knee_known']) ||
+      Boolean(s.flags['ines_vents_known']) ||
+      Boolean(s.flags['fairweather_breath_known']),
   },
   {
     id: 'dream_walker',

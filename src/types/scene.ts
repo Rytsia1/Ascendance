@@ -65,6 +65,7 @@ export interface EnemyDefinition {
 
 export interface CombatSceneConfig {
   enemyId: string;
+  initialHpFraction?: number;
   canSurrenderOrParley?: boolean;
   victorySceneId: string;
   defeatSceneId: string;

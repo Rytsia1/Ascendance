@@ -10,6 +10,8 @@ import {
 } from '../engine/storyEngine';
 import { hasMemory } from '../engine/memory';
 import { parseAndRecoverSave } from '../engine/saveManager';
+import { ENEMIES } from '../data/enemies';
+import { resolveCombatTurn } from '../engine/combat';
 import type { GameState, PowerOriginId } from '../types/gameState';
 import type { SceneNode } from '../types/scene';
 import type { LdiDivisionId } from '../data/scenes/act1/chapter2/rescueEngine';
@@ -47,12 +49,25 @@ const ALL_LDI_DIVISIONS: LdiDivisionId[] = [
 const ALWAYS_LOCKED_CH3_SCENES = [
   'ch3_floor',
   'ch3_jory',
+  'ch3_jory_combat',
+  'ch3_jory_combat_win',
+  'ch3_jory_combat_defeat',
+  'ch3_jory_combat_parley',
   'ch3_cardigan',
   'ch3_corridor',
   'ch3_annex',
   'ch3_alarm',
   'ch3_gale',
   'ch3_fight',
+  'ch3_annex_ines_combat',
+  'ch3_annex_ines_victory',
+  'ch3_annex_fairweather_combat',
+  'ch3_annex_fairweather_victory',
+  'ch3_annex_fairweather_parley',
+  'ch3_annex_fairweather_defeat',
+  'ch3_annex_fairweather_kill_combat',
+  'ch3_annex_kill_victory',
+  'ch3_annex_combat_defeat',
   'ch3_finish',
   'ch3_staging',
   'ch3_gus',
@@ -60,6 +75,10 @@ const ALWAYS_LOCKED_CH3_SCENES = [
   'ch3_stash',
   'ch3_exit',
   'ch3_alley',
+  'ch3_alley_combat',
+  'ch3_alley_combat_win',
+  'ch3_alley_combat_defeat',
+  'ch3_alley_combat_parley',
   'ch3_p1_enters',
 ] as const;
 
@@ -83,11 +102,11 @@ function pick(
 }
 
 describe('Act I · Chapter 3: Midtown Desperation', () => {
-  it('registers all 37 scenes, enforces dynamic Undo/Save-Load locks, covers Appendices B/C/D/F, and patches Ch2 media continuity', async () => {
+  it('registers all 54 scenes, enforces dynamic Undo/Save-Load locks, covers Appendices B/C/D/F, and patches Ch2 media continuity', async () => {
     const registry = await loadAllScenes();
     const ch3Ids = CHAPTER_CHUNKS.chapter3.sceneIds;
 
-    expect(ch3Ids).toHaveLength(37);
+    expect(ch3Ids).toHaveLength(54);
     for (const id of ch3Ids) {
       expect(KNOWN_SCENE_IDS.has(id)).toBe(true);
       expect(registry[id]).toBeDefined();
@@ -259,9 +278,20 @@ describe('Act I · Chapter 3: Midtown Desperation', () => {
     expect(s.flags['ch3_brighella_silent']).toBe(true);
 
     s = pick(s, registry, 'ch3_fight_help');
+    expect(s.currentSceneId).toBe('ch3_annex_ines_combat');
+    expect(s.activeCombat?.enemyId).toBe('ines_arc_suit');
+    expect(s.activeCombat!.enemyHp).toBeLessThan(s.activeCombat!.enemyMaxHp);
+    expect(s.activeCombat?.canSurrenderOrParley).toBe(false);
+
+    // Win Phase 1 vs Ines Arc-Suit -> Help victory -> ch3_finish
+    s = transitionToScene(s, s.activeCombat!.victorySceneId, registry, false);
+    expect(s.currentSceneId).toBe('ch3_annex_ines_victory');
     expect(s.flags['ch3_fight_lane']).toBe('help');
     expect(s.flags['ch3_hero_state']).toBe('conscious');
     expect(s.flags['ch3_hero_saw_player']).toBe(true);
+    expect(s.unlockedAchievements).toContain('ch3_arc_breaker');
+    s = pick(s, registry, 'ch3_annex_ines_to_finish');
+    expect(s.currentSceneId).toBe('ch3_finish');
 
     s = pick(s, registry, 'ch3_help_helm');
     expect(s.flags['ch3_ines_state']).toBe('arrested');
@@ -306,10 +336,21 @@ describe('Act I · Chapter 3: Midtown Desperation', () => {
     k = transitionToScene(k, 'ch3_fight', registry, false);
 
     k = pick(k, registry, 'ch3_fight_kill');
+    expect(k.currentSceneId).toBe('ch3_annex_ines_combat');
+    k = transitionToScene(k, k.activeCombat!.victorySceneId, registry, false);
+    k = pick(k, registry, 'ch3_annex_to_fairweather_kill');
+    expect(k.currentSceneId).toBe('ch3_annex_fairweather_kill_combat');
+    expect(k.activeCombat?.enemyId).toBe('fairweather_courier');
+    expect(k.activeCombat?.canSurrenderOrParley).toBe(false);
+    k = transitionToScene(k, k.activeCombat!.victorySceneId, registry, false);
+    expect(k.currentSceneId).toBe('ch3_annex_kill_victory');
     expect(k.flags['ch3_hero_state']).toBe('dead');
     expect(k.flags['ch3_ines_state']).toBe('dead');
     expect(hasMemory(k, 'ch3_hero_killed')).toBe(true);
     expect(hasMemory(k, 'ch3_crew_killed')).toBe(true);
+    expect(k.unlockedAchievements).toContain('ch3_annex_champion');
+    k = pick(k, registry, 'ch3_annex_kill_continue');
+    expect(k.currentSceneId).toBe('ch3_finish');
 
     k = pick(k, registry, 'ch3_finish_kill_continue');
     expect(k.currentSceneId).toBe('ch3_staging');
@@ -429,5 +470,110 @@ describe('Act I · Chapter 3: Midtown Desperation', () => {
     expect(mattiasProse).toContain('butterfly bandage');
     expect(mattiasProse).not.toMatch(/\bfolks\b/i);
     expect(mattiasProse).not.toMatch(/\bfriend\b/i);
+
+    // Verify all 3 Chapter 3 enemy definitions obey Appendix E
+    const ch3EnemyText = [ENEMIES.rafe_enforcer, ENEMIES.ines_arc_suit, ENEMIES.fairweather_courier]
+      .flatMap((e) => [
+        e.name,
+        e.title,
+        e.armorDescription,
+        e.openingLine,
+        e.telepathyIntel?.revealLog ?? '',
+        ...e.attackDescriptions,
+        ...e.rangedDescriptions,
+      ])
+      .join('\n');
+    expect(ch3EnemyText).not.toMatch(/\b(serrano|atlas|knightmare|metanite)\b/i);
+  });
+
+  it('supports interactive combat, fail-forward defeats, and contextual Parley across Lobby, 2-phase Annex, and Alley', async () => {
+    const registry = await loadAllScenes();
+
+    // 1. Lobby fight vs Rafe: full HP, Parley enabled, Win grants pistol, Defeat fails forward at 25% HP
+    let lobby = createInitialGameState();
+    lobby = transitionToScene(lobby, 'ch3_jory', registry, false);
+    lobby = pick(lobby, registry, 'ch3_jory_fight');
+    expect(lobby.currentSceneId).toBe('ch3_jory_combat');
+    expect(lobby.activeCombat?.enemyId).toBe('rafe_enforcer');
+    expect(lobby.activeCombat?.enemyHp).toBe(lobby.activeCombat?.enemyMaxHp);
+    expect(lobby.activeCombat?.canSurrenderOrParley).toBe(true);
+
+    // Parley resolution via combat engine (high Charisma + Psyche passes DC)
+    const parleyState = structuredClone(lobby);
+    parleyState.personality.charismatic = 80;
+    parleyState.attributes.psyche = 45;
+    const parleyRes = resolveCombatTurn(parleyState, 'attempt_parley');
+    expect(parleyRes.status).toBe('parley');
+    if (parleyRes.status === 'parley') {
+      expect(parleyRes.nextSceneId).toBe('ch3_jory_combat_parley');
+    }
+
+    // Lobby Win & Defeat fail-forward
+    const lobbyWin = transitionToScene(lobby, 'ch3_jory_combat_win', registry, false);
+    expect(lobbyWin.flags['ch3_has_pistol']).toBe(true);
+    expect(pick(lobbyWin, registry, 'ch3_jory_win_continue').currentSceneId).toBe('ch3_cardigan');
+
+    const lobbyLoss = transitionToScene(lobby, 'ch3_jory_combat_defeat', registry, false);
+    expect(lobbyLoss.hp).toBeGreaterThanOrEqual(8);
+    expect(lobbyLoss.flags['ch3_jory_fired']).toBe(true);
+    expect(pick(lobbyLoss, registry, 'ch3_jory_defeat_continue').currentSceneId).toBe('ch3_cardigan');
+
+    // 2. Annex Spare 2-phase duel (Ines 60% HP -> Fairweather 60% HP, Parley enabled on Phase 2)
+    let spare = createInitialGameState();
+    spare = transitionToScene(spare, 'ch3_fight', registry, false);
+    spare = pick(spare, registry, 'ch3_fight_spare');
+    expect(spare.currentSceneId).toBe('ch3_annex_ines_combat');
+    expect(spare.activeCombat!.enemyHp).toBe(Math.round(spare.activeCombat!.enemyMaxHp * 0.6));
+
+    // Phase 1 defeat fails forward cleanly to Wait lane
+    const p1Defeat = transitionToScene(spare, 'ch3_annex_combat_defeat', registry, false);
+    expect(p1Defeat.flags['ch3_fight_lane']).toBe('wait');
+    expect(p1Defeat.flags['ch3_case41']).toBe('crew');
+    expect(p1Defeat.hp).toBeGreaterThanOrEqual(8);
+
+    // Phase 1 win -> Phase 2 vs Fairweather (60% HP, Parley ON)
+    spare = transitionToScene(spare, 'ch3_annex_ines_victory', registry, false);
+    spare = pick(spare, registry, 'ch3_annex_to_fairweather_spare');
+    expect(spare.currentSceneId).toBe('ch3_annex_fairweather_combat');
+    expect(spare.activeCombat?.enemyId).toBe('fairweather_courier');
+    expect(spare.activeCombat!.enemyHp).toBe(Math.round(spare.activeCombat!.enemyMaxHp * 0.6));
+    expect(spare.activeCombat?.canSurrenderOrParley).toBe(true);
+
+    // Phase 2 Parley pivots cleanly into Help lane
+    const fwParley = transitionToScene(spare, 'ch3_annex_fairweather_parley', registry, false);
+    expect(fwParley.flags['ch3_fight_lane']).toBe('help');
+    expect(fwParley.flags['ch3_hero_state']).toBe('conscious');
+
+    // Phase 2 Defeat fails forward with Ines still arrested
+    const fwDefeat = transitionToScene(spare, 'ch3_annex_fairweather_defeat', registry, false);
+    expect(fwDefeat.flags['ch3_ines_state']).toBe('arrested');
+    expect(fwDefeat.hp).toBeGreaterThanOrEqual(8);
+
+    // Phase 2 Victory completes Spare lane and unlocks ch3_annex_champion
+    const fwWin = transitionToScene(spare, 'ch3_annex_fairweather_victory', registry, false);
+    expect(fwWin.flags['ch3_hero_state']).toBe('unconscious');
+    expect(fwWin.unlockedAchievements).toContain('ch3_annex_champion');
+    expect(pick(fwWin, registry, 'ch3_annex_spare_continue').currentSceneId).toBe('ch3_finish');
+
+    // 3. Alley interception vs Rafe (80% HP, Parley ON)
+    let alley = createInitialGameState();
+    alley.flags['ch3_fight_lane'] = 'wait';
+    alley = transitionToScene(alley, 'ch3_alley', registry, false);
+    alley = pick(alley, registry, 'ch3_alley_fight');
+    expect(alley.currentSceneId).toBe('ch3_alley_combat');
+    expect(alley.activeCombat?.enemyId).toBe('rafe_enforcer');
+    expect(alley.activeCombat!.enemyHp).toBe(Math.round(alley.activeCombat!.enemyMaxHp * 0.8));
+    expect(alley.activeCombat?.canSurrenderOrParley).toBe(true);
+
+    let alleyWin = transitionToScene(alley, 'ch3_alley_combat_win', registry, false);
+    expect(alleyWin.flags['ch3_rafe_captured_alley']).toBe(true);
+    expect(alleyWin.flags['ch3_plate_partial']).toBe(true);
+    alleyWin = pick(alleyWin, registry, 'ch3_alley_win_continue');
+    expect(alleyWin.currentSceneId).toBe('ch3_p1_enters');
+    expect(registry.ch3_p1_enters.paragraphs(alleyWin).join('\n')).toContain('Rafe');
+
+    const alleyLoss = transitionToScene(alley, 'ch3_alley_combat_defeat', registry, false);
+    expect(alleyLoss.hp).toBeGreaterThanOrEqual(8);
+    expect(alleyLoss.flags['ch3_plate_partial']).toBe(true);
   });
 });

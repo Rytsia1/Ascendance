@@ -1188,6 +1188,17 @@ export const CHAPTER3_OPENING_AND_BANK_SCENES: Record<string, SceneNode> = {
         nextSceneId: 'ch3_cardigan',
       },
       {
+        id: 'ch3_jory_fight',
+        label:
+          "Don't wait for the kid's finger to slip. Rush Jory's gun hand—and take Rafe head-on when he steps in.",
+        effect: (s) => {
+          if (boolFlag(s, 'ch3_masked')) {
+            s.flags['ch3_mask_slipped'] = true;
+          }
+        },
+        nextSceneId: 'ch3_jory_combat',
+      },
+      {
         id: 'ch3_jory_stay',
         label: 'Say nothing. Keep your face on the carpet.',
         effect: (s) => {

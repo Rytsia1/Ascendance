@@ -230,7 +230,12 @@ export function useGameEngine(onResetUiPanel?: () => void) {
         return;
       }
       if (outcome.status === 'ongoing') {
-        pushUndo(gameState);
+        const active = getLoadedScene(gameState.currentSceneId);
+        if (isSceneUndoLocked(active, gameState)) {
+          setUndoStack([]);
+        } else {
+          pushUndo(gameState);
+        }
         saveAutoSave(working);
         setGameState(working);
         return;
@@ -241,14 +246,14 @@ export function useGameEngine(onResetUiPanel?: () => void) {
         const snapshot = cloneGameState(gameState);
         const target = outcome.nextSceneId ?? 'hub_main';
         const next = await transitionToSceneAsync(working, target, true);
-        pushUndo(snapshot);
+        commitTransitionHistory(snapshot, next);
         setGameState(next);
         scrollToTop();
       } finally {
         setIsTransitioning(false);
       }
     },
-    [gameState, isTransitioning, pushUndo],
+    [gameState, isTransitioning, pushUndo, commitTransitionHistory],
   );
 
   const undo = useCallback(() => {

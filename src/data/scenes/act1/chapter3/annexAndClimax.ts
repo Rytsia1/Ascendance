@@ -1,6 +1,5 @@
 import type { SceneNode } from '../../../../types/scene';
 import { recordHiddenMemory } from '../../../../engine/memory';
-import { recordAlignmentAction } from '../../../../engine/stats';
 import {
   boolFlag,
   getLdiDivision,
@@ -188,126 +187,27 @@ export const CHAPTER3_ANNEX_AND_CLIMAX_SCENES: Record<string, SceneNode> = {
       },
       {
         id: 'ch3_fight_help',
-        label: 'Go to the woman in the doorway. Get her up and get her out.',
+        label: 'Go to the woman in the doorway. Get her up and stop the suit.',
         effect: (s) => {
           s.flags['ch3_fight_lane'] = 'help';
-          s.flags['ch3_hero_state'] = 'conscious';
-          s.flags['ch3_hero_saw_player'] = true;
-          s.flags['ch3_gus_state'] = 'escaped';
-          s.flags['ch3_public_read'] = 'helper';
-          recordAlignmentAction(s, {
-            axis: 'hero',
-            amount: 6,
-            visibility: 'witnessed_public',
-            sceneId: 'ch3_fight',
-          });
-          recordHiddenMemory(s, {
-            id: 'ch3_hero_helped',
-            subject: 'fairweather',
-            category: 'loyalty',
-            visibility: 'witnessed',
-            sentiment: 'positive',
-            method: 'vigilantism',
-            rumorChannels: ['street'],
-            summary: 'crossed the Annex aisle, shut down Ines’s overheated suit, and pulled Fairweather clear',
-            sceneId: 'ch3_fight',
-            actNumber: CH3_ACT,
-            chapterNumber: CH3_NUM,
-            rippleEcho:
-              'From an ER curtain at Mercy, Fairweather tells a nurse that a stranger in the wrong room knew exactly where to hit the vents.',
-          });
-          s.narrativeFeed.push(
-            'You cross the aisle on your knees. The woman\'s hand closes on your sleeve before you reach her. She doesn\'t ask who you are. "Her back," she says, through the blood. "The vents. They\'re what\'s hot." Then, because it\'s all she has left: "Please."',
-            "You do it with what you have. The sound the suit makes isn't a death. It's a refrigerator being unplugged in an empty house. It goes quiet all at once, and the steam stops, and the thing in the aisle sits down on its own weight. Rafe doesn't fight you. He lets go of the helm and looks at his hands.",
-          );
         },
-        nextSceneId: 'ch3_finish',
+        nextSceneId: 'ch3_annex_ines_combat',
       },
       {
         id: 'ch3_fight_spare',
         label: 'End it. Put them both down and leave them breathing.',
         effect: (s) => {
           s.flags['ch3_fight_lane'] = 'spare';
-          s.flags['ch3_hero_state'] = 'unconscious';
-          s.flags['ch3_ines_state'] = 'arrested';
-          s.flags['ch3_gus_state'] = 'escaped';
-          if (!boolFlag(s, 'ch3_masked')) {
-            s.flags['ch3_rafe_knows_face'] = true;
-          }
-          recordAlignmentAction(s, {
-            axis: 'vigilante',
-            amount: 5,
-            visibility: 'secret',
-            sceneId: 'ch3_fight',
-          });
-          recordHiddenMemory(s, {
-            id: 'ch3_hero_spared',
-            subject: 'fairweather',
-            category: 'mercy',
-            visibility: 'witnessed',
-            sentiment: 'neutral',
-            method: 'vigilantism',
-            rumorChannels: [],
-            summary: 'dropped both Fairweather and Ines in the Annex and left them breathing',
-            sceneId: 'ch3_fight',
-            actNumber: CH3_ACT,
-            chapterNumber: CH3_NUM,
-            rippleEcho:
-              'In the back of a transport van, Rafe sits with his wrists cuffed and keeps one face locked behind his eyes without speaking a word to Precinct One.',
-          });
-          s.narrativeFeed.push(
-            "You go in low, between the two of them. It takes less than you'd think. Both go down the way anyone goes down who has already been spent, with something like relief. The woman slides along the frame and lies still with her eyes shut. The suit lowers itself the last foot, and the steam lets out one long breath, and the crack in the helm stops ticking. You find the pulse in the one neck you can reach. It's there.",
-          );
         },
-        nextSceneId: 'ch3_finish',
+        nextSceneId: 'ch3_annex_ines_combat',
       },
       {
         id: 'ch3_fight_kill',
         label: "Pick up what's on the floor.",
         effect: (s) => {
           s.flags['ch3_fight_lane'] = 'kill';
-          s.flags['ch3_hero_state'] = 'dead';
-          s.flags['ch3_ines_state'] = 'dead';
-          recordAlignmentAction(s, {
-            axis: 'villain',
-            amount: 8,
-            visibility: 'secret',
-            sceneId: 'ch3_fight',
-          });
-          recordHiddenMemory(s, {
-            id: 'ch3_hero_killed',
-            subject: 'fairweather',
-            category: 'cruelty',
-            visibility: 'secret',
-            sentiment: 'negative',
-            method: 'violence',
-            rumorChannels: [],
-            summary: 'ended Fairweather in the quiet back room of Great Lakes Trust',
-            sceneId: 'ch3_fight',
-            actNumber: CH3_ACT,
-            chapterNumber: CH3_NUM,
-            rippleEcho:
-              'A courier bicycle leans untouched against the wet brick at the mouth of the Third Street alley long after the tape comes down.',
-          });
-          recordHiddenMemory(s, {
-            id: 'ch3_crew_killed',
-            subject: 'crew',
-            category: 'cruelty',
-            visibility: 'secret',
-            sentiment: 'negative',
-            method: 'violence',
-            rumorChannels: [],
-            summary: 'ended Ines, Rafe, and Jory in the Annex behind the vault',
-            sceneId: 'ch3_fight',
-            actNumber: CH3_ACT,
-            chapterNumber: CH3_NUM,
-          });
-          s.narrativeFeed.push(
-            'You pick up what\'s on the floor. It\'s warm from the air in here, and heavier than it looks. You\'ll think about that later. You don\'t hurry. Jory sees you first. He says "Hey—" and nothing after it.',
-            "What happens next has an order. You won't remember the order, only that there was one. There are four sounds. The fifth is the wind, finishing, taking the last of itself out of the room, and the folders beginning to come down.",
-          );
         },
-        nextSceneId: 'ch3_finish',
+        nextSceneId: 'ch3_annex_ines_combat',
       },
     ],
   },
@@ -1080,6 +980,11 @@ export const CHAPTER3_ANNEX_AND_CLIMAX_SCENES: Record<string, SceneNode> = {
         nextSceneId: 'ch3_p1_enters',
       },
       {
+        id: 'ch3_alley_fight',
+        label: "Don't let the sedan leave. Step out of the doorway and cut Rafe off before he gets in.",
+        nextSceneId: 'ch3_alley_combat',
+      },
+      {
         id: 'ch3_alley_back',
         label: "Go back inside. Don't carry any of it.",
         effect: (s) => {
@@ -1103,7 +1008,8 @@ export const CHAPTER3_ANNEX_AND_CLIMAX_SCENES: Record<string, SceneNode> = {
     heading: '12:04 p.m.',
     onEnter: (s) => {
       const lane = strFlag(s, 'ch3_fight_lane', 'wait');
-      s.flags['ch3_public_read'] = lane === 'help' ? 'helper' : 'unseen';
+      s.flags['ch3_public_read'] =
+        lane === 'help' || boolFlag(s, 'ch3_rafe_captured_alley') ? 'helper' : 'unseen';
 
       const carrying = strFlag(s, 'ch3_stash') === 'carry';
       const searched =
@@ -1142,6 +1048,11 @@ export const CHAPTER3_ANNEX_AND_CLIMAX_SCENES: Record<string, SceneNode> = {
         lines.push(
           'Two paramedics go down the corridor at a trot with a stretcher and come back slower. Under the blanket there\'s a gray windbreaker, reflective piping at the cuff, a hand hanging off the edge. "She\'s alive," a paramedic says, to no one. "Collarbone. Head." The lieutenant says "Good," and makes it sound like a detail.',
         );
+        if (boolFlag(s, 'ch3_rafe_captured_alley')) {
+          lines.push(
+            'A minute later, two patrolmen haul a big man in a torn canvas work jacket in from the alley mouth in handcuffs—Rafe, bruised around the jaw and saying nothing while the sedan that left him behind is already miles down Fourth.',
+          );
+        }
       } else if (lane === 'help' || lane === 'spare') {
         lines.push(
           `They bring them out one at a time. A woman in a gray windbreaker on a stretcher, blood dried to her chin, eyes shut. A second stretcher with a woman in a dented gray shell that's been cut open down the front. A big man in a work jacket walks between two officers in handcuffs, a black mask in his hand. He doesn't look at the floor. He looks once at you, and away.${masked ? ` He looks at ${costume}, and away.` : " It's enough."}`,

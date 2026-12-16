@@ -15,13 +15,26 @@ export function startCombatEncounter(
   const profile = getDifficultyCombatProfile(state.difficulty);
   const mult = profile.statMultiplier;
   const scaledHp = scaleEnemyStat(enemy.maxHp, mult);
+  const hasFraction =
+    typeof config.initialHpFraction === 'number' &&
+    config.initialHpFraction > 0 &&
+    config.initialHpFraction < 1;
+  const startHp = hasFraction
+    ? Math.max(1, Math.round(scaledHp * config.initialHpFraction!))
+    : scaledHp;
+  const openingLog = hasFraction
+    ? [
+        enemy.openingLine,
+        `${enemy.name} enters the clash already bruised and spending reserves (${startHp}/${scaledHp} HP).`,
+      ]
+    : [enemy.openingLine];
 
   const combat: ActiveCombatState = {
     enemyId: enemy.id,
     enemyName: enemy.name,
     enemyTitle: enemy.title,
     enemyPronouns: enemy.pronouns,
-    enemyHp: scaledHp,
+    enemyHp: startHp,
     enemyMaxHp: scaledHp,
     enemyArmor: scaleEnemyStat(enemy.armor, mult, true),
     enemyArmorDescription: enemy.armorDescription,
@@ -50,7 +63,7 @@ export function startCombatEncounter(
     superRayCharged: false,
     timeRewindUsed: false,
     canSurrenderOrParley: Boolean(config.canSurrenderOrParley && config.parleySceneId),
-    combatLog: [enemy.openingLine],
+    combatLog: openingLog,
     victorySceneId: config.victorySceneId,
     defeatSceneId: config.defeatSceneId,
     parleySceneId: config.parleySceneId,
