@@ -20,6 +20,7 @@ import {
   getLivingFamilyMembers,
   recordAlignmentAction,
 } from '../../../engine/stats';
+import { STARTING_MELEE_WEAPONS, STARTING_RANGED_WEAPONS } from '../../gear';
 import { recordHiddenMemory } from '../../../engine/memory';
 import {
   getCodaVoiceLine,
@@ -2169,7 +2170,116 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
           ? 'AllForOne Active: Powers from all 10 Power Origins are unlocked for your build.'
           : 'You can reset your selections at any time before confirming.',
     ],
-    powerForgeNextSceneId: 'prologue_first_night',
+    powerForgeNextSceneId: 'prologue_starting_melee',
+  },
+
+  prologue_starting_melee: {
+    id: 'prologue_starting_melee',
+    actNumber: 1,
+    chapterNumber: 0,
+    chapterTitle: 'Prologue: Starting Loadout',
+    heading: 'Close-Quarters Gear (Melee)',
+    paragraphs: (s) => {
+      if (s.meleeWeapon) {
+        return [
+          `Your close-quarters weapon slot is already filled by the ${s.meleeWeapon.name} (STR + ${s.meleeWeapon.damageBonus}) you built in the Power Forge.`,
+          'You can only carry one melee weapon at a time. Continue on to decide whether you also carry a handheld ranged weapon.',
+        ];
+      }
+      const lines = [
+        'Powers are only half of staying alive in Fairfield City. Before the night gets away from you, you take stock of what you keep within reach if a confrontation turns physical.',
+        'You can only carry one melee weapon at a time (you can always swap or upgrade later at Ironworks Armory).',
+      ];
+      if (s.powers.channelMelee) {
+        lines.push(
+          'Energy-Channeled Melee Active: Choosing a melee weapon now lets you immediately infuse it for +20 bonus melee damage in combat.',
+        );
+      }
+      return lines;
+    },
+    choices: [
+      {
+        id: 'starting_melee_keep_inventor',
+        label: (s) =>
+          `Keep your ${s.meleeWeapon?.name ?? 'crafted melee weapon'} and move on to ranged gear.`,
+        visible: (s) => Boolean(s.meleeWeapon),
+        hint: (s) => ({
+          kind: 'power',
+          label: `Melee Slot Filled · STR + ${s.meleeWeapon?.damageBonus ?? 0}`,
+        }),
+        nextSceneId: 'prologue_starting_ranged',
+      },
+      ...STARTING_MELEE_WEAPONS.map((opt) => ({
+        id: `loadout_${opt.id}`,
+        label: opt.label,
+        visible: (s: GameState) => !s.meleeWeapon,
+        hint: (s: GameState) => ({
+          kind: 'stat' as const,
+          label: s.powers.channelMelee
+            ? `${opt.hintLabel} (+20 Channeled)`
+            : opt.hintLabel,
+        }),
+        effect: (s: GameState) => {
+          s.meleeWeapon = { ...opt.weapon };
+          s.narrativeFeed.push(opt.narrativePickup);
+        },
+        nextSceneId: 'prologue_starting_ranged',
+      })),
+      {
+        id: 'starting_melee_none',
+        label: 'No melee weapon — I rely on my fists, agility, or awakened powers.',
+        visible: (s) => !s.meleeWeapon,
+        hint: { kind: 'stat', label: 'Unarmed · Melee Slot Open' },
+        nextSceneId: 'prologue_starting_ranged',
+      },
+    ],
+  },
+
+  prologue_starting_ranged: {
+    id: 'prologue_starting_ranged',
+    actNumber: 1,
+    chapterNumber: 0,
+    chapterTitle: 'Prologue: Starting Loadout',
+    heading: 'Ranged Gear (Firearm or Bow)',
+    paragraphs: (s) => {
+      const lines = [
+        'Next, you weigh whether to keep a handheld ranged weapon on hand—either a firearm or a bow/crossbow. You can only carry one general ranged weapon at a time (you can swap or upgrade later at Ironworks Armory).',
+      ];
+      if (s.powerOrigin === 'inventor' && s.powers.rayName) {
+        lines.push(
+          `Your ${s.powers.rayName} occupies your Inventor mounted-weapon slot. Separately, you may still carry one handheld firearm or bow/crossbow—or travel light without one.`,
+        );
+      }
+      if (s.powers.channelRanged) {
+        lines.push(
+          'Energy-Channeled Projectiles Active: Choosing either a firearm or a bow/crossbow lets you immediately infuse every shot for +20 bonus ranged damage in combat.',
+        );
+      }
+      return lines;
+    },
+    choices: [
+      ...STARTING_RANGED_WEAPONS.map((opt) => ({
+        id: `loadout_${opt.id}`,
+        label: opt.label,
+        hint: (s: GameState) => ({
+          kind: 'stat' as const,
+          label: s.powers.channelRanged
+            ? `${opt.hintLabel} (+20 Channeled)`
+            : opt.hintLabel,
+        }),
+        effect: (s: GameState) => {
+          s.rangedWeapon = { ...opt.weapon };
+          s.narrativeFeed.push(opt.narrativePickup);
+        },
+        nextSceneId: 'prologue_first_night',
+      })),
+      {
+        id: 'starting_ranged_none',
+        label: 'No handheld ranged weapon — I will rely on close range or my powers.',
+        hint: { kind: 'stat', label: 'No Ranged Weapon · Slot Open' },
+        nextSceneId: 'prologue_first_night',
+      },
+    ],
   },
 
   // ── SECTION 6: THE NIGHT ───────────────────────────────────────────────────

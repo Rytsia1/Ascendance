@@ -17,6 +17,12 @@ export function buyArmoryItem(state: GameState, itemId: string): { ok: boolean; 
   if (item.category === 'armor' && state.flags['bought_kevlar']) {
     return { ok: false, message: 'You already own the Ballistic Kevlar Jacket.' };
   }
+  if (item.weapon?.kind === 'melee' && state.meleeWeapon?.id === item.weapon.id) {
+    return { ok: false, message: `You already have the ${item.name} equipped.` };
+  }
+  if (item.weapon?.kind === 'ranged' && state.rangedWeapon?.id === item.weapon.id) {
+    return { ok: false, message: `You already have the ${item.name} equipped.` };
+  }
 
   state.money -= item.price;
   state.flags['bought_armory_gear'] = true;
@@ -24,11 +30,24 @@ export function buyArmoryItem(state: GameState, itemId: string): { ok: boolean; 
 
   if (item.weapon) {
     if (item.weapon.kind === 'melee') {
+      const prevName = state.meleeWeapon?.name;
       state.meleeWeapon = { ...item.weapon };
+      return {
+        ok: true,
+        message: prevName
+          ? `Equipped ${item.name} (replaced ${prevName}, -$${item.price}).`
+          : `Equipped ${item.name} (-$${item.price}).`,
+      };
     } else {
+      const prevName = state.rangedWeapon?.name;
       state.rangedWeapon = { ...item.weapon };
+      return {
+        ok: true,
+        message: prevName
+          ? `Equipped ${item.name} (replaced ${prevName}, -$${item.price}).`
+          : `Equipped ${item.name} (-$${item.price}).`,
+      };
     }
-    return { ok: true, message: `Equipped ${item.name} (-$${item.price}).` };
   }
   if (item.category === 'armor' && item.armorBonus) {
     state.powers.armorStrength += item.armorBonus;

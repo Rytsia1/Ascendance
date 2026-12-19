@@ -1,5 +1,142 @@
 import type { GameState, WeaponEquip } from '../types/gameState';
 
+export interface StartingWeaponOption {
+  id: string;
+  label: string;
+  hintLabel: string;
+  weapon: WeaponEquip;
+  narrativePickup: string;
+}
+
+export const STARTING_MELEE_WEAPONS: StartingWeaponOption[] = [
+  {
+    id: 'starting_knife',
+    label:
+      'A folding carbon-steel combat knife—light, concealable, and reliable when an alley closes in.',
+    hintLabel: 'Melee Weapon · STR + 4',
+    weapon: {
+      id: 'starting_knife',
+      name: 'folding combat knife',
+      damageBonus: 4,
+      kind: 'melee',
+    },
+    narrativePickup:
+      'You slide the folding combat knife into your jacket lining—quiet steel if a fight turns close.',
+  },
+  {
+    id: 'starting_baton',
+    label:
+      'A collapsible steel street baton—built to break holds and drop threats without drawing a blade.',
+    hintLabel: 'Melee Weapon · STR + 4',
+    weapon: {
+      id: 'starting_baton',
+      name: 'collapsible street baton',
+      damageBonus: 4,
+      kind: 'melee',
+    },
+    narrativePickup:
+      'You clip the collapsible baton to your belt—compact reach that hits far harder than bare knuckles.',
+  },
+  {
+    id: 'starting_escrima',
+    label:
+      'A pair of balanced hardwood escrima sticks—fast, bruising, and effortless to whip into motion.',
+    hintLabel: 'Melee Weapon · STR + 5',
+    weapon: {
+      id: 'starting_escrima',
+      name: 'balanced escrima sticks',
+      damageBonus: 5,
+      kind: 'melee',
+    },
+    narrativePickup:
+      'You strap the balanced escrima sticks across your bag—snappy close-quarters striking tools.',
+  },
+  {
+    id: 'starting_sword',
+    label:
+      'A tempered steel street katana—harder to conceal, but unmatched reach and cutting edge for a starter blade.',
+    hintLabel: 'Melee Weapon · STR + 6',
+    weapon: {
+      id: 'starting_sword',
+      name: 'tempered steel katana',
+      damageBonus: 6,
+      kind: 'melee',
+    },
+    narrativePickup:
+      'You wrap the tempered steel katana in dark canvas—serious reach if anyone steps inside your guard.',
+  },
+];
+
+export const STARTING_RANGED_WEAPONS: StartingWeaponOption[] = [
+  {
+    id: 'starting_handgun',
+    label:
+      'A compact 9mm revolver—loud, decisive firearm stopping power whenever you need distance.',
+    hintLabel: 'Firearm · AGI + 8',
+    weapon: {
+      id: 'starting_handgun',
+      name: 'compact 9mm revolver',
+      damageBonus: 8,
+      kind: 'ranged',
+      rangedClass: 'firearm',
+      ammoLabel: 'bullet',
+    },
+    narrativePickup:
+      'You check the cylinder on your compact 9mm revolver—solid firearm stopping power at range.',
+  },
+  {
+    id: 'starting_bow',
+    label:
+      'A collapsible recurve hunting bow and quiver—silent, permit-free, and ready for custom-crafted arrows later.',
+    hintLabel: 'Bow · AGI + 6 · Quiet & Upgradeable',
+    weapon: {
+      id: 'starting_bow',
+      name: 'recurve hunting bow',
+      damageBonus: 6,
+      kind: 'ranged',
+      rangedClass: 'bow',
+      ammoLabel: 'arrow',
+    },
+    narrativePickup:
+      'You string the recurve hunting bow and sling a slim quiver—quiet ranged precision without shell casings.',
+  },
+  {
+    id: 'starting_crossbow',
+    label:
+      'A compact street crossbow—heavier draw than a recurve bow, permit-free, and compatible with custom bolts.',
+    hintLabel: 'Crossbow (Bow) · AGI + 8 · Permit-Free',
+    weapon: {
+      id: 'starting_crossbow',
+      name: 'compact street crossbow',
+      damageBonus: 8,
+      kind: 'ranged',
+      rangedClass: 'bow',
+      ammoLabel: 'bolt',
+    },
+    narrativePickup:
+      'You lock a bolt across the compact street crossbow—steady, punchy ranged fire without a firearm trail.',
+  },
+];
+
+export const CRAFTED_ARROWHEAD_BONUS = 8;
+
+export function hasCraftedBowArrows(state: GameState): boolean {
+  return Boolean(state.rangedWeapon?.rangedClass === 'bow' && state.flags['crafted_tactical_arrows']);
+}
+
+export function getEffectiveRangedWeaponBonus(state: GameState): number {
+  if (!state.rangedWeapon) return 0;
+  return (
+    state.rangedWeapon.damageBonus +
+    (hasCraftedBowArrows(state) ? CRAFTED_ARROWHEAD_BONUS : 0) +
+    (state.powers.channelRanged ? 20 : 0)
+  );
+}
+
+export function getRangedWeaponClassLabel(weapon: WeaponEquip): string {
+  return weapon.rangedClass === 'bow' ? 'Bow / Crossbow' : 'Firearm';
+}
+
 export interface ShopItem {
   id: string;
   name: string;
@@ -47,9 +184,10 @@ export const ARMORY_ITEMS: ShopItem[] = [
       name: '9mm handgun',
       damageBonus: 12,
       kind: 'ranged',
+      rangedClass: 'firearm',
       ammoLabel: 'bullet',
     },
-    description: 'Reliable semi-automatic sidearm (Ranged Dmg: AGI + 12). Requires permit or bribe.',
+    description: 'Reliable semi-automatic sidearm (Firearm · Ranged Dmg: AGI + 12). Requires permit or bribe.',
   },
   {
     id: 'heavy_handgun',
@@ -62,9 +200,42 @@ export const ARMORY_ITEMS: ShopItem[] = [
       name: 'Valkyrie .45 tactical handgun',
       damageBonus: 18,
       kind: 'ranged',
+      rangedClass: 'firearm',
       ammoLabel: 'round',
     },
-    description: 'High-stopping-power tactical handgun (Ranged Dmg: AGI + 18). Requires permit or bribe.',
+    description: 'High-stopping-power tactical handgun (Firearm · Ranged Dmg: AGI + 18). Requires permit or bribe.',
+  },
+  {
+    id: 'compound_bow',
+    name: 'Tactical Compound Bow',
+    price: 350,
+    category: 'ranged',
+    requiresPermit: false,
+    weapon: {
+      id: 'compound_bow',
+      name: 'tactical compound bow',
+      damageBonus: 12,
+      kind: 'ranged',
+      rangedClass: 'bow',
+      ammoLabel: 'arrow',
+    },
+    description: 'High-tension carbon hunting bow (Bow · Ranged Dmg: AGI + 12). Permit-free & silent.',
+  },
+  {
+    id: 'combat_crossbow',
+    name: 'Precision Combat Crossbow',
+    price: 650,
+    category: 'ranged',
+    requiresPermit: false,
+    weapon: {
+      id: 'combat_crossbow',
+      name: 'precision combat crossbow',
+      damageBonus: 18,
+      kind: 'ranged',
+      rangedClass: 'bow',
+      ammoLabel: 'bolt',
+    },
+    description: 'Heavy-draw composite tactical crossbow (Bow · Ranged Dmg: AGI + 18). Permit-free.',
   },
   {
     id: 'kevlar_jacket',
@@ -158,6 +329,23 @@ export const CRAFTING_RECIPES: CraftingRecipe[] = [
       s.inventory.push('Ballistic HUD Visor');
       s.flags['crafted_visor'] = true;
       return `HUD Visor synchronized! Marksmanship is now ${s.skills.marksmanship}.`;
+    },
+  },
+  {
+    id: 'craft_tactical_arrows',
+    name: 'Shock & Explosive Arrowheads (+8 Bow / Crossbow Dmg)',
+    resourceCost: 12,
+    minInt: 15,
+    minEngineering: 15,
+    description:
+      'Machine micro-concussive shock tips for your bow or crossbow (+8 Ranged Dmg on all equipped bows/crossbows).',
+    isAvailable: (s) =>
+      s.rangedWeapon?.rangedClass === 'bow' && !s.flags['crafted_tactical_arrows'],
+    apply: (s) => {
+      s.flags['crafted_tactical_arrows'] = true;
+      s.inventory.push('Custom Shock & Explosive Arrowheads');
+      const weaponName = s.rangedWeapon?.name ?? 'bow';
+      return `Machined a quiver of Shock & Explosive Arrowheads! Your ${weaponName} now gains +${CRAFTED_ARROWHEAD_BONUS} bonus damage in combat.`;
     },
   },
   {

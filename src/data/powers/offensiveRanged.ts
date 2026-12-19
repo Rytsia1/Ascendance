@@ -192,6 +192,21 @@ export const OFFENSIVE_RANGED_POWERS: PowerDefinition[] = [
   },
   // Inventor Arm-Mounted Systems
   {
+    id: 'inventor_machine_gun',
+    name: 'Arm-Mounted Machine Gun (Dmg: 20)',
+    category: 'offensive',
+    cost: 20,
+    exclusiveGroup: 'ray_slot',
+    inventorOnly: true,
+    minIntelligence: 20,
+    summary: 'Compact high-cadence autocannon integrated into your forearm mount.',
+    apply: (s) => {
+      s.powers.rayName = 'arm-mounted machine gun';
+      s.powers.rayType = 'kinetic';
+      s.powers.rayDamage = 20;
+    },
+  },
+  {
     id: 'inventor_gauss',
     name: 'Wrist-Mounted Gauss Rifle (Dmg: 30)',
     category: 'offensive',
@@ -204,6 +219,21 @@ export const OFFENSIVE_RANGED_POWERS: PowerDefinition[] = [
       s.powers.rayName = 'arm-mounted Gauss rifle';
       s.powers.rayType = 'kinetic';
       s.powers.rayDamage = 30;
+    },
+  },
+  {
+    id: 'inventor_missile',
+    name: 'Back-Mounted Miniature Missile System (Dmg: 50)',
+    category: 'offensive',
+    cost: 75,
+    exclusiveGroup: 'ray_slot',
+    inventorOnly: true,
+    minIntelligence: 50,
+    summary: 'Shoulder-deployed micro-missile pod firing guided explosive salvos.',
+    apply: (s) => {
+      s.powers.rayName = 'miniature missile system';
+      s.powers.rayType = 'explosive';
+      s.powers.rayDamage = 50;
     },
   },
   {

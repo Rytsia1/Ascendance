@@ -160,4 +160,36 @@ describe('Power System, Origins & Cheat Codes', () => {
     expect(state.startingHeroPoints).toBe(400);
     expect(hardAch.check(state)).toBe(false);
   });
+
+  it('enforces single-slot exclusivity for Inventor melee weapons, natural/elemental melee powers, and Inventor mounted ranged systems', () => {
+    // 1. Inventor melee weapons share inventor_melee_slot (max 1)
+    const inv = createInitialGameState();
+    inv.powerOrigin = 'inventor';
+    inv.heroPointsRemaining = 1000;
+    inv.attributes.intelligence = 65;
+
+    expect(purchasePower(inv, 'inventor_saber').ok).toBe(true);
+    expect(inv.meleeWeapon?.id).toBe('hf_saber');
+    expect(purchasePower(inv, 'inventor_hammer').ok).toBe(false);
+    expect(purchasePower(inv, 'inventor_energy_sword').ok).toBe(false);
+
+    // 2. Inventor mounted ranged systems (Machine Gun, Gauss, Missile, Laser, Plasma) share ray_slot (max 1)
+    expect(purchasePower(inv, 'inventor_missile').ok).toBe(true);
+    expect(inv.powers.rayName).toBe('miniature missile system');
+    expect(inv.powers.rayType).toBe('explosive');
+    expect(inv.powers.rayDamage).toBe(50);
+
+    expect(purchasePower(inv, 'inventor_gauss').ok).toBe(false);
+    expect(purchasePower(inv, 'inventor_machine_gun').ok).toBe(false);
+    expect(purchasePower(inv, 'inventor_laser').ok).toBe(false);
+    expect(purchasePower(inv, 'inventor_plasma').ok).toBe(false);
+
+    // 3. Natural/elemental melee (claws + elemental blades) share elemental_weapon_slot (max 1)
+    const earth = createInitialGameState();
+    earth.powerOrigin = 'earth';
+    earth.heroPointsRemaining = 500;
+    expect(purchasePower(earth, 'claws').ok).toBe(true);
+    expect(purchasePower(earth, 'earth_hammer').ok).toBe(false);
+    expect(purchasePower(earth, 'metal_fists').ok).toBe(false);
+  });
 });

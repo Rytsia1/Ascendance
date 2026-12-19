@@ -23,6 +23,7 @@ export type PowerExclusiveGroup =
   | 'stun_slot'
   | 'slow_slot'
   | 'elemental_weapon_slot'
+  | 'inventor_melee_slot'
   | 'vampiric_touch_slot'
   | 'vampiric_ray_slot'
   | 'berserk_slot'

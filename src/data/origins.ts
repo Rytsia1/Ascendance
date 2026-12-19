@@ -193,7 +193,7 @@ export const POWER_ORIGINS: PowerOriginDefinition[] = [
       'inventor_suit_10', 'inventor_suit_20', 'inventor_suit_30', 'inventor_suit_40',
       'resist_fire', 'resist_electricity', 'resist_acid', 'resist_ultrasound',
       'inventor_saber', 'inventor_hammer', 'inventor_energy_sword',
-      'inventor_gauss', 'inventor_laser', 'inventor_plasma',
+      'inventor_machine_gun', 'inventor_gauss', 'inventor_missile', 'inventor_laser', 'inventor_plasma',
       'slow_stasis', 'stun_grenades',
       'targeting_1', 'targeting_2', 'targeting_3',
       'innate_engineering', 'materials_mastery', 'enhanced_learning', 'discover_weak_point', 'photo_memory', 'night_vision',

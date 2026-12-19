@@ -1,5 +1,6 @@
 import type { GameState } from '../../types/gameState';
 import { ENEMIES } from '../../data/enemies';
+import { getEffectiveRangedWeaponBonus, hasCraftedBowArrows } from '../../data/gear';
 import { damageHp, getPronouns, healHp, recordAlignmentAction } from '../stats';
 import {
   applyDamageToEnemy,
@@ -95,9 +96,11 @@ export function resolvePlayerAction(
         const score = state.skills.marksmanship + accBonus;
         const quality = evaluateHitQuality(score, effEnemyAgi, 1, 0.6);
         const rawDmg = Math.round(
-          (state.attributes.agility + weapon.damageBonus + (p.channelRanged ? 20 : 0)) *
-            exposedMult,
+          (state.attributes.agility + getEffectiveRangedWeaponBonus(state)) * exposedMult,
         );
+        const isBow = weapon.rangedClass === 'bow';
+        const craftedTips = hasCraftedBowArrows(state);
+        const projectile = weapon.ammoLabel ?? (isBow ? 'arrow' : 'round');
         c.enemyExposed = false;
         applyDamageToEnemy(
           c,
@@ -105,9 +108,17 @@ export function resolvePlayerAction(
           'physical',
           quality,
           log,
-          `You sight down your ${weapon.name} and put a tight burst right into ${c.enemyName}.`,
-          `${c.enemyName} dives sideways, taking a grazing shot from your ${weapon.name}.`,
-          `${c.enemyName} weaves out of your firing line—your shots spark harmlessly behind ${ep.obj}.`,
+          isBow
+            ? craftedTips
+              ? `You loose a shock-tipped ${projectile} from your ${weapon.name}—it punches cleanly into ${c.enemyName} and detonates with a sharp concussive flash!`
+              : `You draw and loose a clean ${projectile} from your ${weapon.name}, driving it straight into ${c.enemyName}.`
+            : `You sight down your ${weapon.name} and put a tight burst right into ${c.enemyName}.`,
+          isBow
+            ? `${c.enemyName} twists half-aside, catching a stinging graze from your ${weapon.name}’s ${projectile}.`
+            : `${c.enemyName} dives sideways, taking a grazing shot from your ${weapon.name}.`,
+          isBow
+            ? `${c.enemyName} sidesteps cleanly—your ${projectile} whistles past ${ep.obj} and buries itself in the wall.`
+            : `${c.enemyName} weaves out of your firing line—your shots spark harmlessly behind ${ep.obj}.`,
         );
       }
       break;
@@ -118,15 +129,29 @@ export function resolvePlayerAction(
       const quality = evaluateHitQuality(score, effEnemyAgi, 1, 0.55);
       const rawDmg = Math.round(p.rayDamage * exposedMult);
       c.enemyExposed = false;
+      const isMissile = p.rayType === 'explosive';
+      const isKineticMount = p.rayType === 'kinetic';
       applyDamageToEnemy(
         c,
         rawDmg,
         p.rayType ?? 'energy',
         quality,
         log,
-        `Your ${p.rayName} streaks across the arena and slams square into ${c.enemyName}!`,
-        `${c.enemyName} twists away from the center of your ${p.rayName}, catching a scorching glancing blast.`,
-        `${c.enemyName} vaults cleanly clear of your ${p.rayName}.`,
+        isMissile
+          ? `Your ${p.rayName} locks on and fires a screaming salvo of micro-missiles straight into ${c.enemyName}!`
+          : isKineticMount
+            ? `Your ${p.rayName} barks to life, hammering high-velocity slugs squarely into ${c.enemyName}!`
+            : `Your ${p.rayName} streaks across the arena and slams square into ${c.enemyName}!`,
+        isMissile
+          ? `${c.enemyName} dives away from the main barrage, catching only the outer blast of your ${p.rayName}.`
+          : isKineticMount
+            ? `${c.enemyName} rolls behind cover, taking a stinging burst from your ${p.rayName}.`
+            : `${c.enemyName} twists away from the center of your ${p.rayName}, catching a scorching glancing blast.`,
+        isMissile
+          ? `${c.enemyName} darts through the smoke and evades every micro-missile from your ${p.rayName}.`
+          : isKineticMount
+            ? `${c.enemyName} sprints across your tracking arc—your ${p.rayName} tears only empty concrete behind ${ep.obj}.`
+            : `${c.enemyName} vaults cleanly clear of your ${p.rayName}.`,
       );
       break;
     }

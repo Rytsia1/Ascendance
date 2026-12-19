@@ -1,4 +1,5 @@
 import type { GameState } from '../../types/gameState';
+import { getEffectiveRangedWeaponBonus, hasCraftedBowArrows } from '../../data/gear';
 import { getPronouns } from '../stats';
 import { getDifficultyCombatProfile, getScaledDebuffRounds } from './formulas';
 import {
@@ -65,11 +66,21 @@ export function getAvailableCombatActions(state: GameState): CombatActionOption[
 
   // 3. Ranged Weapon
   if (state.rangedWeapon) {
-    const bonus = state.rangedWeapon.damageBonus + (p.channelRanged ? 20 : 0);
+    const bonus = getEffectiveRangedWeaponBonus(state);
+    const isBow = state.rangedWeapon.rangedClass === 'bow';
+    const craftedTips = hasCraftedBowArrows(state);
+    const projectile = state.rangedWeapon.ammoLabel ?? (isBow ? 'arrow' : 'round');
+    const modifiers: string[] = [];
+    if (craftedTips) modifiers.push('shock-tipped');
+    if (p.channelRanged) modifiers.push(isBow ? 'energy-charged' : 'charged rounds');
+    const modTag = modifiers.length > 0 ? ` (${modifiers.join(', ')})` : '';
+    const article = /^[aeiou]/i.test(projectile) ? 'an' : 'a';
     actions.push({
       id: 'attack_ranged_weapon',
-      label: `Fire your ${state.rangedWeapon.name} at ${ep.obj}${p.channelRanged ? ' (charged rounds)' : ''}.`,
-      hint: `Ranged · Dmg ${state.attributes.agility + bonus} · Marksmanship vs AGI`,
+      label: isBow
+        ? `Loose ${article} ${projectile} from your ${state.rangedWeapon.name} at ${ep.obj}${modTag}.`
+        : `Fire your ${state.rangedWeapon.name} at ${ep.obj}${modTag}.`,
+      hint: `${isBow ? 'Bow / Crossbow' : 'Firearm'} · Dmg ${state.attributes.agility + bonus} · Marksmanship vs AGI`,
     });
   }
 

@@ -57,6 +57,8 @@ export const CHAPTER_CHUNKS: Record<SceneChunkId, SceneChunkManifestEntry> = {
       'prologue_stone_instinct',
       'prologue_magliblirium',
       'prologue_power_forge',
+      'prologue_starting_melee',
+      'prologue_starting_ranged',
       'prologue_first_night',
       'prologue_fire_escape',
       'prologue_timeskip',

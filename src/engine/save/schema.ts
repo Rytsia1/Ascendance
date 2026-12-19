@@ -230,6 +230,7 @@ export const WeaponEquipSchema = z.object({
   name: z.string().min(1),
   damageBonus: finiteNumber,
   kind: z.enum(['melee', 'ranged']),
+  rangedClass: z.enum(['firearm', 'bow']).optional(),
   ammoLabel: z.string().optional(),
 });
 

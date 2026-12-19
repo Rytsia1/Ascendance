@@ -222,11 +222,14 @@ export interface Factions {
   underworldInfamy: number;
 }
 
+export type RangedWeaponClass = 'firearm' | 'bow';
+
 export interface WeaponEquip {
   id: string;
   name: string;
   damageBonus: number;
   kind: 'melee' | 'ranged';
+  rangedClass?: RangedWeaponClass;
   ammoLabel?: string;
 }
 

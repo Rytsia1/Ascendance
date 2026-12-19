@@ -233,6 +233,15 @@ export function sanitizeAndRecoverGameState(
   if (state.powers.purchasedIds.includes('innate_engineering')) state.powers.hasInnateEngineering = true;
   if (state.powers.purchasedIds.includes('photo_memory')) state.powers.hasPhotoMemory = true;
 
+  // Backfill rangedClass for legacy v1–v4 saves carrying ranged weapons without rangedClass
+  if (state.rangedWeapon && !state.rangedWeapon.rangedClass) {
+    const looksLikeBow =
+      /arrow|bolt/i.test(state.rangedWeapon.ammoLabel ?? '') ||
+      /bow|crossbow/i.test(state.rangedWeapon.id) ||
+      /bow|crossbow/i.test(state.rangedWeapon.name);
+    state.rangedWeapon.rangedClass = looksLikeBow ? 'bow' : 'firearm';
+  }
+
   // 9. Referential integrity: Unlocked Achievements
   const removedAchs: string[] = [];
   const validAchs = Array.from(

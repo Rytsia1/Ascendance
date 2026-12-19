@@ -1,6 +1,10 @@
 import type { GameState } from '../../../types/gameState';
 import type { SceneNode } from '../../../types/scene';
-import { ARMORY_ITEMS, CRAFTING_RECIPES } from '../../gear';
+import {
+  ARMORY_ITEMS,
+  CRAFTING_RECIPES,
+  getRangedWeaponClassLabel,
+} from '../../gear';
 import { buyArmoryItem, craftRecipe } from '../../../engine/hubEngine';
 import { addSkill, fairAdd } from '../../../engine/stats';
 import { markRumorResolvedForNpc, recordHiddenMemory } from '../../../engine/memory';
@@ -17,13 +21,16 @@ export const HUB_COMMERCE_SCENES: Record<string, SceneNode> = {
     paragraphs: (s) => {
       const rumor = getNpcRumorBeat(s, 'sloane');
       const lines = [
-        `Fluorescent tubes buzz above racks of carbon blades, Kevlar vests, and locked firearm cases on the edge of South Docks. Behind the counter stands ${s.dealerName}, wiping oil from a slide. "Got $${s.money.toLocaleString()} to spend tonight? Let’s see what keeps you breathing."`,
+        `Fluorescent tubes buzz above racks of carbon blades, compound bows, crossbows, Kevlar vests, and locked firearm cases on the edge of South Docks. Behind the counter stands ${s.dealerName}, wiping oil from a slide. "Got $${s.money.toLocaleString()} to spend tonight? Bows and blades walk out the door cash-only; guns need paperwork."`,
       ];
       if (rumor) {
         lines.push(rumor.npcComment);
       }
+      const rangedSummary = s.rangedWeapon
+        ? `${s.rangedWeapon.name} (${getRangedWeaponClassLabel(s.rangedWeapon)})`
+        : 'None';
       lines.push(
-        `Current gear — Melee: ${s.meleeWeapon?.name ?? 'None'} | Ranged: ${s.rangedWeapon?.name ?? 'None'} | Armor: ${s.powers.armorStrength} | Firearms Permit: ${s.hasWeaponPermit ? 'Cleared' : 'Required for Guns'}.`,
+        `Current gear (Max 1 Melee & 1 General Ranged) — Melee: ${s.meleeWeapon?.name ?? 'None'} | Ranged: ${rangedSummary} | Armor: ${s.powers.armorStrength} | Firearms Permit: ${s.hasWeaponPermit ? 'Cleared' : 'Required for Firearms Only'}.`,
       );
       return lines;
     },
@@ -58,14 +65,43 @@ export const HUB_COMMERCE_SCENES: Record<string, SceneNode> = {
       ...ARMORY_ITEMS.map((item) => ({
         id: `buy_${item.id}`,
         label: `Buy ${item.name} ($${item.price}) — ${item.description}`,
+        hint: (s: GameState) => {
+          if (item.weapon?.kind === 'melee' && s.meleeWeapon && s.meleeWeapon.id !== item.weapon.id) {
+            return { kind: 'cost' as const, label: `$${item.price} · Replaces ${s.meleeWeapon.name}` };
+          }
+          if (
+            item.weapon?.kind === 'ranged' &&
+            s.rangedWeapon &&
+            s.rangedWeapon.id !== item.weapon.id
+          ) {
+            return {
+              kind: 'cost' as const,
+              label: `$${item.price} · Replaces ${s.rangedWeapon.name}${
+                item.weapon.rangedClass === 'bow' ? ' · Permit-Free' : ''
+              }`,
+            };
+          }
+          if (item.weapon?.kind === 'ranged' && item.weapon.rangedClass === 'bow') {
+            return { kind: 'cost' as const, label: `$${item.price} · Permit-Free Bow/Crossbow` };
+          }
+          return undefined;
+        },
         selectable: (s: GameState) =>
           s.money >= item.price &&
           (!item.requiresPermit || s.hasWeaponPermit) &&
+          !(item.weapon?.kind === 'melee' && s.meleeWeapon?.id === item.weapon.id) &&
+          !(item.weapon?.kind === 'ranged' && s.rangedWeapon?.id === item.weapon.id) &&
           !(
             item.category === 'armor' &&
             (s.powers.hasArmorSuit || Boolean(s.flags['bought_kevlar']))
           ),
         disabledReason: (s: GameState) => {
+          if (
+            (item.weapon?.kind === 'melee' && s.meleeWeapon?.id === item.weapon.id) ||
+            (item.weapon?.kind === 'ranged' && s.rangedWeapon?.id === item.weapon.id)
+          ) {
+            return 'Already equipped.';
+          }
           if (item.requiresPermit && !s.hasWeaponPermit) {
             return 'Requires Firearms Permit / $200 fee.';
           }

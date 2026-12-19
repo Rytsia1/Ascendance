@@ -18,6 +18,7 @@ import {
   getLivingFamilyMembers,
 } from '../engine/stats';
 import { commitInitialMotivation } from '../engine/alignment';
+import { buyArmoryItem, craftRecipe } from '../engine/hubEngine';
 import { PROLOGUE_SCENES } from '../data/scenes/act1/prologue';
 import { formatEthnicity } from '../data/characterCustomization';
 import type { PowerOriginId } from '../types/gameState';
@@ -109,6 +110,8 @@ describe('Ascendance 4-Act Book Integrity, Dynamic Lazy Loading & End-to-End Flo
       'prologue_occupation',
       'prologue_commute',
       'prologue_magliblirium',
+      'prologue_starting_melee',
+      'prologue_starting_ranged',
       'prologue_fire_escape',
       'prologue_home',
       'prologue_costume',
@@ -357,8 +360,25 @@ describe('Ascendance 4-Act Book Integrity, Dynamic Lazy Loading & End-to-End Flo
     expect(state.powerOrigin).toBe('inventor');
     expect(state.currentSceneId).toBe('prologue_power_forge');
 
+    // Starting Loadout right after Power Forge: pick 1 melee weapon and 1 general ranged weapon (bow or firearm)
+    state = await transitionToSceneAsync(state, registry.prologue_power_forge.powerForgeNextSceneId!, false);
+    expect(state.currentSceneId).toBe('prologue_starting_melee');
+    const knifeChoice = registry.prologue_starting_melee.choices!.find(
+      (c) => c.id === 'loadout_starting_knife',
+    )!;
+    state = await executeChoiceAsync(state, knifeChoice, false);
+    expect(state.meleeWeapon?.id).toBe('starting_knife');
+    expect(state.currentSceneId).toBe('prologue_starting_ranged');
+
+    const bowChoice = registry.prologue_starting_ranged.choices!.find(
+      (c) => c.id === 'loadout_starting_bow',
+    )!;
+    state = await executeChoiceAsync(state, bowChoice, false);
+    expect(state.rangedWeapon?.id).toBe('starting_bow');
+    expect(state.rangedWeapon?.rangedClass).toBe('bow');
+    expect(state.currentSceneId).toBe('prologue_first_night');
+
     // Section 6: First Night (Rosemary is down the hall!) -> Fire Escape Motivation (Hero)
-    state = await transitionToSceneAsync(state, 'prologue_first_night', false);
     expect(
       registry.prologue_first_night.paragraphs(state).some((p) => p.includes('Rosemary')),
     ).toBe(true);
@@ -669,5 +689,42 @@ describe('Ascendance 4-Act Book Integrity, Dynamic Lazy Loading & End-to-End Flo
     expect(patrolChoices.map((c) => c.id)).toContain('post_defeat_ironjack_raider_arrest');
     expect(patrolChoices.map((c) => c.id)).toContain('post_defeat_ironjack_raider_threaten');
     expect(patrolChoices.map((c) => c.id)).toContain('post_defeat_ironjack_raider_kill');
+  });
+
+  it('enforces Armory 1-slot replacement, permit-free bows, duplicate-buy blocking, and bow-only Workshop arrow crafting', () => {
+    const state = createInitialGameState();
+    state.money = 2000;
+    state.resourcePoints = 20;
+    state.attributes.intelligence = 20;
+    state.skills.engineering = 20;
+
+    // Permit-free bow works without firearm permit; handgun still requires permit
+    expect(buyArmoryItem(state, 'compact_pistol').ok).toBe(false);
+    const buyBow = buyArmoryItem(state, 'compound_bow');
+    expect(buyBow.ok).toBe(true);
+    expect(state.rangedWeapon?.id).toBe('compound_bow');
+    expect(state.rangedWeapon?.rangedClass).toBe('bow');
+
+    // Cannot repurchase currently equipped weapon
+    expect(buyArmoryItem(state, 'compound_bow').ok).toBe(false);
+
+    // Bow-only Workshop recipe is available and succeeds
+    const craftArrows = craftRecipe(state, 'craft_tactical_arrows');
+    expect(craftArrows.ok).toBe(true);
+    expect(state.flags['crafted_tactical_arrows']).toBe(true);
+
+    // Swapping ranged weapon replaces old weapon cleanly (1 active slot)
+    const buyCrossbow = buyArmoryItem(state, 'combat_crossbow');
+    expect(buyCrossbow.ok).toBe(true);
+    expect(buyCrossbow.message).toContain('replaced tactical compound bow');
+    expect(state.rangedWeapon?.id).toBe('combat_crossbow');
+
+    // Melee slot replacement & duplicate blocking
+    expect(buyArmoryItem(state, 'blackjack').ok).toBe(true);
+    expect(buyArmoryItem(state, 'blackjack').ok).toBe(false);
+    const swapKatana = buyArmoryItem(state, 'monofilament_sword');
+    expect(swapKatana.ok).toBe(true);
+    expect(swapKatana.message).toContain('replaced weighted blackjack');
+    expect(state.meleeWeapon?.id).toBe('monofilament_sword');
   });
 });

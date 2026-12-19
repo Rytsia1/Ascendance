@@ -593,4 +593,73 @@ describe('Turn-Based Tactical Combat Engine', () => {
     // Enemy switched to physical melee attack instead of wasting an electricity ranged attack
     expect(smartState.hp).toBeLessThan(hpBefore);
   });
+
+  it('applies bow/crossbow combat phrasing, crafted shock-arrowhead bonus only to bows, and missile salvo logs for Inventor', () => {
+    const state = createInitialGameState();
+    state.powerOrigin = 'inventor';
+    state.heroPointsRemaining = 500;
+    state.attributes.endurance = 50;
+    state.maxHp = 200;
+    state.hp = 200;
+    state.attributes.intelligence = 60;
+    state.attributes.agility = 20;
+    state.skills.marksmanship = 60;
+    state.rangedWeapon = {
+      id: 'compound_bow',
+      name: 'tactical compound bow',
+      damageBonus: 12,
+      kind: 'ranged',
+      rangedClass: 'bow',
+      ammoLabel: 'arrow',
+    };
+    state.flags['crafted_tactical_arrows'] = true;
+
+    expect(purchasePower(state, 'inventor_missile').ok).toBe(true);
+
+    startCombatEncounter(state, {
+      enemyId: 'ironjack_raider',
+      victorySceneId: 'hub_patrol_win',
+      defeatSceneId: 'hub_patrol_loss',
+    });
+
+    const actions = getAvailableCombatActions(state);
+    const bowAction = actions.find((a) => a.id === 'attack_ranged_weapon')!;
+    expect(bowAction.label).toContain('Loose an arrow from your tactical compound bow');
+    expect(bowAction.label).toContain('shock-tipped');
+    // AGI (20) + bow (12) + crafted arrowheads (8) = 40
+    expect(bowAction.hint).toContain('Dmg 40');
+
+    // Firing the bow uses bow/shock-arrowhead combat log prose
+    const bowRes = resolveCombatTurn(state, 'attack_ranged_weapon');
+    expect(['ongoing', 'victory']).toContain(bowRes.status);
+    expect(
+      state.activeCombat === null ||
+        state.activeCombat.combatLog.some((line) => line.includes('shock-tipped arrow')),
+    ).toBe(true);
+
+    // Swapping to a firearm does NOT inherit crafted bow arrowhead bonus
+    state.rangedWeapon = {
+      id: 'compact_pistol',
+      name: '9mm handgun',
+      damageBonus: 12,
+      kind: 'ranged',
+      rangedClass: 'firearm',
+      ammoLabel: 'bullet',
+    };
+    startCombatEncounter(state, {
+      enemyId: 'sledge_kovac',
+      victorySceneId: 'win',
+      defeatSceneId: 'loss',
+    });
+    const gunAction = getAvailableCombatActions(state).find((a) => a.id === 'attack_ranged_weapon')!;
+    expect(gunAction.label).toContain('Fire your 9mm handgun');
+    // AGI (20) + handgun (12) = 32 (no +8 arrow bonus!)
+    expect(gunAction.hint).toContain('Dmg 32');
+
+    // Firing Inventor's miniature missile system logs a micro-missile salvo
+    resolveCombatTurn(state, 'attack_ray');
+    expect(
+      state.activeCombat?.combatLog.some((line) => line.includes('micro-missiles')),
+    ).toBe(true);
+  });
 });

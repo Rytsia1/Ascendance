@@ -7,6 +7,7 @@ export const OFFENSIVE_MELEE_POWERS: PowerDefinition[] = [
     name: 'Razor Claws (Dmg: STR + 20)',
     category: 'offensive',
     cost: 30,
+    exclusiveGroup: 'elemental_weapon_slot',
     summary: 'Retractable razor-sharp claws tear through Kevlar and flesh alike.',
     apply: (s) => {
       s.powers.hasClaws = true;
@@ -145,6 +146,7 @@ export const OFFENSIVE_MELEE_POWERS: PowerDefinition[] = [
     name: 'High-Frequency Saber (Melee +20)',
     category: 'offensive',
     cost: 20,
+    exclusiveGroup: 'inventor_melee_slot',
     inventorOnly: true,
     minIntelligence: 20,
     summary: 'Vibrating alloy blade equipped immediately as your melee weapon.',
@@ -157,6 +159,7 @@ export const OFFENSIVE_MELEE_POWERS: PowerDefinition[] = [
     name: 'Kinetic Energy Hammer (Melee +30)',
     category: 'offensive',
     cost: 30,
+    exclusiveGroup: 'inventor_melee_slot',
     inventorOnly: true,
     minIntelligence: 30,
     summary: 'Electromagnetic shock-hammer equipped immediately as your melee weapon.',
@@ -169,6 +172,7 @@ export const OFFENSIVE_MELEE_POWERS: PowerDefinition[] = [
     name: 'Pure Energy Blade (Melee +40)',
     category: 'offensive',
     cost: 60,
+    exclusiveGroup: 'inventor_melee_slot',
     inventorOnly: true,
     minIntelligence: 40,
     summary: 'Plasma-edge sword capable of slicing armored vehicles.',

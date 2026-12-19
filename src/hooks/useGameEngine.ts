@@ -204,9 +204,13 @@ export function useGameEngine(onResetUiPanel?: () => void) {
     setIsTransitioning(true);
     try {
       const scene = await ensureSceneLoaded(gameState.currentSceneId);
-      const nextId = scene.powerForgeNextSceneId ?? 'prologue_alias';
       const snapshot = cloneGameState(gameState);
       const working = cloneGameState(gameState);
+      const rawNextId = scene.powerForgeNextSceneId ?? 'prologue_alias';
+      const nextId =
+        rawNextId === 'prologue_starting_melee' && working.meleeWeapon !== null
+          ? 'prologue_starting_ranged'
+          : rawNextId;
       working.narrativeFeed = [];
       const next = await transitionToSceneAsync(working, nextId, true);
       pushUndo(snapshot);
