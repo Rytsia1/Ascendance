@@ -1,12 +1,11 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import type { GameState } from '../types/gameState';
 import type { ChoiceOption, SceneNode } from '../types/scene';
 import { formatActChapterKicker } from '../data/bookManifest';
-import { getVisibleChoices, resolveChoiceHint } from '../engine/storyEngine';
+import { getVisibleChoices } from '../engine/storyEngine';
 import {
   ChoiceButton,
   MotionButton,
-  NoticeStack,
   SceneStage,
 } from './motion/MotionPrimitives';
 
@@ -21,14 +20,47 @@ interface StoryViewProps {
 export const StoryView: React.FC<StoryViewProps> = ({
   scene,
   state,
-  showHints,
+  showHints: _showHints,
   onSelectChoice,
   onRestart,
 }) => {
+  const [selectedChoiceId, setSelectedChoiceId] = useState<string | null>(null);
+
+  useEffect(() => {
+    setSelectedChoiceId(null);
+  }, [scene.id, state.currentSceneId]);
+
   const heading =
     typeof scene.heading === 'function' ? scene.heading(state) : scene.heading;
   const paragraphs = scene.paragraphs(state);
   const visibleChoices = getVisibleChoices(scene, state);
+
+  const achievementNotes = state.narrativeFeed.filter((msg) =>
+    msg.startsWith('Achievement Unlocked:'),
+  );
+  const proseFeed = state.narrativeFeed.filter(
+    (msg) => !msg.startsWith('Achievement Unlocked:'),
+  );
+
+  const isSingleChoice = visibleChoices.length === 1;
+  const singleChoice = isSingleChoice ? visibleChoices[0] : null;
+  const isGenericContinue =
+    singleChoice !== null &&
+    /^continue\.?$/i.test(singleChoice.label.trim());
+
+  const activeChoiceEntry = isSingleChoice
+    ? singleChoice && singleChoice.selectable
+      ? singleChoice
+      : null
+    : visibleChoices.find(
+        (v) => v.choice.id === selectedChoiceId && v.selectable,
+      ) ?? null;
+
+  const handleConfirmNext = () => {
+    if (!activeChoiceEntry) return;
+    setSelectedChoiceId(null);
+    onSelectChoice(activeChoiceEntry.choice);
+  };
 
   return (
     <SceneStage>
@@ -42,39 +74,64 @@ export const StoryView: React.FC<StoryViewProps> = ({
       )}
       {heading && <h1 className="scene-heading">{heading}</h1>}
 
-      <NoticeStack messages={state.narrativeFeed} />
-
       <div className="story-prose">
+        {proseFeed.map((msg, idx) => (
+          <p key={`feed-${idx}`}>{msg}</p>
+        ))}
+        {achievementNotes.map((msg, idx) => (
+          <p key={`ach-${idx}`} className="story-achievement-line">
+            {msg}
+          </p>
+        ))}
         {paragraphs.map((para, idx) => (
           <p key={idx}>{para}</p>
         ))}
       </div>
 
       {visibleChoices.length > 0 && (
-        <div className="choice-list" role="group" aria-label="Story choices">
-          {visibleChoices.map(({ choice, label, selectable, disabledReason }, idx) => {
-            const isPrologueScene = (scene.chapterNumber ?? state.chapterNumber) === 0;
-            const effectiveShowHints = isPrologueScene || showHints;
-            const hint = effectiveShowHints ? resolveChoiceHint(choice, state) : undefined;
-            return (
-              <ChoiceButton
-                key={choice.id}
-                index={idx}
-                disabled={!selectable}
-                onClick={() => onSelectChoice(choice)}
-              >
-                <span className="choice-bullet" aria-hidden="true" />
-                <span className="choice-body">
-                  <span>{label}</span>
-                  {hint && <span className="choice-hint">[{hint.label}]</span>}
-                  {!selectable && disabledReason && (
-                    <span className="choice-disabled-reason">{disabledReason}</span>
-                  )}
-                </span>
-              </ChoiceButton>
-            );
-          })}
-        </div>
+        <>
+          {(!isSingleChoice || !isGenericContinue) && (
+            <div className="choice-list" role="radiogroup" aria-label="Story choices">
+              {visibleChoices.map(({ choice, label, selectable, disabledReason }, idx) => {
+                const isSelected = isSingleChoice
+                  ? selectable
+                  : selectedChoiceId === choice.id;
+                return (
+                  <ChoiceButton
+                    key={choice.id}
+                    index={idx}
+                    role="radio"
+                    aria-checked={isSelected}
+                    className={`choice-btn${isSelected ? ' selected' : ''}`}
+                    disabled={!selectable}
+                    onClick={() => {
+                      if (!selectable) return;
+                      setSelectedChoiceId(choice.id);
+                    }}
+                  >
+                    <span className="choice-bullet" aria-hidden="true" />
+                    <span className="choice-body">
+                      <span>{label}</span>
+                      {!selectable && disabledReason && (
+                        <span className="choice-disabled-reason">{disabledReason}</span>
+                      )}
+                    </span>
+                  </ChoiceButton>
+                );
+              })}
+            </div>
+          )}
+
+          <div className="choice-confirm-bar">
+            <MotionButton
+              className="btn btn-primary btn-next"
+              disabled={!activeChoiceEntry}
+              onClick={handleConfirmNext}
+            >
+              Next
+            </MotionButton>
+          </div>
+        </>
       )}
 
       {scene.mode === 'ending' && onRestart && (

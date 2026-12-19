@@ -50,7 +50,7 @@ export const HUB_CIVILIAN_TRAINING_SCENES: Record<string, SceneNode> = {
             `Work assignment reached ${s.civilian.workProgress}%! You collect $${pay} and keep your civilian cover airtight.`,
           );
         },
-        nextSceneId: 'hub_day_job',
+        nextSceneId: 'hub_main',
       },
       {
         id: 'job_pay_rent',
@@ -66,7 +66,7 @@ export const HUB_CIVILIAN_TRAINING_SCENES: Record<string, SceneNode> = {
             `Paid $${s.civilian.monthlyRent} rent on your ${s.civilian.apartment}.`,
           );
         },
-        nextSceneId: 'hub_day_job',
+        nextSceneId: 'hub_main',
       },
       {
         id: 'job_back',

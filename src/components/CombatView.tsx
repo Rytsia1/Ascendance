@@ -1,9 +1,8 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import type { GameState } from '../types/gameState';
 import type { SceneNode } from '../types/scene';
 import {
-  getArmorReductionPercent,
   getAvailableCombatActions,
   getDifficultyCombatProfile,
   getEffectiveEnemyArmor,
@@ -13,7 +12,7 @@ import {
   BAR_SPRING,
   ChoiceButton,
   EDITORIAL_EASE,
-  NoticeStack,
+  MotionButton,
   SceneStage,
   TACTILE_SPRING,
 } from './motion/MotionPrimitives';
@@ -43,7 +42,13 @@ export const CombatView: React.FC<CombatViewProps> = ({
   showHints: _showHints,
   onAction,
 }) => {
+  const [selectedActionId, setSelectedActionId] = useState<CombatActionId | null>(null);
   const combat = state.activeCombat;
+
+  useEffect(() => {
+    setSelectedActionId(null);
+  }, [scene.id, combat?.round, combat?.enemyId]);
+
   if (!combat) return null;
 
   const actions = getAvailableCombatActions(state);
@@ -51,11 +56,19 @@ export const CombatView: React.FC<CombatViewProps> = ({
   const scaleLabel = `${diffProfile.statMultiplier.toFixed(2).replace(/\.00$/, '.0')}x`;
   const playerPct = Math.max(0, Math.min(100, Math.round((state.hp / state.maxHp) * 100)));
   const enemyPct = Math.max(0, Math.min(100, Math.round((combat.enemyHp / combat.enemyMaxHp) * 100)));
-  const playerArmorPct = getArmorReductionPercent(state.powers.armorStrength);
   const effEnemyArmor = getEffectiveEnemyArmor(combat);
-  const enemyArmorPct = getArmorReductionPercent(effEnemyArmor);
   const heading =
     typeof scene.heading === 'function' ? scene.heading(state) : scene.heading;
+
+  const activeAction =
+    actions.find((a) => a.id === selectedActionId && !a.disabled) ?? null;
+
+  const handleConfirmNext = () => {
+    if (!activeAction) return;
+    const chosen = activeAction.id;
+    setSelectedActionId(null);
+    onAction(chosen);
+  };
 
   return (
     <SceneStage>
@@ -65,14 +78,11 @@ export const CombatView: React.FC<CombatViewProps> = ({
       </div>
       {heading && <h1 className="scene-heading">{heading}</h1>}
 
-      <NoticeStack messages={state.narrativeFeed} />
-
       <div className="combat-status-box" aria-label="Combat status">
         <div>
           <div className="combat-card-title">{state.civilian.alias} (You)</div>
           <div className="combat-card-meta">
-            HP: {state.hp}/{state.maxHp} · Armor: {state.powers.armorStrength} (-{playerArmorPct}%
-            Dmg)
+            HP: {state.hp}/{state.maxHp} · Armor: {state.powers.armorStrength}
           </div>
           <div className="hp-bar-track" aria-label={`Your health ${playerPct}%`}>
             <motion.div
@@ -113,8 +123,8 @@ export const CombatView: React.FC<CombatViewProps> = ({
           <div className="combat-card-meta">
             HP: {combat.enemyHp}/{combat.enemyMaxHp} · Armor:{' '}
             {combat.enemyWeakPointFound
-              ? `${effEnemyArmor} (-${enemyArmorPct}% · Weak Point!)`
-              : `${effEnemyArmor} (-${enemyArmorPct}%)`}{' '}
+              ? `${effEnemyArmor} (Weak Point!)`
+              : effEnemyArmor}{' '}
             · STR: {combat.enemyStrength} · AGI: {combat.enemyAgility} · PSY: {combat.enemyPsyche}
           </div>
           <div className="hp-bar-track" aria-label={`${combat.enemyName} health ${enemyPct}%`}>
@@ -164,6 +174,9 @@ export const CombatView: React.FC<CombatViewProps> = ({
       </div>
 
       <div className="story-prose" aria-live="polite">
+        {state.narrativeFeed.map((line, idx) => (
+          <p key={`feed-${idx}`}>{line}</p>
+        ))}
         {combat.combatLog.map((line, idx) => (
           <motion.p
             key={`${combat.round}-${idx}`}
@@ -183,21 +196,40 @@ export const CombatView: React.FC<CombatViewProps> = ({
         ))}
       </div>
 
-      <div className="choice-list" role="group" aria-label="Combat actions">
-        {actions.map((act, idx) => (
-          <ChoiceButton
-            key={act.id}
-            index={idx}
-            disabled={act.disabled}
-            onClick={() => onAction(act.id)}
-          >
-            <span className="choice-bullet" aria-hidden="true" />
-            <span className="choice-body">
-              <span>{act.label}</span>
-              {act.hint && <span className="choice-hint">[{act.hint}]</span>}
-            </span>
-          </ChoiceButton>
-        ))}
+      <div className="choice-list" role="radiogroup" aria-label="Combat actions">
+        {actions.map((act, idx) => {
+          const isSelected = !act.disabled && selectedActionId === act.id;
+          return (
+            <ChoiceButton
+              key={act.id}
+              index={idx}
+              role="radio"
+              aria-checked={isSelected}
+              className={`choice-btn${isSelected ? ' selected' : ''}`}
+              disabled={act.disabled}
+              onClick={() => {
+                if (act.disabled) return;
+                setSelectedActionId(act.id);
+              }}
+            >
+              <span className="choice-bullet" aria-hidden="true" />
+              <span className="choice-body">
+                <span>{act.label}</span>
+                {act.hint && <span className="choice-hint">[{act.hint}]</span>}
+              </span>
+            </ChoiceButton>
+          );
+        })}
+      </div>
+
+      <div className="choice-confirm-bar">
+        <MotionButton
+          className="btn btn-primary btn-next"
+          disabled={!activeAction}
+          onClick={handleConfirmNext}
+        >
+          Next
+        </MotionButton>
       </div>
     </SceneStage>
   );

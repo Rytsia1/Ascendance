@@ -5,7 +5,6 @@ import type { SceneNode } from '../types/scene';
 import {
   EDITORIAL_EASE,
   MotionButton,
-  NoticeStack,
   SceneStage,
 } from './motion/MotionPrimitives';
 
@@ -46,9 +45,10 @@ export const TextInputStep: React.FC<TextInputStepProps> = ({
     <SceneStage>
       {heading && <h1 className="scene-heading">{heading}</h1>}
 
-      <NoticeStack messages={state.narrativeFeed} />
-
       <div className="story-prose">
+        {state.narrativeFeed.map((msg, idx) => (
+          <p key={`feed-${idx}`}>{msg}</p>
+        ))}
         {paragraphs.map((para, idx) => (
           <p key={idx}>{para}</p>
         ))}

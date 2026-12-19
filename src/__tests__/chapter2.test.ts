@@ -346,45 +346,26 @@ describe('Act I · Chapter 2: The Collapsing Building', () => {
     expect(hasMemory(legal, 'ch2_fd_defied')).toBe(false);
   });
 
-  it('keeps all 4 cordon exclusive roleplay beats zero-drift and complies with all Mattias Rules', async () => {
+  it('ensures all 4 cordon scenes advance cleanly without self-looping roleplay choices and complies with all Mattias Rules', async () => {
     const registry = await loadAllScenes();
-    const cordonScenes = [
-      { sceneId: 'ch2_cordon_metanite', choiceId: 'ch2_cm_rp_origin' },
-      { sceneId: 'ch2_cordon_uha', choiceId: 'ch2_uha_rp_origin' },
-      { sceneId: 'ch2_cordon_halloway', choiceId: 'ch2_hall_rp_origin' },
-      { sceneId: 'ch2_cordon_ldi', choiceId: 'ch2_ldi_rp_profile' },
-    ];
+    const cordonSceneIds = [
+      'ch2_cordon_metanite',
+      'ch2_cordon_uha',
+      'ch2_cordon_halloway',
+      'ch2_cordon_ldi',
+    ] as const;
 
-    for (const { sceneId, choiceId } of cordonScenes) {
-      let s = createInitialGameState();
+    for (const sceneId of cordonSceneIds) {
+      const s = createInitialGameState();
       s.powerOrigin = 'light';
       s.personality.aggressive = 68;
-      s = transitionToScene(s, sceneId, registry, false);
-
-      const beforeMoney = s.money;
-      const beforeAttrs = { ...s.attributes };
-      const beforeSkills = { ...s.skills };
-      const beforePers = { ...s.personality };
-      const beforeRels = { ...s.relationships };
-      const beforeFactions = { ...s.factions };
-      const beforeTrueScores = { ...s.alignment.trueScores };
-      const beforeMemoriesCount = s.memories.length;
-
-      const after = pick(s, registry, choiceId);
-      expect(after.currentSceneId).toBe(sceneId);
-      expect(after.money).toBe(beforeMoney);
-      expect(after.attributes).toEqual(beforeAttrs);
-      expect(after.skills).toEqual(beforeSkills);
-      expect(after.personality).toEqual(beforePers);
-      expect(after.relationships).toEqual(beforeRels);
-      expect(after.factions).toEqual(beforeFactions);
-      expect(after.alignment.trueScores).toEqual(beforeTrueScores);
-      expect(after.memories.length).toBe(beforeMemoriesCount);
-      expect(after.narrativeFeed.length).toBeGreaterThan(0);
-
-      // One-time beat: hidden after use
-      const visibleAfter = getVisibleChoices(registry[sceneId], after);
-      expect(visibleAfter.some((c) => c.choice.id === choiceId)).toBe(false);
+      const visible = getVisibleChoices(registry[sceneId], s);
+      expect(visible.length).toBeGreaterThan(0);
+      for (const { choice } of visible) {
+        const nextId =
+          typeof choice.nextSceneId === 'function' ? choice.nextSceneId(s) : choice.nextSceneId;
+        expect(nextId).not.toBe(sceneId);
+      }
     }
 
     // Mattias Rules verification: strict verbal-tic & frame separation

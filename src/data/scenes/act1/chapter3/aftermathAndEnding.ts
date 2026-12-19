@@ -20,9 +20,6 @@ import {
   CH3_TITLE,
   addCh3Attention,
   addCh3Heat,
-  buildCh3HallowayRoleplayChoices,
-  buildCh3SalRoleplayChoices,
-  buildCh3StatementRoleplayChoices,
   getTreatmentMonthlyLine,
 } from './midtownEngine';
 
@@ -188,7 +185,6 @@ export const CHAPTER3_AFTERMATH_AND_ENDING_SCENES: Record<string, SceneNode> = {
         },
         nextSceneId: 'ch3_halloway_street',
       },
-      ...buildCh3StatementRoleplayChoices(),
     ],
   },
 
@@ -490,7 +486,6 @@ export const CHAPTER3_AFTERMATH_AND_ENDING_SCENES: Record<string, SceneNode> = {
         },
         nextSceneId: 'ch3_money_evening',
       },
-      ...buildCh3HallowayRoleplayChoices(),
     ],
   },
 
@@ -812,7 +807,6 @@ export const CHAPTER3_AFTERMATH_AND_ENDING_SCENES: Record<string, SceneNode> = {
         },
         nextSceneId: 'ch3_news_night',
       },
-      ...buildCh3SalRoleplayChoices(),
     ],
   },
 

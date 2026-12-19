@@ -139,16 +139,6 @@ describe('Non-Moral Personality Axes, Automatic Narrative Voice & Decoupled Cont
     };
 
     const checks: Array<{ sceneId: string; choiceId: string; nextSceneId: string }> = [
-      { sceneId: 'ch1_bodega_dilemma', choiceId: 'bodega_voice_intimidate', nextSceneId: 'ch1_bodega_dilemma' },
-      { sceneId: 'ch1_bodega_dilemma', choiceId: 'bodega_voice_manipulate', nextSceneId: 'ch1_bodega_dilemma' },
-      { sceneId: 'ch1_bodega_dilemma', choiceId: 'bodega_voice_persuade', nextSceneId: 'ch1_bodega_dilemma' },
-      { sceneId: 'ch1_sledge_standoff', choiceId: 'sledge_voice_intimidate', nextSceneId: 'ch1_sledge_standoff' },
-      { sceneId: 'ch1_sledge_standoff', choiceId: 'sledge_voice_manipulate', nextSceneId: 'ch1_sledge_standoff' },
-      { sceneId: 'ch1_sledge_standoff', choiceId: 'sledge_voice_deflect', nextSceneId: 'ch1_sledge_standoff' },
-      { sceneId: 'ch1_gray_aftermath', choiceId: 'aftermath_voice_manipulate', nextSceneId: 'ch1_gray_aftermath' },
-      { sceneId: 'ch1_gray_aftermath', choiceId: 'aftermath_voice_persuade', nextSceneId: 'ch1_gray_aftermath' },
-      { sceneId: 'ch1_gray_aftermath', choiceId: 'aftermath_voice_deflect', nextSceneId: 'ch1_gray_aftermath' },
-      { sceneId: 'ch1_gray_aftermath', choiceId: 'aftermath_voice_intimidate', nextSceneId: 'ch1_gray_aftermath' },
       { sceneId: 'hub_social_halloway', choiceId: 'halloway_voice_manipulate', nextSceneId: 'hub_main' },
       { sceneId: 'hub_social_halloway', choiceId: 'halloway_voice_intimidate', nextSceneId: 'hub_main' },
       { sceneId: 'hub_social_halloway', choiceId: 'halloway_voice_persuade', nextSceneId: 'hub_main' },

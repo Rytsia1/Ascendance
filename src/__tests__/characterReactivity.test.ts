@@ -89,11 +89,8 @@ describe('Origin & Character Customization Reactivity across Prologue, Chapter 1
       seenSalHub.add(salHubText);
       seenUhaHub.add(uhaHubText);
 
-      // Origin exclusive choices must be visible and tagged with Roleplay hint
+      // Advancing origin exclusive choices in Hub Social must be visible
       const originChoicePairs: Array<[string, string]> = [
-        ['ch1_bodega_dilemma', 'bodega_origin_dialogue'],
-        ['ch1_sledge_standoff', 'sledge_origin_clapback'],
-        ['ch1_gray_aftermath', 'aftermath_origin_pushback'],
         ['hub_social_halloway', 'halloway_reply_origin'],
         ['hub_social_sal', 'sal_reply_origin'],
         ['hub_social_uha', 'uha_reply_origin'],
@@ -273,46 +270,6 @@ describe('Origin & Character Customization Reactivity across Prologue, Chapter 1
       choiceId: string;
       expectedNextSceneId: string;
     }> = [
-      {
-        sceneId: 'prologue_commute',
-        choiceId: 'commute_pushback_profile',
-        expectedNextSceneId: 'prologue_commute',
-      },
-      {
-        sceneId: 'prologue_shift',
-        choiceId: 'shift_mattias_clapback',
-        expectedNextSceneId: 'prologue_shift',
-      },
-      {
-        sceneId: 'ch1_bodega_dilemma',
-        choiceId: 'bodega_origin_dialogue',
-        expectedNextSceneId: 'ch1_bodega_dilemma',
-      },
-      {
-        sceneId: 'ch1_bodega_dilemma',
-        choiceId: 'bodega_profile_dialogue',
-        expectedNextSceneId: 'ch1_bodega_dilemma',
-      },
-      {
-        sceneId: 'ch1_sledge_standoff',
-        choiceId: 'sledge_origin_clapback',
-        expectedNextSceneId: 'ch1_sledge_standoff',
-      },
-      {
-        sceneId: 'ch1_sledge_standoff',
-        choiceId: 'sledge_profile_clapback',
-        expectedNextSceneId: 'ch1_sledge_standoff',
-      },
-      {
-        sceneId: 'ch1_gray_aftermath',
-        choiceId: 'aftermath_origin_pushback',
-        expectedNextSceneId: 'ch1_gray_aftermath',
-      },
-      {
-        sceneId: 'ch1_gray_aftermath',
-        choiceId: 'aftermath_profile_pushback',
-        expectedNextSceneId: 'ch1_gray_aftermath',
-      },
       {
         sceneId: 'hub_social_halloway',
         choiceId: 'halloway_reply_origin',

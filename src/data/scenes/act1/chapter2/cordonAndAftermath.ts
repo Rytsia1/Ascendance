@@ -23,10 +23,6 @@ import {
   LDI_NO_PRIOR_KNOWLEDGE,
   ORIGIN_SHORING_HOLLIS,
   boolFlag,
-  buildCordonHallowayRoleplayChoices,
-  buildCordonLdiRoleplayChoices,
-  buildCordonMetaniteRoleplayChoices,
-  buildCordonUhaRoleplayChoices,
   getFamilyAnchorName,
   getLdiDivision,
   getPowerUseMode,
@@ -269,7 +265,6 @@ export const CHAPTER2_CORDON_AND_AFTERMATH_SCENES: Record<string, SceneNode> = {
         },
         nextSceneId: 'ch2_cordon_press',
       },
-      ...buildCordonMetaniteRoleplayChoices(),
     ],
   },
 
@@ -517,7 +512,6 @@ export const CHAPTER2_CORDON_AND_AFTERMATH_SCENES: Record<string, SceneNode> = {
         },
         nextSceneId: 'ch2_cordon_halloway',
       },
-      ...buildCordonUhaRoleplayChoices(),
     ],
   },
 
@@ -685,7 +679,6 @@ export const CHAPTER2_CORDON_AND_AFTERMATH_SCENES: Record<string, SceneNode> = {
         },
         nextSceneId: 'ch2_cordon_ldi',
       },
-      ...buildCordonHallowayRoleplayChoices(),
     ],
   },
 
@@ -906,7 +899,6 @@ export const CHAPTER2_CORDON_AND_AFTERMATH_SCENES: Record<string, SceneNode> = {
         },
         nextSceneId: 'ch2_hollis_tag',
       },
-      ...buildCordonLdiRoleplayChoices(),
     ],
   },
 

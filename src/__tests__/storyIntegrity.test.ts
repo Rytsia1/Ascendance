@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  CHAPTER_CHUNKS,
   KNOWN_SCENE_IDS,
   ensureSceneLoaded,
   getLoadedChunkIds,
@@ -791,6 +792,32 @@ describe('Ascendance 4-Act Book Integrity, Dynamic Lazy Loading & End-to-End Flo
     expect(sledgeEdge.visible!(state)).toBe(true);
     state = await executeChoiceAsync(state, sledgeEdge, false);
     expect(state.flags['sledge_utility_read']).toBe(true);
-    expect(sledgeEdge.visible!(state)).toBe(false);
+    expect(state.currentSceneId).toBe('ch1_sledge_combat');
+    expect(state.activeCombat!.enemyHp).toBeLessThan(state.activeCombat!.enemyMaxHp);
+  });
+
+  it('guarantees zero selectable self-looping choices across all Act I story chapters (Prologue, Ch.1, Ch.2, Ch.3)', async () => {
+    const registry = await loadAllScenes();
+    const storyIds = [
+      ...CHAPTER_CHUNKS.prologue.sceneIds,
+      ...CHAPTER_CHUNKS.chapter1.sceneIds,
+      ...CHAPTER_CHUNKS.chapter2.sceneIds,
+      ...CHAPTER_CHUNKS.chapter3.sceneIds,
+    ];
+    const probe = createInitialGameState();
+    probe.powerOrigin = 'mental';
+    probe.powers.hasPhotoMemory = true;
+    probe.powers.purchasedIds = ['photo_memory'];
+
+    for (const sceneId of storyIds) {
+      const scene = registry[sceneId];
+      for (const choice of scene.choices ?? []) {
+        const selectable = choice.selectable ? choice.selectable(probe) : true;
+        if (!selectable) continue; // disabled placeholders (e.g. Act II Coming Soon) are not selectable
+        const nextId =
+          typeof choice.nextSceneId === 'function' ? choice.nextSceneId(probe) : choice.nextSceneId;
+        expect(nextId, `Self-loop choice "${choice.id}" in "${sceneId}"`).not.toBe(sceneId);
+      }
+    }
   });
 });

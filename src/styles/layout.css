@@ -255,6 +255,12 @@ body {
   box-shadow: 0 3px 10px var(--shadow-soft);
 }
 
+.choice-btn.selected {
+  background-color: var(--bg-subtle);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent), 0 3px 12px var(--shadow-soft);
+}
+
 .choice-btn:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
@@ -280,10 +286,33 @@ body {
     transform var(--motion-fast) var(--ease-editorial);
 }
 
-.choice-btn:hover:not(:disabled) .choice-bullet {
+.choice-btn:hover:not(:disabled) .choice-bullet,
+.choice-btn.selected .choice-bullet {
   border-color: var(--accent);
   background-color: var(--accent);
   box-shadow: inset 0 0 0 2px var(--bg-surface);
+}
+
+.choice-confirm-bar {
+  margin-top: 1.15rem;
+  display: flex;
+  justify-content: flex-start;
+}
+
+.btn-next {
+  min-width: 8.5rem;
+  padding: 0.72rem 1.8rem;
+  font-size: 0.96rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.story-achievement-line {
+  font-family: var(--font-sans);
+  font-size: 0.82rem;
+  letter-spacing: 0.03em;
+  color: var(--text-muted);
+  margin: 0 0 0.9rem;
 }
 
 @media (prefers-reduced-motion: no-preference) {

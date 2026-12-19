@@ -16,9 +16,6 @@ import {
 import { buildInterludeFalloutSummary } from '../../../engine/hubTime';
 import { buildPostDefeatChoices } from '../../../engine/combat';
 import {
-  buildAftermathPersonalityChoices,
-  buildBodegaPersonalityChoices,
-  buildSledgePersonalityChoices,
   getAftermathVoiceLine,
   getBodegaVoiceLine,
   getCh1StartVoiceLine,
@@ -27,15 +24,12 @@ import {
 } from '../../../engine/personalityVoice';
 import {
   getBodegaAppearanceAndHeritageLine,
-  getBodegaProfileChoice,
   getFieldSilhouetteParagraph,
   getHallowayAftermathProfileLine,
-  getHallowayProfileChoice,
   getIdentityDescriptor,
   getOriginReactivity,
   getRadioVisualDescription,
   getSledgeAppearanceAndHeritageLine,
-  getSledgeProfileChoice,
   isUnmasked,
 } from '../characterReactivity';
 
@@ -417,36 +411,6 @@ export const CHAPTER1_SCENES: Record<string, SceneNode> = {
         },
         nextSceneId: 'ch1_sledge_standoff',
       },
-      {
-        id: 'bodega_origin_dialogue',
-        label: (s) => getOriginReactivity(s)?.bodegaExclusive.choiceLabel ?? '',
-        hint: (s) => {
-          const origin = getOriginReactivity(s);
-          return origin
-            ? { kind: 'origin', label: origin.bodegaExclusive.hintLabel }
-            : undefined;
-        },
-        visible: (s) => Boolean(getOriginReactivity(s)) && !s.flags['ch1_bodega_origin_beat'],
-        effect: (s) => {
-          const origin = getOriginReactivity(s);
-          if (!origin) return;
-          s.flags['ch1_bodega_origin_beat'] = true;
-          s.narrativeFeed.push(origin.bodegaExclusive.reaction);
-        },
-        nextSceneId: 'ch1_bodega_dilemma',
-      },
-      {
-        id: 'bodega_profile_dialogue',
-        label: (s) => getBodegaProfileChoice(s).choiceLabel,
-        hint: (s) => ({ kind: 'background', label: getBodegaProfileChoice(s).hintLabel }),
-        visible: (s) => !s.flags['ch1_bodega_profile_beat'],
-        effect: (s) => {
-          s.flags['ch1_bodega_profile_beat'] = true;
-          s.narrativeFeed.push(getBodegaProfileChoice(s).reaction);
-        },
-        nextSceneId: 'ch1_bodega_dilemma',
-      },
-      ...buildBodegaPersonalityChoices(),
     ],
   },
 
@@ -544,63 +508,31 @@ export const CHAPTER1_SCENES: Record<string, SceneNode> = {
         id: 'sledge_utility_edge',
         label: (s) =>
           s.powers.hasPhotoMemory
-            ? 'Read the faded freight-locker stencil right off Sledge’s duffel and quote his Track 4 collection route back at him.'
+            ? 'Read the faded freight-locker stencil right off Sledge’s duffel, rattle his guard with his own Track 4 drop route, and strike first!'
             : s.powers.hasMaterialsMastery
-              ? 'Point straight at the hairline stress seam across Sledge’s hardened right wrist: "Your mineral plate cracks when you swing wide."'
+              ? 'Exploit the hairline stress seam across Sledge’s hardened right wrist and launch straight into a precision opening strike!'
               : s.powers.hasInnateBiology
-                ? 'Call out the tight hitch in Sledge’s breathing under his hardened skin: "Twenty seconds at full plate and your lungs burn out."'
-                : 'Call out Sledge’s telegraphed right-hook footwork before he even shifts weight.',
+                ? 'Exploit the tight hitch in Sledge’s breathing under his hardened skin and rush inside his guard before he can brace!'
+                : 'Read Sledge’s telegraphed right-hook footwork and beat him to the punch right here in the rain!',
         visible: (s) =>
-          !s.flags['ch1_sledge_utility_used'] &&
-          (s.powers.hasPhotoMemory ||
-            s.powers.hasMaterialsMastery ||
-            s.powers.hasInnateBiology ||
-            s.powers.hasPrecognition ||
-            Boolean(s.powers.sixthSenseName) ||
-            s.powers.hasInnateEngineering ||
-            hasSuperEyesight(s)),
-        hint: { kind: 'power', label: 'Tactical Read · Journalism +5 · Rattles Sledge Before Clash' },
+          s.powers.hasPhotoMemory ||
+          s.powers.hasMaterialsMastery ||
+          s.powers.hasInnateBiology ||
+          s.powers.hasPrecognition ||
+          Boolean(s.powers.sixthSenseName) ||
+          s.powers.hasInnateEngineering ||
+          hasSuperEyesight(s),
+        hint: { kind: 'power', label: 'Tactical Ambush · Journalism +5 · Combat vs. Sledge (Opening Edge)' },
         effect: (s) => {
-          s.flags['ch1_sledge_utility_used'] = true;
           s.flags['sledge_utility_read'] = true;
           addSkill(s, 'journalism', 5);
           s.personality.cautious = fairAdd(s.personality.cautious, 4);
           s.narrativeFeed.push(
-            'Sledge’s heavy shoulders stiffen for one telling second, his eyes narrowing over the steel drum. "Who the hell briefed you?" he growls—suddenly far less eager to rush you blindly.',
+            'Sledge’s heavy shoulders stiffen for one telling second as you call out his opening—"Who the hell briefed you?"—giving you the first clean hit before the clash begins!',
           );
         },
-        nextSceneId: 'ch1_sledge_standoff',
+        nextSceneId: 'ch1_sledge_combat',
       },
-      {
-        id: 'sledge_origin_clapback',
-        label: (s) => getOriginReactivity(s)?.sledgeExclusive.choiceLabel ?? '',
-        hint: (s) => {
-          const origin = getOriginReactivity(s);
-          return origin
-            ? { kind: 'origin', label: origin.sledgeExclusive.hintLabel }
-            : undefined;
-        },
-        visible: (s) => Boolean(getOriginReactivity(s)) && !s.flags['ch1_sledge_origin_clapback'],
-        effect: (s) => {
-          const origin = getOriginReactivity(s);
-          if (!origin) return;
-          s.flags['ch1_sledge_origin_clapback'] = true;
-          s.narrativeFeed.push(origin.sledgeExclusive.reaction);
-        },
-        nextSceneId: 'ch1_sledge_standoff',
-      },
-      {
-        id: 'sledge_profile_clapback',
-        label: (s) => getSledgeProfileChoice(s).choiceLabel,
-        hint: (s) => ({ kind: 'background', label: getSledgeProfileChoice(s).hintLabel }),
-        visible: (s) => !s.flags['ch1_sledge_profile_clapback'],
-        effect: (s) => {
-          s.flags['ch1_sledge_profile_clapback'] = true;
-          s.narrativeFeed.push(getSledgeProfileChoice(s).reaction);
-        },
-        nextSceneId: 'ch1_sledge_standoff',
-      },
-      ...buildSledgePersonalityChoices(),
     ],
   },
 
@@ -616,6 +548,7 @@ export const CHAPTER1_SCENES: Record<string, SceneNode> = {
     ],
     combat: {
       enemyId: 'sledge_kovac',
+      initialHpFraction: (s) => (s.flags['sledge_utility_read'] ? 0.85 : undefined),
       canSurrenderOrParley: true,
       victorySceneId: 'ch1_sledge_victory',
       defeatSceneId: 'ch1_sledge_defeat',
@@ -980,40 +913,6 @@ export const CHAPTER1_SCENES: Record<string, SceneNode> = {
         },
         nextSceneId: 'ch1_morning_after',
       },
-      {
-        id: 'aftermath_origin_pushback',
-        label: (s) => getOriginReactivity(s)?.hallowayAftermathExclusive.choiceLabel ?? '',
-        hint: (s) => {
-          const origin = getOriginReactivity(s);
-          return origin
-            ? { kind: 'origin', label: origin.hallowayAftermathExclusive.hintLabel }
-            : undefined;
-        },
-        visible: (s) =>
-          Boolean(getOriginReactivity(s)) && !s.flags['ch1_halloway_origin_pushback'],
-        effect: (s) => {
-          const origin = getOriginReactivity(s);
-          if (!origin) return;
-          s.flags['ch1_halloway_origin_pushback'] = true;
-          s.narrativeFeed.push(origin.hallowayAftermathExclusive.reaction);
-        },
-        nextSceneId: 'ch1_gray_aftermath',
-      },
-      {
-        id: 'aftermath_profile_pushback',
-        label: (s) => getHallowayProfileChoice(s, 'aftermath').choiceLabel,
-        hint: (s) => ({
-          kind: 'background',
-          label: getHallowayProfileChoice(s, 'aftermath').hintLabel,
-        }),
-        visible: (s) => !s.flags['ch1_halloway_profile_pushback'],
-        effect: (s) => {
-          s.flags['ch1_halloway_profile_pushback'] = true;
-          s.narrativeFeed.push(getHallowayProfileChoice(s, 'aftermath').reaction);
-        },
-        nextSceneId: 'ch1_gray_aftermath',
-      },
-      ...buildAftermathPersonalityChoices(),
     ],
   },
 

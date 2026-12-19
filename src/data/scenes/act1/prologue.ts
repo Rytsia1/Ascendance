@@ -32,13 +32,11 @@ import {
   getFireEscapeVoiceLine,
 } from '../../../engine/personalityVoice';
 import {
-  getCommuteExclusiveChoice,
   getCommuteOcampoNote,
   getCommuteProfilingParagraph,
   getCostumeReflectionParagraph,
   getNeedClothesParagraph,
   getOriginReactivity,
-  getShiftExclusiveChoice,
   getShiftMattiasPrejudice,
   getTimeskipAppearanceLine,
 } from '../characterReactivity';
@@ -1768,17 +1766,6 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
         },
         nextSceneId: 'prologue_commute_text',
       },
-      {
-        id: 'commute_pushback_profile',
-        label: (s) => getCommuteExclusiveChoice(s).choiceLabel,
-        hint: (s) => ({ kind: 'background', label: getCommuteExclusiveChoice(s).hintLabel }),
-        visible: (s) => !s.flags['prologue_commute_pushback'],
-        effect: (s) => {
-          s.flags['prologue_commute_pushback'] = true;
-          s.narrativeFeed.push(getCommuteExclusiveChoice(s).reaction);
-        },
-        nextSceneId: 'prologue_commute',
-      },
     ],
   },
 
@@ -2023,17 +2010,6 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
           s.flags['prologue_loss'] = 'quiet_weight';
         },
         nextSceneId: 'prologue_stone_find',
-      },
-      {
-        id: 'shift_mattias_clapback',
-        label: (s) => getShiftExclusiveChoice(s).choiceLabel,
-        hint: (s) => ({ kind: 'background', label: getShiftExclusiveChoice(s).hintLabel }),
-        visible: (s) => !s.flags['prologue_shift_clapback'],
-        effect: (s) => {
-          s.flags['prologue_shift_clapback'] = true;
-          s.narrativeFeed.push(getShiftExclusiveChoice(s).reaction);
-        },
-        nextSceneId: 'prologue_shift',
       },
     ],
   },

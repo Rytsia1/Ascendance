@@ -405,49 +405,26 @@ describe('Act I · Chapter 3: Midtown Desperation', () => {
     expect(halChoices).toContain('ch3_hal_plate');
   });
 
-  it('keeps all 4 social roleplay beats zero-drift and complies strictly with Appendix E & Mattias Rules', async () => {
+  it('ensures all 4 social scenes advance cleanly without self-loops and complies strictly with Appendix E & Mattias Rules', async () => {
     const registry = await loadAllScenes();
-    const socialBeats = [
-      { sceneId: 'ch3_ldi_desk', choiceId: 'ch3_ldi_rp_division' },
-      { sceneId: 'ch3_statement', choiceId: 'ch3_stmt_rp_origin' },
-      { sceneId: 'ch3_halloway_street', choiceId: 'ch3_hal_rp_origin' },
-      { sceneId: 'ch3_sal_pay', choiceId: 'ch3_sal_rp_profile' },
-    ];
+    const socialSceneIds = [
+      'ch3_ldi_desk',
+      'ch3_statement',
+      'ch3_halloway_street',
+      'ch3_sal_pay',
+    ] as const;
 
-    for (const { sceneId, choiceId } of socialBeats) {
-      let s = createInitialGameState();
+    for (const sceneId of socialSceneIds) {
+      const s = createInitialGameState();
       s.powerOrigin = 'inventor';
       s.personality.cautious = 68;
-      s = transitionToScene(s, sceneId, registry, false);
-
-      const beforeMoney = s.money;
-      const beforeAttrs = { ...s.attributes };
-      const beforeSkills = { ...s.skills };
-      const beforePers = { ...s.personality };
-      const beforeRels = { ...s.relationships };
-      const beforeFactions = { ...s.factions };
-      const beforeTrueScores = { ...s.alignment.trueScores };
-      const beforeMemoriesCount = s.memories.length;
-      const beforeHeat = s.flags['ch3_heat'];
-      const beforeAttention = s.flags['ch3_serrano_attention'];
-
-      const after = pick(s, registry, choiceId);
-      expect(after.currentSceneId).toBe(sceneId);
-      expect(after.money).toBe(beforeMoney);
-      expect(after.attributes).toEqual(beforeAttrs);
-      expect(after.skills).toEqual(beforeSkills);
-      expect(after.personality).toEqual(beforePers);
-      expect(after.relationships).toEqual(beforeRels);
-      expect(after.factions).toEqual(beforeFactions);
-      expect(after.alignment.trueScores).toEqual(beforeTrueScores);
-      expect(after.memories.length).toBe(beforeMemoriesCount);
-      expect(after.flags['ch3_heat']).toBe(beforeHeat);
-      expect(after.flags['ch3_serrano_attention']).toBe(beforeAttention);
-      expect(after.narrativeFeed.length).toBeGreaterThan(0);
-
-      // One-time beat disappears after use
-      const visibleAfter = getVisibleChoices(registry[sceneId], after);
-      expect(visibleAfter.some((c) => c.choice.id === choiceId)).toBe(false);
+      const visible = getVisibleChoices(registry[sceneId], s);
+      expect(visible.length).toBeGreaterThan(0);
+      for (const { choice } of visible) {
+        const nextId =
+          typeof choice.nextSceneId === 'function' ? choice.nextSceneId(s) : choice.nextSceneId;
+        expect(nextId).not.toBe(sceneId);
+      }
     }
 
     // Appendix E & Mattias Rules audit across all Chapter 3 scenes (including utility power beats)

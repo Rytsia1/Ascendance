@@ -316,7 +316,7 @@ export const HUB_SOCIAL_SCENES: Record<string, SceneNode> = {
             'You leave $200 folded beside the utility bills—one small weight lifted off the people you still have left.',
           );
         },
-        nextSceneId: 'hub_family',
+        nextSceneId: 'hub_main',
       },
       {
         id: 'family_memorial_vigil',

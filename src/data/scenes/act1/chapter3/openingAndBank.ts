@@ -24,7 +24,6 @@ import {
   addCh3Attention,
   addCh3Harm,
   addCh3Heat,
-  buildCh3LdiDeskRoleplayChoices,
   getCh3MaskLabel,
   getTreatmentTargetSubject,
   resetChapter3Flags,
@@ -242,7 +241,6 @@ export const CHAPTER3_OPENING_AND_BANK_SCENES: Record<string, SceneNode> = {
         },
         nextSceneId: 'ch3_mattias_lift',
       },
-      ...buildCh3LdiDeskRoleplayChoices(),
     ],
   },
 

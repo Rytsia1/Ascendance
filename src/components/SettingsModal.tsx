@@ -88,18 +88,6 @@ export const SettingsModal: React.FC = () => {
         </div>
       </div>
 
-      <div className="setting-row">
-        <label className="setting-label" htmlFor="toggle-hints">
-          Show Stat &amp; Power Hints in Story Chapters (Prologue &amp; Combat always shown)
-        </label>
-        <input
-          id="toggle-hints"
-          type="checkbox"
-          checked={settings.showHints}
-          onChange={(e) => updateSettings({ ...settings, showHints: e.target.checked })}
-        />
-      </div>
-
       <div className="setting-row" style={{ borderBottom: 'none' }}>
         <label className="setting-label" htmlFor="toggle-reduce-motion">
           Reduce Animations
