@@ -26,6 +26,7 @@ import {
   getLdiDivision,
   getOriginSignatureForZone,
   getPowerUseMode,
+  getSpecificPowerShowcase,
   getZoneCExtracted,
   hasNightOpsInHub,
   is412OrOldWard,
@@ -112,6 +113,9 @@ function resetChapter2Flags(s: GameState): void {
     'ch2_uha_rp_used',
     'ch2_hall_rp_used',
     'ch2_ldi_rp_used',
+    'ch2_pre_brief_intel',
+    'ch2_atlas_drive_stolen',
+    'ch2_metanite_flexed',
   ];
   for (const key of keysToClear) {
     delete s.flags[key];
@@ -244,13 +248,80 @@ export const CHAPTER2_OPENING_AND_RESCUE_SCENES: Record<string, SceneNode> = {
         effect: (s) => {
           s.flags['ch2_mask_brought'] = false;
         },
-        nextSceneId: 'ch2_station',
+        nextSceneId: 'ch2_ldi_briefing',
       },
       {
         id: 'ch2_pack_mask',
         label: (s) => `Slide ${getCostumePhrase(s)} to the bottom of your bag, under the binder.`,
         effect: (s) => {
           s.flags['ch2_mask_brought'] = true;
+        },
+        nextSceneId: 'ch2_ldi_briefing',
+      },
+    ],
+  },
+
+  // ── 1b · ch2_ldi_briefing (NEW OFFICE SCENE) ───────────────────────────────
+  ch2_ldi_briefing: {
+    id: 'ch2_ldi_briefing',
+    actNumber: CH2_ACT,
+    chapterNumber: CH2_NUM,
+    chapterTitle: CH2_TITLE,
+    heading: 'Monday, 8:05 a.m. — LDI Tower, Level 14',
+    paragraphs: (s) => {
+      const lines = [
+        'Before anyone boards the Green Line for Lakeview, Jessica Penrose calls a fifteen-minute pre-walkthrough huddle on Level 14. The bullpen smells of burnt breakroom coffee and rain-soaked wool coats.',
+        'Penrose stacks five thick ATLAS Energy / Calloway Microgrid binders along the glass table. "ATLAS’s project director wants sign-off on Phase One before noon," she says tightly, her eyes dark from zero sleep. "Keep your badges visible, stay on script, and do not volunteer anything outside your division’s lane."',
+        'Across the table, Mattias Cole is already zipping his briefcase with practiced swagger—"Relax, Jessica, I’m heading over early to warm up the Level 6 glass room before ATLAS even clears security"—and leaves before anyone can ask about the missing redline stamps.',
+      ];
+      if (boolFlag(s, 'ch1_ldi_spotted_revision')) {
+        lines.push(
+          'By the coffee carafe, Britney Moreau leans close enough that only you hear her. "Nice catch Friday on Revision Three," she murmurs, sliding a tabbed copy of the Level 6 executive suite layout into your binder. "Somebody in corporate signed off on cutting the seventh-floor transfer girder two weeks early. Watch your step over there."',
+        );
+      } else {
+        lines.push(
+          'By the coffee carafe, Britney Moreau checks her binder tabs twice with a sharp frown. "Keep an eye on the Level 6 conference suite," she says quietly. "ATLAS’s hardware and Pierce’s compliance folders are locked up there before the walkthrough."',
+        );
+      }
+      lines.push(
+        'Outside the elevator bank, Catherine Silvestri from HR catches your elbow with a gentle, worried smile. "Just get through Monday cleanly," she whispers. "I’ll keep HR off your back if you give Penrose a clean morning."',
+      );
+      return lines;
+    },
+    choices: [
+      {
+        id: 'ch2_brief_covert_scan',
+        label: (s) =>
+          s.powers.hasTelepathy
+            ? 'Quietly scan Penrose’s surface thoughts as she locks the ATLAS folder—catch what corporate ordered her not to say.'
+            : 'Use your technical edge or heightened perception to scan the sealed Revision Three signature page and ATLAS suite codes before leaving.',
+        visible: (s) =>
+          s.powers.hasTelepathy ||
+          s.powers.hasPhotoMemory ||
+          s.powers.hasMaterialsMastery ||
+          s.powers.hasInnateEngineering ||
+          s.skills.engineering >= 25 ||
+          s.skills.law >= 25,
+        hint: { kind: 'power', label: 'Covert Office Intel · Unlocks ATLAS & Pierce Leverage' },
+        effect: (s) => {
+          s.flags['ch2_pre_brief_intel'] = true;
+          s.narrativeFeed.push(
+            s.powers.hasTelepathy
+              ? 'Beneath Penrose’s clipped voice flashes cold dread: Harlan Pierce personally ordered Yardline’s shoring cut moved up to satisfy ATLAS’s noon deadline—and the encrypted microgrid drive sits right inside Level 6’s glass suite.'
+              : 'Your eyes lock onto two details nobody else caught: a forged sign-off date on Revision Three and the temporary keycard code for the Level 6 ATLAS executive suite.',
+          );
+        },
+        nextSceneId: 'ch2_station',
+      },
+      {
+        id: 'ch2_brief_back_britney',
+        label: 'Share a quiet word with Britney and Catherine, square your binder, and head out for Lakeview Station.',
+        hint: { kind: 'relationship', label: 'Team Solidarity · Cover Steady' },
+        effect: (s) => {
+          s.flags['ch2_brief_warm'] = true;
+          s.narrativeFeed.push(
+            'Britney gives you a crisp nod—"Don’t let Cole steal the mic"—as you ride the elevator down toward the Green Line.',
+          );
         },
         nextSceneId: 'ch2_station',
       },
@@ -659,6 +730,41 @@ export const CHAPTER2_OPENING_AND_RESCUE_SCENES: Record<string, SceneNode> = {
         },
       },
       {
+        id: 'ch2_r1_loot_atlas',
+        label:
+          'Ignore the rescues—slip past the cracked glass on Level 6 into the ATLAS Energy executive suite and loot the encrypted Microgrid drive and corporate cash envelope.',
+        visible: (s) => !boolFlag(s, 'ch2_atlas_drive_stolen'),
+        hint: { kind: 'path', label: 'Villain / Opportunist · +$750, +12 RP & Harlan Pierce Leverage (Costs Round 1)' },
+        effect: (s) => {
+          s.flags['ch2_r1_zone'] = 'atlas';
+          s.flags['ch2_atlas_drive_stolen'] = true;
+          s.money += 750;
+          s.resourcePoints += 12;
+          recordAlignmentAction(s, {
+            axis: s.alignment.startingMotivation === 'own_justice' ? 'vigilante' : 'villain',
+            amount: 6,
+            visibility: 'secret',
+            sceneId: 'ch2_r1_loot_atlas',
+          });
+          recordHiddenMemory(s, {
+            id: 'ch2_atlas_vault_looted',
+            subject: 'pierce',
+            category: 'extortion',
+            visibility: 'secret',
+            sentiment: 'uneasy',
+            method: 'stealth',
+            rumorChannels: [],
+            summary: 'slipped into the fractured Level 6 ATLAS suite during the collapse and took the encrypted Microgrid drive and executive cash',
+            sceneId: 'ch2_r1_decide',
+            actNumber: CH2_ACT,
+            chapterNumber: CH2_NUM,
+            rippleEcho:
+              'Inside a buckled Level 6 briefcase, the empty foam cutout for ATLAS Energy’s Phase One drive sits buried under ceiling dust.',
+          });
+        },
+        nextSceneId: 'ch2_r1_result',
+      },
+      {
         id: 'ch2_r1_stay',
         label: 'Stay out. Pull people off the sidewalk and keep them away from the building.',
         effect: (s) => {
@@ -772,6 +878,11 @@ export const CHAPTER2_OPENING_AND_RESCUE_SCENES: Record<string, SceneNode> = {
           const bonus = LDI_ZONE_BONUS.ldi_risk;
           if (bonus) lines.push(bonus.line);
         }
+      } else if (zone === 'atlas') {
+        lines.push(
+          'While screams echo down the east stairwell, you duck through the buckled frosted glass of the Level 6 ATLAS Energy briefing room. The ceiling groans overhead, yet the conference table stands untouched—an encrypted solid-state drive still plugged into the demo dock beside an unsealed corporate courier envelope holding $750 in crisp per-diem bills and twelve Resource Points of prototype microgrid capacitors.',
+          'You sweep all of it into your bag and snap a clean frame of Harlan Pierce’s Revision Three override memo before the glass wall shatters behind you. Nobody saw you enter, and nobody is looking at the empty briefcase.',
+        );
       } else {
         lines.push(
           "You stay on the sidewalk. You pull a man out of a taxi on Third with the door crushed in around him, and then a woman, and then you're holding a stranger's coffee for her while she screams at a phone. It's work. It is actually work. Above you, the building keeps making noises like a throat.",
@@ -781,6 +892,11 @@ export const CHAPTER2_OPENING_AND_RESCUE_SCENES: Record<string, SceneNode> = {
             'You are the only one on the street who could do something about the sounds. You pull another man out of a car.',
           );
         }
+      }
+
+      if (powerMode !== 'none' && (zone === 'A' || zone === 'B' || zone === 'C')) {
+        const showcase = getSpecificPowerShowcase(s, 'rescue');
+        if (showcase) lines.push(showcase);
       }
 
       return lines;
@@ -1050,6 +1166,43 @@ export const CHAPTER2_OPENING_AND_RESCUE_SCENES: Record<string, SceneNode> = {
         },
       },
       {
+        id: 'ch2_r2_loot_atlas',
+        label:
+          'Slip past the fire line to Level 6’s ATLAS briefing suite and strip the encrypted Microgrid drive and corporate cash before the wing drops.',
+        visible: (s) => !boolFlag(s, 'ch2_atlas_drive_stolen'),
+        hint: { kind: 'path', label: 'Villain / Opportunist · +$750, +12 RP & Harlan Pierce Leverage (Costs Round 2)' },
+        effect: (s) => {
+          recordDefianceIfUnsanctioned(s, false);
+          s.flags['ch2_r2_zone'] = 'atlas';
+          s.flags['ch2_atlas_drive_stolen'] = true;
+          s.money += 750;
+          s.resourcePoints += 12;
+          recordAlignmentAction(s, {
+            axis: s.alignment.startingMotivation === 'own_justice' ? 'vigilante' : 'villain',
+            amount: 6,
+            visibility: 'secret',
+            sceneId: 'ch2_r2_loot_atlas',
+          });
+          recordVowBreakIfApplicable(s, 'ch2_r2_decide');
+          recordHiddenMemory(s, {
+            id: 'ch2_atlas_vault_looted',
+            subject: 'pierce',
+            category: 'extortion',
+            visibility: 'secret',
+            sentiment: 'uneasy',
+            method: 'stealth',
+            rumorChannels: [],
+            summary: 'slipped into the fractured Level 6 ATLAS suite during Round 2 and took the encrypted Microgrid drive and executive cash',
+            sceneId: 'ch2_r2_decide',
+            actNumber: CH2_ACT,
+            chapterNumber: CH2_NUM,
+            rippleEcho:
+              'Inside a buckled Level 6 briefcase, the empty foam cutout for ATLAS Energy’s Phase One drive sits buried under ceiling dust.',
+          });
+        },
+        nextSceneId: 'ch2_r2_result',
+      },
+      {
         id: 'ch2_r2_stay',
         label: 'Stay out. Keep pulling people off the sidewalk.',
         effect: (s) => {
@@ -1160,10 +1313,19 @@ export const CHAPTER2_OPENING_AND_RESCUE_SCENES: Record<string, SceneNode> = {
           const bonus = LDI_ZONE_BONUS.ldi_risk;
           if (bonus) lines.push(bonus.line);
         }
+      } else if (zone === 'atlas') {
+        lines.push(
+          'You vault through the buckling Level 6 glass wall ahead of the dust plume and strip the ATLAS Energy conference table clean—pocketing the encrypted Microgrid prototype drive, $750 in executive courier cash, and twelve Resource Points of micro-capacitors just before the east ceiling groans.',
+        );
       } else {
         lines.push(
           'You stay outside the tape, hauling a stunned delivery driver clear of a shattered storefront and keeping a cluster of commuters from walking back under the scaffolding. Above you, Calloway groans again.',
         );
+      }
+
+      if (getPowerUseMode(s) !== 'none' && (zone === 'A' || zone === 'B' || zone === 'C')) {
+        const showcase = getSpecificPowerShowcase(s, 'rescue');
+        if (showcase) lines.push(showcase);
       }
 
       if (boolFlag(s, 'ch2_vowed') && zone !== 'C') {

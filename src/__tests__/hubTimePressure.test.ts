@@ -163,4 +163,103 @@ describe('Hub Strict 3-Evening Time Pressure & Cross-Category Opportunity Costs'
     )!;
     expect(uhaAfterFreeplay.selectable).toBe(false);
   });
+
+  it('supports 4-slot Hub 1, 5-slot post-Midtown Hub 2, Crush/Reuben hangouts, Manage Ops laundering, Sal laundering, Fight Club, and once-per-cycle Power Conditioning', async () => {
+    const registry = await loadAllScenes();
+
+    // 1. Hub 1 has 4 total evenings; Hub 2 (hubCycle=2) has 5 total evenings and suppresses stale Ch.1 alerts
+    let hub2 = createInitialGameState();
+    hub2.powerOrigin = 'inventor';
+    hub2.hubCycle = 2;
+    hub2.hubSlotsRemaining = 5;
+    hub2.flags['hub_evenings_spent'] = 0;
+    hub2.background = { age: 23, highSchoolCrush: 'alice' };
+    hub2.syndicate.active = true;
+    hub2.syndicate.mode = 'syndicate';
+    hub2.syndicate.operationType = 'South Docks Salvage Ring';
+    hub2.syndicate.memberCount = 6;
+    hub2.syndicate.memberType = 'enforcers';
+    hub2.syndicate.readinessBonus = 10;
+    hub2.flags['ch3_cash_hot'] = true;
+    hub2.money = 800;
+
+    const snapHub2 = getHubTimeSnapshot(hub2);
+    expect(snapHub2.totalEvenings).toBe(5);
+    expect(snapHub2.isHub2).toBe(true);
+    expect(snapHub2.evelynMissed).toBe(false);
+    expect(snapHub2.eastRailEscalated).toBe(false);
+
+    const hub2Prose = registry.hub_main.paragraphs(hub2).join('\n');
+    expect(hub2Prose).toContain('Great Lakes Trust');
+    expect(hub2Prose).not.toContain('Sledge’s runners');
+
+    // 2. Hangout with Alice (Crush) & Reuben
+    hub2 = await transitionToSceneAsync(hub2, 'hub_hangout', false);
+    const aliceOpt = getVisibleChoices(registry.hub_hangout, hub2).find(
+      (v) => v.choice.id === 'hangout_crush_alice',
+    )!;
+    expect(aliceOpt).toBeDefined();
+    hub2 = await executeChoiceAsync(hub2, aliceOpt.choice, false);
+    expect(hub2.flags['hub_hangout_alice']).toBe(true);
+    expect(hub2.hubSlotsRemaining).toBe(4);
+
+    // 3. Power Conditioning (+4 Intelligence for Inventor), allowed once per hubCycle
+    const intBefore = hub2.attributes.intelligence;
+    hub2 = await transitionToSceneAsync(hub2, 'hub_train', false);
+    const condOpt = getVisibleChoices(registry.hub_train, hub2).find(
+      (v) => v.choice.id === 'train_power_conditioning',
+    )!;
+    expect(condOpt).toBeDefined();
+    hub2 = await executeChoiceAsync(hub2, condOpt.choice, false);
+    expect(hub2.attributes.intelligence).toBe(intBefore + 4);
+    expect(hub2.hubSlotsRemaining).toBe(3);
+
+    // Second conditioning attempt in same cycle is hidden
+    const condAgain = getVisibleChoices(registry.hub_train, hub2).find(
+      (v) => v.choice.id === 'train_power_conditioning',
+    );
+    expect(condAgain).toBeUndefined();
+
+    // 4. Manage Ops: upgrade crew (-$500, +15 readiness) & launder hot bank cash (+$2,800)
+    hub2 = await transitionToSceneAsync(hub2, 'hub_manage_ops', false);
+    const upgradeOpt = getVisibleChoices(registry.hub_manage_ops, hub2).find(
+      (v) => v.choice.id === 'manage_ops_upgrade',
+    )!;
+    hub2 = await executeChoiceAsync(hub2, upgradeOpt.choice, false);
+    expect(hub2.syndicate.readinessBonus).toBe(25);
+    expect(hub2.money).toBe(300);
+
+    hub2 = await transitionToSceneAsync(hub2, 'hub_manage_ops', false);
+    const launderOpt = getVisibleChoices(registry.hub_manage_ops, hub2).find(
+      (v) => v.choice.id === 'manage_ops_launder_hot_cash',
+    )!;
+    hub2 = await executeChoiceAsync(hub2, launderOpt.choice, false);
+    expect(hub2.money).toBe(300 + 2800);
+    expect(hub2.flags['ch3_cash_laundered']).toBe(true);
+    expect(hub2.flags['ch3_cash_hot']).toBe(false);
+
+    // 5. Fight Club entry launches pit_champion combat
+    hub2 = await transitionToSceneAsync(hub2, 'hub_fight_club', false);
+    const ringOpt = getVisibleChoices(registry.hub_fight_club, hub2).find(
+      (v) => v.choice.id === 'fight_club_enter_ring',
+    )!;
+    hub2 = await executeChoiceAsync(hub2, ringOpt.choice, false);
+    expect(hub2.currentSceneId).toBe('hub_fight_club_combat');
+    expect(hub2.activeCombat?.enemyId).toBe('pit_champion');
+
+    // 6. Sal Morretti hot bank cash laundering (+$2,300) when player has no syndicate
+    let salState = createInitialGameState();
+    salState.hubCycle = 2;
+    salState.hubSlotsRemaining = 2;
+    salState.flags['ch3_cash_hot'] = true;
+    salState.money = 100;
+    salState = await transitionToSceneAsync(salState, 'hub_social_sal', false);
+    const salWashOpt = getVisibleChoices(registry.hub_social_sal, salState).find(
+      (v) => v.choice.id === 'sal_launder_bank_cash',
+    )!;
+    expect(salWashOpt).toBeDefined();
+    salState = await executeChoiceAsync(salState, salWashOpt.choice, false);
+    expect(salState.money).toBe(100 + 2300);
+    expect(salState.flags['ch3_cash_laundered']).toBe(true);
+  });
 });

@@ -26,6 +26,7 @@ import {
   getLdiDivision,
   getPowerUseMode,
   getRoDisplayName,
+  getSpecificPowerShowcase,
   isBrianAvailableAtCordon,
   isLivingAt412,
   numFlag,
@@ -227,6 +228,38 @@ export const CHAPTER2_CORDON_AND_AFTERMATH_SCENES: Record<string, SceneNode> = {
           }
           s.narrativeFeed.push(
             'He does not stop smiling. A reporter swings her mic toward you with the speed of someone who has just been handed a different story. Metanite\'s eyes pass over you once, the way a hand passes over a light switch. "Folks, we\'re all emotional," he says, to all of them and none. At 9:20 he lifts off, trailing three helicopters and a long note of applause that has nowhere to go.',
+          );
+        },
+        nextSceneId: 'ch2_cordon_press',
+      },
+      {
+        id: 'ch2_cm_power_flex',
+        label: (s) => getSpecificPowerShowcase(s, 'metanite') ?? '',
+        visible: (s) => getSpecificPowerShowcase(s, 'metanite') !== null,
+        hint: (s) => ({
+          kind: 'power',
+          label:
+            s.alignment.trueAlignment === 'villain'
+              ? 'Spectacular Showcase · Villain +4, Infamy +10 · Upstage Metanite Live'
+              : 'Spectacular Showcase · Hero/Vigilante +4, Public Trust +10 · Upstage Metanite Live',
+        }),
+        effect: (s) => {
+          s.flags['ch2_metanite_flexed'] = true;
+          s.flags['ch2_exposure'] = Math.max(numFlag(s, 'ch2_exposure'), 2);
+          const isVillain = s.alignment.trueAlignment === 'villain';
+          recordAlignmentAction(s, {
+            axis: isVillain ? 'villain' : s.alignment.trueAlignment === 'vigilante' ? 'vigilante' : 'hero',
+            amount: 4,
+            visibility: 'public',
+            sceneId: 'ch2_cordon_metanite',
+          });
+          if (isVillain) {
+            s.factions.underworldInfamy = fairAdd(s.factions.underworldInfamy, 10);
+          } else {
+            s.factions.publicTrust = fairAdd(s.factions.publicTrust, 10);
+          }
+          s.narrativeFeed.push(
+            `Every single WFFC Channel 6 lens whips straight off Metanite and locks onto ${s.civilian.alias}. Metanite’s practiced smile freezes half a second too long as the crowd gasps—and for the first time all morning, Fairfield sees who actually owns this street.`,
           );
         },
         nextSceneId: 'ch2_cordon_press',
@@ -742,6 +775,44 @@ export const CHAPTER2_CORDON_AND_AFTERMATH_SCENES: Record<string, SceneNode> = {
         },
         nextSceneId: 'ch2_hollis_tag',
       },
+      {
+        id: 'ch2_ldi_extort_atlas',
+        label:
+          'Lean across the table, name Revision Three and the missing ATLAS Microgrid drive softly, and demand $900 immediate "relocation pay" to keep your mouth shut.',
+        visible: (s) => boolFlag(s, 'ch2_atlas_drive_stolen') || boolFlag(s, 'ch2_pre_brief_intel'),
+        hint: { kind: 'path', label: 'Villain / Vigilante Extortion · +$900 Cash · Secret Villain +6 · Pierce Rattled' },
+        effect: (s) => {
+          s.flags['ch2_ldi_choice'] = 'extort';
+          s.flags['ch2_ldi_refused'] = true;
+          s.money += 900;
+          s.factions.underworldInfamy = fairAdd(s.factions.underworldInfamy, 8);
+          recordAlignmentAction(s, {
+            axis: s.alignment.trueAlignment === 'vigilante' ? 'vigilante' : 'villain',
+            amount: 6,
+            visibility: 'secret',
+            sceneId: 'ch2_cordon_ldi',
+          });
+          recordHiddenMemory(s, {
+            id: 'ch2_ldi_statement',
+            subject: 'pierce',
+            category: 'extortion',
+            visibility: 'secret',
+            sentiment: 'negative',
+            method: 'intimidation',
+            rumorChannels: [],
+            summary: 'cornered Harlan Pierce in the hotel lobby using ATLAS Microgrid & Revision Three leverage for $900 immediate hush cash',
+            sceneId: 'ch2_cordon_ldi',
+            actNumber: CH2_ACT,
+            chapterNumber: CH2_NUM,
+            rippleEcho:
+              'Harlan Pierce’s clean hands tremble once behind his briefcase clasp—the first time an LDI employee has ever priced his silence to his face.',
+          });
+          s.narrativeFeed.push(
+            'Harlan Pierce’s polished smile vanishes for one icy heartbeat. Without raising his voice, he nods to his aide, who discreetly slides a plain corporate cash voucher for $900 across the linen tablecloth. "We will continue this conversation privately," Pierce murmurs. (+$900)',
+          );
+        },
+        nextSceneId: 'ch2_hollis_tag',
+      },
       ...buildCordonLdiRoleplayChoices(),
     ],
   },
@@ -842,6 +913,43 @@ export const CHAPTER2_CORDON_AND_AFTERMATH_SCENES: Record<string, SceneNode> = {
         nextSceneId: 'ch2_hollis_night',
       },
       {
+        id: 'ch2_hollis_syndicate',
+        label: (s) =>
+          `Call in your ${s.syndicate.operationType}: lean on Calloway Holdings’ lock crew, move your neighbors’ essentials cleanly, and collect $400 in South Docks protection leverage.`,
+        visible: (s) => s.syndicate.active && s.syndicate.mode === 'syndicate',
+        hint: { kind: 'path', label: 'Syndicate Payoff · Villain +5, +$400, Infamy +10' },
+        effect: (s) => {
+          s.flags['ch2_hollis_action'] = 'syndicate';
+          s.money += 400;
+          s.factions.underworldInfamy = fairAdd(s.factions.underworldInfamy, 10);
+          recordAlignmentAction(s, {
+            axis: 'villain',
+            amount: 5,
+            visibility: 'witnessed_public',
+            sceneId: 'ch2_hollis_choice',
+          });
+        },
+        nextSceneId: 'ch2_hollis_night',
+      },
+      {
+        id: 'ch2_hollis_watch',
+        label: (s) =>
+          `Mobilize your ${s.syndicate.operationType}: bring vans, spotters, and volunteer movers to evacuate all 22 units safely at zero personal cost.`,
+        visible: (s) => s.syndicate.active && s.syndicate.mode === 'watch_network',
+        hint: { kind: 'path', label: 'Civic Watch Payoff · Hero +6, Public Trust +12 · Free Evacuation' },
+        effect: (s) => {
+          s.flags['ch2_hollis_action'] = 'watch';
+          s.factions.publicTrust = fairAdd(s.factions.publicTrust, 12);
+          recordAlignmentAction(s, {
+            axis: 'hero',
+            amount: 6,
+            visibility: 'witnessed_public',
+            sceneId: 'ch2_hollis_choice',
+          });
+        },
+        nextSceneId: 'ch2_hollis_night',
+      },
+      {
         id: 'ch2_hollis_self',
         label: "Pack your bag and go. You can't save a building and a job.",
         effect: (s) => {
@@ -903,6 +1011,10 @@ export const CHAPTER2_CORDON_AND_AFTERMATH_SCENES: Record<string, SceneNode> = {
           visibility: 'witnessed_public',
           sceneId: 'ch2_hollis_night',
         });
+      } else if (action === 'syndicate') {
+        s.flags['ch2_hollis_syndicate_handled'] = true;
+      } else if (action === 'watch') {
+        s.flags['ch2_hollis_watch_handled'] = true;
       } else {
         s.flags['ch2_hollis_left_flag'] = true;
         recordAlignmentAction(s, {
@@ -964,6 +1076,18 @@ export const CHAPTER2_CORDON_AND_AFTERMATH_SCENES: Record<string, SceneNode> = {
           '"Who owns Calloway Holdings?" She writes it down. She writes it again. "I\'ll need to know who owns the owners."',
           "You sit at the end of a folding table at midnight with a pen and a list. By one in the morning there's a sign-in sheet with nineteen names on it and a blurry photo of the orange notice with the owner's line circled in red. Reuben brings coffee at two. Okafor comes at three, reads the sheet, and signs his own name at the bottom without being asked.",
           "It is the first time the building has had a signature on it that wasn't a landlord's.",
+        ];
+      }
+      if (action === 'syndicate') {
+        return [
+          'By dusk, six broad-shouldered South Docks regulars from your crew roll up in two unmarked panel vans. Walter Dunne’s lock crew suddenly remembers an urgent errand across town, your neighbors’ furniture moves out without a single broken plate, and by midnight word spreads down Hollis Street that this block now answers to you (+$400).',
+          'Mr. Okafor watches your crew lock the vans from the laundromat step, his arms folded—grateful that Mrs. Ocampo did not sleep in the cold, and quiet about the price of who stepped in.',
+        ];
+      }
+      if (action === 'watch') {
+        return [
+          'Within two hours, your Fairfield Civic Watch floods Hollis Street with borrowed vans, hot thermoses, and organized checklists. Every resident from Mrs. Ocampo to the sisters on floor two lands safely in community rooms before midnight—without costing you a dime.',
+          'Okafor hands you a paper cup of coffee on the empty curb as the last van pulls away. "Neighbors taking care of neighbors," he says softly. "Somebody finally listened."',
         ];
       }
       return [
@@ -1168,7 +1292,7 @@ export const CHAPTER2_CORDON_AND_AFTERMATH_SCENES: Record<string, SceneNode> = {
             });
           }
         },
-        nextSceneId: 'ch2_ldi_leave',
+        nextSceneId: 'ch2_ldi_hr_summons',
       },
       {
         id: 'ch2_home_reuben',
@@ -1176,7 +1300,7 @@ export const CHAPTER2_CORDON_AND_AFTERMATH_SCENES: Record<string, SceneNode> = {
         effect: (s) => {
           s.flags['ch2_sleeping_at'] = 'reuben';
         },
-        nextSceneId: 'ch2_ldi_leave',
+        nextSceneId: 'ch2_ldi_hr_summons',
       },
       {
         id: 'ch2_home_ro',
@@ -1185,13 +1309,103 @@ export const CHAPTER2_CORDON_AND_AFTERMATH_SCENES: Record<string, SceneNode> = {
         effect: (s) => {
           s.flags['ch2_sleeping_at'] = 'ro';
         },
-        nextSceneId: 'ch2_ldi_leave',
+        nextSceneId: 'ch2_ldi_hr_summons',
       },
       {
         id: 'ch2_home_motel',
         label: 'The motel on Route 9. Alone.',
         effect: (s) => {
           s.flags['ch2_sleeping_at'] = 'motel';
+        },
+        nextSceneId: 'ch2_ldi_hr_summons',
+      },
+    ],
+  },
+
+  // ── 27b · ch2_ldi_hr_summons (NEW OFFICE CONFRONTATION SCENE) ──────────────
+  ch2_ldi_hr_summons: {
+    id: 'ch2_ldi_hr_summons',
+    actNumber: CH2_ACT,
+    chapterNumber: CH2_NUM,
+    chapterTitle: CH2_TITLE,
+    heading: 'Wednesday, 4:10 p.m. — LDI Tower, HR Conference Room',
+    paragraphs: (s) => {
+      const penroseAlive = boolFlag(s, 'ch2_penrose_alive');
+      return [
+        'Before your LDI badge goes dead, HR summons you up to Level 14 one last time. The floor is eerie—half the cubicles dark, Calloway site binders already swept into white archival banker boxes.',
+        'Inside the glass-walled HR conference room sits Catherine Silvestri with red-rimmed eyes beside Harlan Pierce’s outside corporate counsel—a crisp man named Darren Halstead with a legal pad and a watch worth six months of Hollis Street rent.',
+        penroseAlive
+          ? 'Through the frosted partition outside, Jessica Penrose stands motionless by the printer, her arm still wrapped from Monday, watching the conference room without blinking.'
+          : 'Through the frosted partition outside, Penrose’s office door stands dark and shut—nobody has touched the nameplate.',
+        '"This is a routine compliance intake prior to administrative leave," Halstead says smoothly, tapping a sealed summary folder. "LDI appreciates your service on Monday. We only need confirmation that no project data or revision exhibits left company premises."',
+      ];
+    },
+    choices: [
+      {
+        id: 'ch2_hr_covert_power',
+        label: (s) =>
+          s.powers.hasTelepathy
+            ? 'Read Halstead’s mind across the conference table to see exactly what Pierce is terrified of.'
+            : s.powers.hasEmotionManipulation
+              ? 'Soften the tension in the room with Emotion Manipulation so Catherine can quietly protect your HR record.'
+              : 'Use your photographic memory or engineering eye to memorize the unredacted Calloway compliance log sitting upside-down on Halstead’s pad.',
+        visible: (s) =>
+          s.powers.hasTelepathy ||
+          s.powers.hasEmotionManipulation ||
+          s.powers.hasPhotoMemory ||
+          s.powers.hasInnateEngineering,
+        hint: { kind: 'power', label: 'Covert Office Power · Secret Intel & HR Cushion' },
+        effect: (s) => {
+          s.flags['ch2_hr_secret_intel'] = true;
+          s.civilian.workProgress = Math.min(100, s.civilian.workProgress + 10);
+          s.narrativeFeed.push(
+            s.powers.hasTelepathy
+              ? 'Behind Halstead’s polished smile flashes pure panic: Pierce’s settlement checks are being funneled through Great Lakes Trust & Bancorp on Third Street specifically to stay off LDI’s main audit trail.'
+              : s.powers.hasEmotionManipulation
+                ? 'Halstead’s interrogation loses its bite within seconds; Catherine exhales quietly and slides a clean "no fault noted" rider into your personnel folder.'
+                : 'Even upside-down, you capture every routing number and Revision Three timestamp off Halstead’s pad—noticing Great Lakes Trust & Bancorp stamped across the bottom margin.',
+          );
+        },
+        nextSceneId: 'ch2_ldi_leave',
+      },
+      {
+        id: 'ch2_hr_counter_leverage',
+        label:
+          'Look Halstead straight in the eye, mention Revision Three and the Level 6 ATLAS briefing room, and demand an immediate $400 severance advance before you leave the building.',
+        visible: (s) =>
+          boolFlag(s, 'ch2_atlas_drive_stolen') ||
+          boolFlag(s, 'ch2_pre_brief_intel') ||
+          boolFlag(s, 'ch1_ldi_spotted_revision'),
+        hint: { kind: 'path', label: 'Villain / Vigilante Leverage · +$400 Advance · Secret Vigilante/Villain +4' },
+        effect: (s) => {
+          s.money += 400;
+          recordAlignmentAction(s, {
+            axis: s.alignment.trueAlignment === 'villain' ? 'villain' : 'vigilante',
+            amount: 4,
+            visibility: 'secret',
+            sceneId: 'ch2_ldi_hr_summons',
+          });
+          s.narrativeFeed.push(
+            'Halstead’s pen stops dead on the legal pad. After three icy seconds, he authorizes a $400 emergency expense voucher on the spot—and Catherine stares at you with quiet, startled awe as you walk out. (+$400)',
+          );
+        },
+        nextSceneId: 'ch2_ldi_leave',
+      },
+      {
+        id: 'ch2_hr_dignified_exit',
+        label:
+          'Keep your face calm, shield Britney and Penrose from Halstead’s loaded questions, and walk out with your cover intact.',
+        hint: { kind: 'stat', label: 'Hero +3 · Loyalty & Clean Cover' },
+        effect: (s) => {
+          recordAlignmentAction(s, {
+            axis: 'hero',
+            amount: 3,
+            visibility: 'witnessed_public',
+            sceneId: 'ch2_ldi_hr_summons',
+          });
+          s.narrativeFeed.push(
+            'You give Halstead nothing he can twist against your coworkers. As you step out past the frosted glass, Catherine mouths a silent thank you.',
+          );
         },
         nextSceneId: 'ch2_ldi_leave',
       },

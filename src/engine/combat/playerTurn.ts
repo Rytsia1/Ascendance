@@ -57,13 +57,23 @@ export function resolvePlayerAction(
       rawDmg = Math.round(rawDmg * exposedMult);
       c.enemyExposed = false;
 
+      const align = state.alignment.trueAlignment;
+      const meleeFullLine =
+        align === 'hero'
+          ? `You surge forward with disciplined precision, driving your ${label} cleanly through ${c.enemyName}’s guard to put ${ep.obj} down fast.`
+          : align === 'villain'
+            ? `You smash straight through ${c.enemyName}’s guard with brutal contempt, letting your ${label} leave a mark ${ep.subj} won’t forget.`
+            : align === 'vigilante'
+              ? `You punish the opening ruthlessly, driving your ${label} straight into ${c.enemyName}’s ribs before ${ep.subj} can reset.`
+              : `You surge forward and drive your ${label} cleanly into ${c.enemyName}’s guard.`;
+
       applyDamageToEnemy(
         c,
         rawDmg,
         'physical',
         quality,
         log,
-        `You surge forward and drive your ${label} cleanly into ${c.enemyName}’s guard.`,
+        meleeFullLine,
         `${c.enemyName} twists half-aside, but your ${label} still carves a glancing blow.`,
         `${c.enemyName} reads your lunge and slips effortlessly past your ${label}.`,
       );
@@ -131,6 +141,14 @@ export function resolvePlayerAction(
       c.enemyExposed = false;
       const isMissile = p.rayType === 'explosive';
       const isKineticMount = p.rayType === 'kinetic';
+      const rayAlignNote =
+        state.alignment.trueAlignment === 'villain'
+          ? ' Raw dominance crackles in the wake of the blast!'
+          : state.alignment.trueAlignment === 'hero'
+            ? ' You hold the angle tight to keep bystanders clear!'
+            : state.alignment.trueAlignment === 'vigilante'
+              ? ' You pour every ounce of pressure into breaking their stance!'
+              : '';
       applyDamageToEnemy(
         c,
         rawDmg,
@@ -138,10 +156,10 @@ export function resolvePlayerAction(
         quality,
         log,
         isMissile
-          ? `Your ${p.rayName} locks on and fires a screaming salvo of micro-missiles straight into ${c.enemyName}!`
+          ? `Your ${p.rayName} locks on and fires a screaming salvo of micro-missiles straight into ${c.enemyName}!${rayAlignNote}`
           : isKineticMount
-            ? `Your ${p.rayName} barks to life, hammering high-velocity slugs squarely into ${c.enemyName}!`
-            : `Your ${p.rayName} streaks across the arena and slams square into ${c.enemyName}!`,
+            ? `Your ${p.rayName} barks to life, hammering high-velocity slugs squarely into ${c.enemyName}!${rayAlignNote}`
+            : `Your ${p.rayName} streaks across the arena and slams square into ${c.enemyName}!${rayAlignNote}`,
         isMissile
           ? `${c.enemyName} dives away from the main barrage, catching only the outer blast of your ${p.rayName}.`
           : isKineticMount

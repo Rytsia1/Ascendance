@@ -86,6 +86,55 @@ export function getLdiDivision(state: GameState): LdiDivisionId {
   }
 }
 
+export function getSpecificPowerShowcase(
+  s: GameState,
+  context: 'rescue' | 'metanite',
+): string | null {
+  const p = s.powers;
+  if (context === 'rescue') {
+    if (p.hasFlight) {
+      return 'You kick clear of the crumbling floor into open air, banking cleanly past a shearing curtain of plaster and hauling survivors across the gap before gravity can catch them.';
+    }
+    if (p.speedMultiplier >= 2) {
+      return `At x${p.speedMultiplier} speed, falling glass hangs like sleet—you flash back and forth three times in a single heartbeat, steering stunned people clear of dropping ceiling panels before the dust even lands.`;
+    }
+    if (p.hasArmorSuit) {
+      return `Servos whine inside your ${p.armorDescription || 'powered exo-armor suit'} as you plant both boots and catch a falling steel stud across your shoulders—sparks showering off composite plating while survivors scramble beneath your guard.`;
+    }
+    if (s.attributes.strength >= 35) {
+      return 'Muscles coiled past human limits, you wrench a half-ton slab aside with a dry crack of concrete—clearing an exit lane nobody without superhuman strength could budge an inch.';
+    }
+    if (p.hasTelekinesis) {
+      return 'You throw one palm upward and catch three plummeting acoustic beams in an invisible telekinetic cradle, holding the ceiling suspended while everyone underneath bolts through.';
+    }
+    if (p.hasTeleport) {
+      return 'With a sharp snap of displaced air, you blink straight across the blocked rubble line, grabbing a stranded survivor by the coat and folding back out to the stairwell in one breath.';
+    }
+    if (p.rayName || p.superRayName) {
+      const beam = p.rayName ?? p.superRayName;
+      return `You focus a razor-tight burst of your ${beam} straight through a jammed steel fire-door hinge, blowing the frame clean open so the corridor can breathe.`;
+    }
+    return null;
+  }
+
+  if (p.hasFlight) {
+    return 'Hover six feet off Lakeview Avenue in full view of WFFC Channel 6’s lenses—letting Fairfield see another flyer who actually went inside.';
+  }
+  if (p.hasArmorSuit) {
+    return 'Step past the yellow tape in dust-scarred powered armor, servos humming loud enough to pull every camera lens straight off Metanite.';
+  }
+  if (p.speedMultiplier >= 2) {
+    return 'Blur past Metanite’s shoulder in a shockwave of displaced dust to pull a stumbling medic clear, snatching the cameras’ focus in half a second.';
+  }
+  if (p.rayName || p.superRayName) {
+    return `Let a controlled flare of your ${p.rayName ?? p.superRayName} crackle across your knuckles just inside camera frame—reminding Metanite he isn’t the only powerhouse in Fairfield.`;
+  }
+  if (p.hasTelekinesis || p.hasTeleport) {
+    return `Use your ${p.hasTeleport ? 'teleportation' : 'telekinesis'} to clear a fallen barricade right in front of WFFC Channel 6, turning Metanite’s press speech into background noise.`;
+  }
+  return null;
+}
+
 export function getCostumePhrase(state: GameState): string {
   if (isUnmasked(state)) {
     return 'the coat you wore on East Rail';

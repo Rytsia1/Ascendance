@@ -102,11 +102,11 @@ function pick(
 }
 
 describe('Act I · Chapter 3: Midtown Desperation', () => {
-  it('registers all 54 scenes, enforces dynamic Undo/Save-Load locks, covers Appendices B/C/D/F, and patches Ch2 media continuity', async () => {
+  it('registers all 59 scenes, enforces dynamic Undo/Save-Load locks, covers Appendices B/C/D/F, and patches Ch2 media continuity', async () => {
     const registry = await loadAllScenes();
     const ch3Ids = CHAPTER_CHUNKS.chapter3.sceneIds;
 
-    expect(ch3Ids).toHaveLength(54);
+    expect(ch3Ids).toHaveLength(59);
     for (const id of ch3Ids) {
       expect(KNOWN_SCENE_IDS.has(id)).toBe(true);
       expect(registry[id]).toBeDefined();
@@ -471,8 +471,13 @@ describe('Act I · Chapter 3: Midtown Desperation', () => {
     expect(mattiasProse).not.toMatch(/\bfolks\b/i);
     expect(mattiasProse).not.toMatch(/\bfriend\b/i);
 
-    // Verify all 3 Chapter 3 enemy definitions obey Appendix E
-    const ch3EnemyText = [ENEMIES.rafe_enforcer, ENEMIES.ines_arc_suit, ENEMIES.fairweather_courier]
+    // Verify all 4 Chapter 3 enemy definitions obey Appendix E
+    const ch3EnemyText = [
+      ENEMIES.rafe_enforcer,
+      ENEMIES.ines_arc_suit,
+      ENEMIES.fairweather_courier,
+      ENEMIES.serrano_sweeper,
+    ]
       .flatMap((e) => [
         e.name,
         e.title,
@@ -575,5 +580,91 @@ describe('Act I · Chapter 3: Midtown Desperation', () => {
     const alleyLoss = transitionToScene(alley, 'ch3_alley_combat_defeat', registry, false);
     expect(alleyLoss.hp).toBeGreaterThanOrEqual(8);
     expect(alleyLoss.flags['ch3_plate_partial']).toBe(true);
+  });
+
+  it('supports Lobby Power Blitz, Villain Heist Hijack, Syndicate stash extraction, Halloway continuity, Saturday Sweeper showdown, and Hub 2 transition', async () => {
+    const registry = await loadAllScenes();
+
+    // 1. Hub Syndicate recon beat appears in ch3_third_street
+    let recon = createInitialGameState();
+    recon.syndicate.active = true;
+    recon.syndicate.mode = 'syndicate';
+    recon.syndicate.operationType = 'South Docks Salvage Ring';
+    expect(registry.ch3_third_street.paragraphs(recon).join('\n')).toContain('South Docks Salvage Ring');
+
+    // 2. Spectacular Lobby Power Blitz grants Ambush Edge and launches Rafe combat at reduced HP
+    let blitz = createInitialGameState();
+    blitz.powerOrigin = 'fire';
+    blitz.powers.hasFlight = true;
+    blitz.powers.rayName = 'Flame Blast';
+    blitz = transitionToScene(blitz, 'ch3_jory', registry, false);
+    expect(getVisibleChoices(registry.ch3_jory, blitz).map((c) => c.choice.id)).toContain(
+      'ch3_jory_power_blitz',
+    );
+    blitz = pick(blitz, registry, 'ch3_jory_power_blitz');
+    expect(blitz.flags['ch3_lobby_ambush_edge']).toBe(true);
+    expect(blitz.currentSceneId).toBe('ch3_jory_combat');
+    expect(blitz.activeCombat?.enemyId).toBe('rafe_enforcer');
+    expect(blitz.activeCombat!.enemyHp).toBeLessThan(blitz.activeCombat!.enemyMaxHp);
+
+    // 3. Villain "Hijack the Heist" -> combat vs Rafe -> direct Annex breach
+    let hijack = createInitialGameState();
+    hijack.alignment.trueAlignment = 'villain';
+    hijack = transitionToScene(hijack, 'ch3_jory', registry, false);
+    hijack = pick(hijack, registry, 'ch3_jory_villain_hijack');
+    expect(hijack.flags['ch3_hijack_attempted']).toBe(true);
+    expect(hijack.currentSceneId).toBe('ch3_jory_combat');
+    hijack = transitionToScene(hijack, 'ch3_jory_combat_win', registry, false);
+    hijack = pick(hijack, registry, 'ch3_jory_hijack_annex');
+    expect(hijack.flags['ch3_at_annex']).toBe(true);
+    expect(hijack.currentSceneId).toBe('ch3_fight');
+
+    // 4. Syndicate alley stash extraction + fast $1,200 cut in ch3_money_evening
+    let stash = createInitialGameState();
+    stash.syndicate.active = true;
+    stash.syndicate.mode = 'syndicate';
+    stash.syndicate.operationType = 'South Docks Salvage Ring';
+    stash.flags['ch3_take'] = 3;
+    stash.money = 400;
+    stash = transitionToScene(stash, 'ch3_stash', registry, false);
+    stash = pick(stash, registry, 'ch3_stash_syndicate');
+    expect(stash.flags['ch3_stash']).toBe('syndicate');
+
+    stash = transitionToScene(stash, 'ch3_money_evening', registry, false);
+    stash = pick(stash, registry, 'ch3_money_syndicate_cut');
+    expect(stash.money).toBe(400 + 1200);
+    expect(stash.flags['ch3_cash_hot']).toBe(true);
+
+    // 5. Halloway continuity awareness (recognizes player from Ch.1 instead of stranger intro)
+    const knownHalloway = createInitialGameState();
+    knownHalloway.flags['ch1_completed_patrol'] = true;
+    const hallowayText = registry.ch3_halloway_street.paragraphs(knownHalloway).join('\n');
+    expect(hallowayText).not.toContain('Halloway. Major Crimes, Precinct Four.');
+    expect(hallowayText).toContain('First East Rail, then Lakeview, now Third Street.');
+
+    // 6. Optional Saturday climactic showdown vs Vance Mercer (serrano_sweeper)
+    let sweep = createInitialGameState();
+    sweep.flags['ch3_serrano_attention'] = 3;
+    sweep.money = 500;
+    sweep = transitionToScene(sweep, 'ch3_gray_suit', registry, false);
+    sweep = pick(sweep, registry, 'ch3_gray_suit_confront');
+    expect(sweep.currentSceneId).toBe('ch3_sweeper_ambush');
+    sweep = pick(sweep, registry, 'ch3_sweeper_engage');
+    expect(sweep.currentSceneId).toBe('ch3_sweeper_combat');
+    expect(sweep.activeCombat?.enemyId).toBe('serrano_sweeper');
+
+    sweep = transitionToScene(sweep, 'ch3_sweeper_win', registry, false);
+    expect(sweep.flags['ch3_sweeper_defeated']).toBe(true);
+    expect(sweep.money).toBe(500 + 900);
+    expect(sweep.resourcePoints).toBeGreaterThanOrEqual(15);
+
+    // 7. ch3_freeplay enters Chapter-Aware Hub 2 with 5 Action Slots
+    let endState = createInitialGameState();
+    endState.hubCycle = 1;
+    endState = transitionToScene(endState, 'ch3_end_summary', registry, false);
+    endState = pick(endState, registry, 'ch3_freeplay');
+    expect(endState.currentSceneId).toBe('hub_main');
+    expect(endState.hubCycle).toBe(2);
+    expect(endState.hubSlotsRemaining).toBe(5);
   });
 });

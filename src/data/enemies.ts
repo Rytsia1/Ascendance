@@ -162,4 +162,100 @@ export const ENEMIES: Record<string, EnemyDefinition> = {
       'She pulls the air tight around your lungs before detonating a violent downdraft across the concrete floor.',
     ],
   },
+  rail_lookout: {
+    id: 'rail_lookout',
+    name: 'Vince "Sparks" Halvorsen',
+    title: 'Ironjacks Rail-Yard Lookout',
+    pronouns: 'he',
+    maxHp: 46,
+    armor: 3,
+    armorDescription: 'padded denim work vest and leather mechanic gloves',
+    strength: 12,
+    agility: 13,
+    fighting: 14,
+    psyche: 12,
+    rangedDamage: 12,
+    damageType: 'physical',
+    immunities: [],
+    isDarkEncounter: true,
+    telepathyIntel: {
+      flag: 'rail_lookout_drop_known',
+      revealLog:
+        'A panicked flash slips out of Vince’s head: a loose gravel patch behind his right heel and an unguarded Ironjacks copper-wire cache stashed inside Boxcar 7!',
+    },
+    openingLine:
+      'Vince "Sparks" Halvorsen clicks a heavy steel wrench against his palm under the flickering Cutler Yards rail lamp. "Wrong spur to be poking around after midnight, stranger."',
+    attackDescriptions: [
+      'Vince lunges across the gravel ballast, swinging his heavy pipe wrench toward your ribs.',
+      'He feints low around a rusted coupling and drives a sharp steel-toed kick at your knee.',
+    ],
+    rangedDescriptions: [
+      'Vince scoops up a handful of iron track spikes and whips them at your face.',
+      'He pops off a hasty shot from a battered .32 pocket revolver before ducking behind a rail tie.',
+    ],
+  },
+  pit_champion: {
+    id: 'pit_champion',
+    name: 'Darius "Ironjaw" Bell',
+    title: 'South Docks Boiler-Room Contender',
+    pronouns: 'he',
+    maxHp: 78,
+    armor: 8,
+    armorDescription: 'scarred heavyweight frame conditioned by bare-knuckle bouts and taped forearms',
+    strength: 19,
+    agility: 18,
+    fighting: 22,
+    psyche: 18,
+    rangedDamage: 14,
+    damageType: 'physical',
+    immunities: [],
+    isDarkEncounter: false,
+    telepathyIntel: {
+      flag: 'pit_champion_tell_known',
+      revealLog:
+        'You catch Darius’s muscle-memory rhythm: he drops his left shoulder half an inch right before unloading his signature rib-cracking uppercut.',
+    },
+    openingLine:
+      'Darius "Ironjaw" Bell cracks his taped knuckles beneath the caged yellow worklights as the South Docks crowd roars. "Fresh blood in the boiler pit? Let’s see if you stay upright past round two."',
+    attackDescriptions: [
+      'Darius slips inside your reach with practiced footwork and fires a thunderous liver hook.',
+      'He drives forward behind a tight high guard, launching a brutal short-range elbow and uppercut combo.',
+    ],
+    rangedDescriptions: [
+      'Darius kicks loose gravel and iron filings across the concrete ring before lunging behind the dust cloud.',
+      'He scoops a weighted corner chain off the ring post and whips the slack straight toward your chest.',
+    ],
+  },
+  serrano_sweeper: {
+    id: 'serrano_sweeper',
+    name: 'Vance Mercer',
+    title: 'Gray-Suit Street Cleaner',
+    pronouns: 'he',
+    maxHp: 118,
+    armor: 12,
+    armorDescription: 'tailored charcoal overcoat lined with ballistic ceramic weave',
+    strength: 22,
+    agility: 24,
+    fighting: 25,
+    psyche: 26,
+    rangedDamage: 24,
+    damageType: 'physical',
+    immunities: [],
+    isDarkEncounter: false,
+    telepathyIntel: {
+      flag: 'serrano_courier_codes_known',
+      revealLog:
+        'Behind Vance’s icy discipline flashes a clear schematic: a stiff hip brace under his left lapel—and his employer’s Sunday 4 p.m. courier relay hidden behind Union Station’s freight annex!',
+    },
+    openingLine:
+      'Vance Mercer steps cleanly clear of the gray sedan, unbuttoning his charcoal coat to draw a collapsible carbon baton and a suppressed tactical sidearm. "My employer prefers tidy books. You made Friday messy."',
+    attackDescriptions: [
+      'Vance closes distance with clinical precision, driving a bone-rattling carbon baton combo straight at your joints.',
+      'He pivots inside your guard and snaps a brutal palm-heel and knee strike aimed to end the fight fast.',
+    ],
+    rangedDescriptions: [
+      'Vance levels his suppressed tactical pistol and puts two whisper-quiet, tightly grouped rounds straight at center mass.',
+      'He sidesteps beside the sedan’s hood and fires a controlled three-round burst designed to pin you in the open.',
+    ],
+  },
 };

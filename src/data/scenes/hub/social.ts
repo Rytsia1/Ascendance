@@ -626,6 +626,30 @@ export const HUB_SOCIAL_SCENES: Record<string, SceneNode> = {
         nextSceneId: 'hub_main',
       },
       {
+        id: 'sal_launder_bank_cash',
+        label:
+          'Slide the branch-stamped Great Lakes Trust cash across the booth and take Sal’s one-third washing deal (+$2,300 clean cash).',
+        visible: (s) => Boolean(s.flags['ch3_cash_hot']) && !s.flags['ch3_cash_laundered'],
+        hint: { kind: 'cost', label: 'Free Follow-Up · Villain +4 (Secret) · +$2,300 Clean Spendable Cash' },
+        effect: (s) => {
+          s.flags['ch3_cash_hot'] = false;
+          s.flags['ch3_cash_laundered'] = true;
+          s.money += 2300;
+          s.relationships.docksBroker = fairAdd(s.relationships.docksBroker, 10);
+          s.factions.underworldInfamy = fairAdd(s.factions.underworldInfamy, 8);
+          recordAlignmentAction(s, {
+            axis: 'villain',
+            amount: 4,
+            visibility: 'secret',
+            sceneId: 'hub_social_sal_launder',
+          });
+          s.narrativeFeed.push(
+            'Sal doesn’t blink. Two dockside runners slip out the back with the blue-stamped straps and return before midnight with $2,300 in worn, untraceable fifties. "Clean paper," Sal murmurs. "Don’t spend it all on Hollis."',
+          );
+        },
+        nextSceneId: 'hub_main',
+      },
+      {
         id: 'sal_reply_standard',
         label:
           '"Keep your ear on South Docks, Sal. If Chicago crews make a move, I want to hear it first."',

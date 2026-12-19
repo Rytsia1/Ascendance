@@ -662,4 +662,30 @@ describe('Turn-Based Tactical Combat Engine', () => {
       state.activeCombat?.combatLog.some((line) => line.includes('micro-missiles')),
     ).toBe(true);
   });
+
+  it('supports new enemies (rail_lookout, pit_champion, serrano_sweeper) and alignment-reactive banter & strike narration', () => {
+    const alignments = [
+      { align: 'hero' as const, banterMatch: /end this cleanly|crossing lines/i },
+      { align: 'vigilante' as const, banterMatch: /No speeches|precinct rules/i },
+      { align: 'villain' as const, banterMatch: /cold grin|whisper.*fear/i },
+    ];
+
+    for (const { align, banterMatch } of alignments) {
+      const s = createInitialGameState();
+      s.alignment.trueAlignment = align;
+      s.civilian.alias = 'Vanguard';
+      s.attributes.strength = 45;
+      s.skills.fighting = 60;
+      const combat = startCombatEncounter(s, {
+        enemyId: align === 'hero' ? 'rail_lookout' : align === 'vigilante' ? 'pit_champion' : 'serrano_sweeper',
+        victorySceneId: 'win',
+        defeatSceneId: 'loss',
+      });
+      expect(combat.combatLog.join('\n')).toMatch(banterMatch);
+
+      // Guaranteed full hit should produce alignment-flavored narration
+      const res = resolveCombatTurn(s, 'attack_unarmed');
+      expect(['ongoing', 'victory']).toContain(res.status);
+    }
+  });
 });

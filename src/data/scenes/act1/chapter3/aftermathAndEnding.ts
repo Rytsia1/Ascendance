@@ -250,7 +250,11 @@ export const CHAPTER3_AFTERMATH_AND_ENDING_SCENES: Record<string, SceneNode> = {
           ? '"You\'re the one from window two," she says. She doesn\'t turn. "I\'ve read three statements and a patrol note. You\'re the only one who didn\'t change your story."'
           : '"You\'re the one who walked out," she says. She doesn\'t turn. "Eleven thirty-eight. The guard remembers a finger lifted at the door. Nobody leaves a bank two minutes before it\'s robbed, and nobody who does is usually lucky."',
         'You say nothing. She sips.',
-        '"Halloway. Major Crimes, Precinct Four." She holds out a hand, not for shaking. It\'s a very small gesture, a thing she does to let you know she\'s seen you looking. "I\'m not Precinct One. I\'m not supposed to be here. Do you want a coffee?"',
+        boolFlag(s, 'ch1_completed_patrol') ||
+        Boolean(s.flags['ch2_halloway_choice']) ||
+        s.hubCompletedActivities.includes('social_halloway')
+          ? '"We keep running into each other in the wrong neighborhoods," Halloway says dryly, tapping her Precinct Four shield against her notebook. "First East Rail, then Lakeview, now Third Street. I’m not Precinct One, and I’m not supposed to be here. Do you want a coffee?"'
+          : '"Halloway. Major Crimes, Precinct Four." She holds out a hand, not for shaking. It\'s a very small gesture, a thing she does to let you know she\'s seen you looking. "I\'m not Precinct One. I\'m not supposed to be here. Do you want a coffee?"',
         'She buys you one without waiting for an answer.',
         '"I\'ll tell you what bothers me," she says. She says it to the bakery, not to you.',
       ];
@@ -546,6 +550,22 @@ export const CHAPTER3_AFTERMATH_AND_ENDING_SCENES: Record<string, SceneNode> = {
           }
           s.narrativeFeed.push(
             "You put it back in the envelope. You put the envelope in your jacket. You don't put the jacket anywhere.",
+          );
+        },
+        nextSceneId: 'ch3_sal_pay',
+      },
+      {
+        id: 'ch3_money_syndicate_cut',
+        label: (s) =>
+          `Take the $1,200 clean front cut your ${s.syndicate.operationType} already washed from the bag—and hold the rest for Hub 2.`,
+        visible: (s) => strFlag(s, 'ch3_stash') === 'syndicate' && numFlag(s, 'ch3_take') >= 3,
+        hint: { kind: 'path', label: 'Syndicate Cut · +$1,200 Spendable Now · Remaining Hot Cash Ready for Hub 2' },
+        effect: (s) => {
+          s.flags['ch3_money_plan'] = 'hold';
+          s.flags['ch3_cash_hot'] = true;
+          s.money += 1200;
+          s.narrativeFeed.push(
+            'Your South Docks lieutenant slides a clean, un-stamped envelope of $1,200 across the table before sunset—keeping the remaining Great Lakes Trust stacks hidden safely off-ledger until you wash them in Hub 2. (+$1,200)',
           );
         },
         nextSceneId: 'ch3_sal_pay',
@@ -1102,6 +1122,18 @@ export const CHAPTER3_AFTERMATH_AND_ENDING_SCENES: Record<string, SceneNode> = {
     },
     choices: [
       {
+        id: 'ch3_gray_suit_confront',
+        label:
+          'Don’t let the man in the gray suit leave quiet warnings on your doorstep—step into the street and confront his enforcer right now!',
+        visible: (s) =>
+          numFlag(s, 'ch3_serrano_attention') >= 2 ||
+          strFlag(s, 'ch3_case41') === 'player' ||
+          boolFlag(s, 'ch3_cash_hot') ||
+          boolFlag(s, 'ch3_hijack_attempted'),
+        hint: { kind: 'path', label: 'Climactic Showdown · Optional Combat vs. Gray-Suit Cleaner (+$900 & +15 RP)' },
+        nextSceneId: 'ch3_sweeper_ambush',
+      },
+      {
         id: 'ch3_gray_suit_continue',
         label: 'Continue.',
         nextSceneId: 'ch3_checkpoint',
@@ -1256,10 +1288,13 @@ export const CHAPTER3_AFTERMATH_AND_ENDING_SCENES: Record<string, SceneNode> = {
       },
       {
         id: 'ch3_freeplay',
-        label: 'Return to the city.',
+        label: 'Return to Fairfield City — Enter Hub 2: After Midtown (5 Action Slots).',
+        hint: { kind: 'path', label: '5 Action Slots · Launder Cash, Manage Network, Fight Club & Hangouts' },
         effect: (s) => {
-          s.hubSlotsRemaining += 3;
-          s.flags['hub_freeplay_active'] = true;
+          s.hubCycle = Math.max(2, s.hubCycle + 1);
+          s.hubSlotsRemaining = 5;
+          s.flags['hub_evenings_spent'] = 0;
+          s.flags['hub_freeplay_active'] = false;
         },
         nextSceneId: 'hub_main',
       },

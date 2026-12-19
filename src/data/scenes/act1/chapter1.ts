@@ -930,19 +930,269 @@ export const CHAPTER1_SCENES: Record<string, SceneNode> = {
     chapterTitle: 'Chapter 1: Morning Over Fairfield',
     heading: 'Word Travels Fast',
     onEnter: (s) => {
-      s.hubSlotsRemaining = 3;
+      s.hubSlotsRemaining = 4;
+      s.hubCycle = 1;
       s.flags['hub_evenings_spent'] = 0;
     },
     paragraphs: (s) => [
       `By sunrise, local radio is already talking about ${isUnmasked(s) ? 'an unmasked newcomer' : 'a masked newcomer'} named ${s.civilian.alias} breaking an Ironjacks shakedown in East Rail. Callers argue over whether Fairfield just gained a protector, a loose cannon, or a new shark moving into East Rail’s waters.`,
       getRadioVisualDescription(s),
       'On the bottom news ticker, two quieter stories scroll past: a United Heroes Alliance liaison stopping in Chicago for a Midwest briefing, and an anniversary column noting seven years since Knightmare vanished without a trace.',
-      'Before the Interlude opens across Fairfield City, your choices in Chapter 1 are weighed at the Chapter Checkpoint.',
+      'Your alarm goes off anyway. Hero, vigilante, or villain—Lakeshore Development & Infrastructure (LDI) still expects you at your desk on Level 14 by nine.',
     ],
     choices: [
       {
-        id: 'ch1_to_checkpoint',
-        label: 'Proceed to the Chapter 1 Checkpoint Verdict.',
+        id: 'ch1_to_ldi_office',
+        label: 'Pull on your work clothes, hide last night’s bruises, and head into LDI Tower.',
+        hint: { kind: 'stat', label: 'Double Life · LDI Office Morning Shift' },
+        nextSceneId: 'ch1_ldi_lobby',
+      },
+    ],
+  },
+
+  ch1_ldi_lobby: {
+    id: 'ch1_ldi_lobby',
+    actNumber: 1,
+    chapterNumber: 1,
+    chapterTitle: 'Chapter 1: The Day Job',
+    heading: 'Friday, 8:42 a.m. — LDI Tower Lobby',
+    paragraphs: (s) => {
+      const aliasTag = isUnmasked(s) ? `that bare-faced ${s.civilian.alias}` : `that masked ${s.civilian.alias}`;
+      const lines = [
+        'Glass turnstiles gleam under Meridian’s gray morning light. Above the security desk, WFFC Channel 6 replays shaky cell-phone footage from East Rail—the muted chyron spelling your alias in bright white block letters while commuters hurry past with wet umbrellas.',
+        `Lobby guard Vincent Monroe slides a steaming cardboard cup across the counter the second you badge in. "Rough night, ${s.civilian.firstName}? You look like you went three rounds with a radiator." He jerks his chin toward the muted TV. "Saw ${aliasTag} on the news over breakfast. My kid thinks it’s the coolest thing since Metanite—asked if I can get an autograph between trombone practice and Monday’s Calloway site walkthrough."`,
+        'Vincent lowers his voice, tapping the visitor log. "Heads up before you hit fourteen: Jessica Penrose has been pacing since seven-thirty over the ATLAS Energy / Calloway Microgrid packet, and Mattias Cole was already sniffing around your cubicle before security even unlocked the floor."',
+      ];
+      if (s.hp < s.maxHp * 0.9) {
+        lines.push(
+          'Your ribs twinge beneath your shirt when you reach for the coffee cup—nothing Vincent notices unless you let it show.',
+        );
+      }
+      return lines;
+    },
+    choices: [
+      {
+        id: 'ch1_office_lobby_warm',
+        label:
+          'Laugh it off with Vincent, ask how his kid’s trombone practice is going, and thank him for the heads-up.',
+        hint: { kind: 'relationship', label: 'Kind +6 · Open +4 · Cover Intact' },
+        effect: (s) => {
+          s.personality.kind = fairAdd(s.personality.kind, 6);
+          s.personality.openness = fairAdd(s.personality.openness, 4);
+          s.flags['ch1_vincent_warm'] = true;
+          recordHiddenMemory(s, {
+            id: 'ch1_vincent_coffee',
+            subject: 'vincent',
+            category: 'loyalty',
+            visibility: 'witnessed',
+            sentiment: 'positive',
+            method: 'persuasion',
+            rumorChannels: [],
+            summary: 'shared morning coffee with Vincent Monroe and asked about his kid’s trombone practice',
+            sceneId: 'ch1_ldi_lobby',
+          });
+          s.narrativeFeed.push(
+            'Vincent grins wide—"Says he’s mastering the slide by Monday, which means my living room is doomed"—and holds the elevator door open for you.',
+          );
+        },
+        nextSceneId: 'ch1_ldi_floor14',
+      },
+      {
+        id: 'ch1_office_lobby_covert_power',
+        label: (s) =>
+          s.powers.hasTelepathy || s.powers.hasPrecognition
+            ? 'Quietly skim the lobby’s surface chatter with your mental senses before stepping into the elevator.'
+            : 'Let your heightened physiology smooth out last night’s bruises and fatigue before stepping onto Level 14.',
+        visible: (s) =>
+          s.powers.hasTelepathy ||
+          s.powers.hasPrecognition ||
+          s.powers.regenTier >= 1 ||
+          s.powers.hasInnateBiology,
+        hint: { kind: 'power', label: 'Covert Office Edge · Cautious +5 · Prepared for Floor 14' },
+        effect: (s) => {
+          s.personality.cautious = fairAdd(s.personality.cautious, 5);
+          s.flags['ch1_office_power_prep'] = true;
+          s.narrativeFeed.push(
+            s.powers.hasTelepathy || s.powers.hasPrecognition
+              ? 'Before the elevator chimes on fourteen, you already feel the tight knot of corporate panic upstairs—Mattias is rehearsing a smug little ambush over a missing binder tab.'
+              : 'You steady your breathing behind the closed elevator doors, letting superhuman recovery erase the last tremor from your knuckles before the steel parts.',
+          );
+        },
+        nextSceneId: 'ch1_ldi_floor14',
+      },
+      {
+        id: 'ch1_office_lobby_guarded',
+        label: '"Just late hours, Vincent. Don’t believe half of what Channel 6 puts on a chyron." Head straight upstairs.',
+        hint: { kind: 'stat', label: 'Calculating +6 · Guarded +6' },
+        effect: (s) => {
+          s.personality.cautious = fairAdd(s.personality.cautious, 6);
+          s.personality.openness = fairAdd(s.personality.openness, -6);
+          s.narrativeFeed.push(
+            'Vincent shrugs with an easy smile—"Fair enough, kid. Survive Penrose"—as the elevator carries you smoothly up to fourteen.',
+          );
+        },
+        nextSceneId: 'ch1_ldi_floor14',
+      },
+    ],
+  },
+
+  ch1_ldi_floor14: {
+    id: 'ch1_ldi_floor14',
+    actNumber: 1,
+    chapterNumber: 1,
+    chapterTitle: 'Chapter 1: The Day Job',
+    heading: 'Friday, 9:15 a.m. — Level 14 Bullpen',
+    paragraphs: (s) => {
+      const lines = [
+        'Fluorescent panels hum across Level 14. The moment you reach your desk, manager Jessica Penrose drops a thick gray binder labeled CALLOWAY BUILDING / ATLAS MICROGRID PHASE ONE onto your blotter—her expression sharp enough to score glass.',
+        '"The shoring appendix for Monday’s walkthrough is missing from the shared packet," Penrose says crisply. Beside the glass conference wall, Mattias Cole leans against a filing cabinet in a tailored navy blazer, holding a fresh espresso and wearing a rehearsed look of sympathetic concern.',
+        '"Honestly, Jessica, don’t come down too hard," Mattias chimes in loud enough for six cubicles to hear. "We all know Friday mornings are tough when someone’s burning the candle at both ends. I already pulled a backup summary for Uncle Harlan if we need to take this off their plate."',
+        'Two desks over, Britney Moreau doesn’t even look up from her dual monitors—yet she quietly slides a single folded print-queue receipt across the aisle toward your elbow, a red timestamp circled twice in ink. Down the corridor, Catherine Silvestri from HR pauses outside the breakroom glass, watching with quiet, worried eyes.',
+      ];
+      if (s.flags['ch1_office_power_prep']) {
+        lines.push(
+          'Your earlier preparation pays off immediately: you spot the faint smudge of toner on Mattias’s cuff—the exact shade from the Floor 14 secure printer where the missing appendix vanished twenty minutes ago.',
+        );
+      }
+      return lines;
+    },
+    choices: [
+      {
+        id: 'ch1_office_skill_counter',
+        label:
+          'Use Britney’s print-queue timestamp and your professional eye to expose the missing Calloway Revision Three appendix right in front of Penrose.',
+        visible: (s) =>
+          s.skills.engineering >= 20 ||
+          s.skills.law >= 20 ||
+          s.skills.journalism >= 20 ||
+          Boolean(s.flags['ch1_office_power_prep']),
+        hint: { kind: 'skill', label: 'Skill Counterplay · Work +20% · Revision Three Clue · Mattias Rattled' },
+        effect: (s) => {
+          s.civilian.workProgress = Math.min(100, s.civilian.workProgress + 20);
+          s.flags['ch1_ldi_spotted_revision'] = true;
+          s.personality.cautious = fairAdd(s.personality.cautious, 6);
+          addSkill(s, 'engineering', 3);
+          recordHiddenMemory(s, {
+            id: 'ch1_office_exposed_revision',
+            subject: 'mattias',
+            category: 'defiance',
+            visibility: 'witnessed',
+            sentiment: 'positive',
+            method: 'forensics',
+            rumorChannels: [],
+            summary: 'caught Mattias’s missing Calloway print-queue trail and flagged Revision Three in front of Penrose',
+            sceneId: 'ch1_ldi_floor14',
+          });
+          s.narrativeFeed.push(
+            'You read the timestamp aloud and pull the "missing" Revision Three shoring sheet straight from the secure tray behind Mattias’s elbow. Mattias’s easy smirk dies instantly; Penrose’s jaw tightens at a strangely hurried signature on page four, and Britney offers you a microscopic nod of respect. (+20% Work Progress)',
+          );
+        },
+        nextSceneId: 'ch1_checkpoint',
+      },
+      {
+        id: 'ch1_office_power_mental',
+        label: (s) =>
+          s.powers.hasMindControl
+            ? 'Slip a razor-thin Mind Control nudge into Mattias’s mouth so he blurts out where he hid the Revision Three sheet himself.'
+            : 'Read Mattias’s smug surface thoughts with Telepathy to pinpoint the hidden Revision Three sheet—and drop a quiet line that turns his face pale.',
+        visible: (s) => s.powers.hasTelepathy || s.powers.hasMindControl,
+        hint: { kind: 'power', label: 'Covert Psychic Use · Secret Vigilante/Villain +4 · Work +25% · Revision Clue' },
+        effect: (s) => {
+          s.civilian.workProgress = Math.min(100, s.civilian.workProgress + 25);
+          s.flags['ch1_ldi_spotted_revision'] = true;
+          recordAlignmentAction(s, {
+            axis: s.alignment.trueAlignment === 'villain' ? 'villain' : 'vigilante',
+            amount: 4,
+            visibility: 'secret',
+            sceneId: 'ch1_ldi_floor14',
+          });
+          recordHiddenMemory(s, {
+            id: 'ch1_office_psychic_mattias',
+            subject: 'mattias',
+            category: 'mental_intrusion',
+            visibility: 'secret',
+            sentiment: 'uneasy',
+            method: 'psychic',
+            rumorChannels: [],
+            summary: 'used covert psychic power on Level 14 to expose Mattias Cole’s sabotage of the Calloway binder',
+            sceneId: 'ch1_ldi_floor14',
+          });
+          s.narrativeFeed.push(
+            s.powers.hasMindControl
+              ? 'Mattias blinks once—then calmly reaches behind the copier tray and hands Penrose the missing Revision Three sheet himself before stumbling over his own apology. Nobody sees the push, though Catherine lingers an extra second in the hallway. (+25% Work Progress)'
+              : 'You lift the exact drawer and page number straight out of Mattias’s head and name it calmly before he can finish his sentence. His coffee cup freezes halfway to his lip while Penrose retrieves the missing Revision Three shoring sheet. (+25% Work Progress)',
+          );
+        },
+        nextSceneId: 'ch1_checkpoint',
+      },
+      {
+        id: 'ch1_office_power_speed_memory',
+        label:
+          'Wait until Penrose turns for three seconds, then use your superhuman speed or photographic mind to rebuild the entire appendix cleanly on your screen.',
+        visible: (s) =>
+          s.powers.speedMultiplier >= 2 ||
+          s.powers.hasPhotoMemory ||
+          s.powers.hasEnhancedLearning ||
+          s.powers.hasInnateEngineering,
+        hint: { kind: 'power', label: 'Covert Super-Work · Work +25% · Revision Three Clue · Zero Trace' },
+        effect: (s) => {
+          s.civilian.workProgress = Math.min(100, s.civilian.workProgress + 25);
+          s.flags['ch1_ldi_spotted_revision'] = true;
+          s.narrativeFeed.push(
+            'In the space of two heartbeats, every load-bearing table and shoring note is rebuilt and uploaded—including a glaring, unverified cut on Level 7 that makes Britney’s eyebrows shoot up. Penrose stares at the fresh timestamp in stunned silence while Mattias loses his opening. (+25% Work Progress)',
+          );
+        },
+        nextSceneId: 'ch1_checkpoint',
+      },
+      {
+        id: 'ch1_office_power_emotion',
+        label:
+          'Bleed the sharpest edge out of Penrose’s panic with Emotion Manipulation so she listens calmly while you and Britney reconcile the binder.',
+        visible: (s) => s.powers.hasEmotionManipulation,
+        hint: { kind: 'power', label: 'Covert Empathic Calm · Hero +3 (Secret) · Work +15%' },
+        effect: (s) => {
+          s.civilian.workProgress = Math.min(100, s.civilian.workProgress + 15);
+          recordAlignmentAction(s, {
+            axis: 'hero',
+            amount: 3,
+            visibility: 'secret',
+            sceneId: 'ch1_ldi_floor14',
+          });
+          s.narrativeFeed.push(
+            'Penrose’s rigid shoulders drop half an inch. She waves off Mattias’s interruption, accepts Britney’s backup sheet, and gives you until Monday’s walkthrough to square the remaining tabs. (+15% Work Progress)',
+          );
+        },
+        nextSceneId: 'ch1_checkpoint',
+      },
+      {
+        id: 'ch1_office_cover_humble',
+        label:
+          'Swallow your pride, keep your civilian cover boring, and quietly promise Penrose the binder will be spotless by Monday.',
+        hint: { kind: 'stat', label: 'Humble +6 · Cautious +6 · Work +10% · Cover Safe' },
+        effect: (s) => {
+          s.civilian.workProgress = Math.min(100, s.civilian.workProgress + 10);
+          s.personality.arrogant = fairAdd(s.personality.arrogant, -6);
+          s.personality.cautious = fairAdd(s.personality.cautious, 6);
+          s.narrativeFeed.push(
+            'Penrose curtly tells you not to miss Monday’s walkthrough. After she leaves, Catherine catches you by the copier with a sympathetic smile and reminds you softly that your HR file can’t afford another slip. (+10% Work Progress)',
+          );
+        },
+        nextSceneId: 'ch1_checkpoint',
+      },
+      {
+        id: 'ch1_office_clapback_mattias',
+        label:
+          'Stare straight through Mattias in front of the bullpen: "Funny how files only vanish from my desk right after you walk past it."',
+        hint: { kind: 'stat', label: 'Bold +8 · Aggressive +6 · Britney Respect · HR Tension' },
+        effect: (s) => {
+          s.flags['ch1_mattias_office_clash'] = true;
+          s.civilian.workProgress = Math.min(100, s.civilian.workProgress + 5);
+          s.personality.arrogant = fairAdd(s.personality.arrogant, 8);
+          s.personality.aggressive = fairAdd(s.personality.aggressive, 6);
+          s.narrativeFeed.push(
+            'The whole bullpen goes dead silent. Mattias’s jaw locks for half a second before he forces a thin laugh; Penrose snaps at both of you to get back to work, while Britney hides a sharp smile behind her coffee mug.',
+          );
+        },
         nextSceneId: 'ch1_checkpoint',
       },
     ],
@@ -965,12 +1215,12 @@ export const CHAPTER1_SCENES: Record<string, SceneNode> = {
       });
     },
     paragraphs: () => [
-      'Between tonight’s fallout and the next storm gathering downtown, Fairfield City settles into a three-evening Interlude. Use your 3 Action Slots to tend your civilian life, visit your family, train, gear up, or quietly build your own network—knowing that what you do in the dark and what witnesses see may not always match.',
+      'Between East Rail’s fallout, the pressure on Level 14, and the next storm gathering downtown, Fairfield City settles into a four-evening Interlude. Use your 4 Action Slots to tend your civilian life, visit family, hang out with friends or your crush, train, fight underground, or quietly build your own network—knowing that what you do in the dark and what witnesses see may not always match.',
     ],
     choices: [
       {
         id: 'ch1_checkpoint_enter_hub',
-        label: 'Enter Act I Interlude: Fairfield City Hub (3 Action Slots).',
+        label: 'Enter Act I Interlude: Fairfield City Hub (4 Action Slots).',
         nextSceneId: 'hub_main',
       },
     ],

@@ -389,8 +389,13 @@ describe('Ascendance 4-Act Book Integrity, Dynamic Lazy Loading & End-to-End Flo
     expect(state.alignment.startingMotivation).toBe('protect_fairfield');
     expect(state.alignment.trueAlignment).toBe('hero');
 
-    // Section 7: Three Months Later (+$900 cushion) -> 7-Tier Money-Gated Housing
+    // Section 7: Three Months Later (+$900 cushion) -> Night Practice Test -> 7-Tier Money-Gated Housing
     state = await executeChoiceAsync(state, registry.prologue_timeskip.choices![0], false);
+    expect(state.currentSceneId).toBe('prologue_night_test');
+    const nightPracticeHero = registry.prologue_night_test.choices!.find(
+      (c) => c.id === 'night_test_slip_away',
+    )!;
+    state = await executeChoiceAsync(state, nightPracticeHero, false);
     expect(state.currentSceneId).toBe('prologue_home');
 
     const homeChoices = registry.prologue_home.choices!;
@@ -458,7 +463,18 @@ describe('Ascendance 4-Act Book Integrity, Dynamic Lazy Loading & End-to-End Flo
     state = await executeChoiceAsync(state, registry.ch1_gray_aftermath.choices![0], false);
     expect(state.currentSceneId).toBe('ch1_morning_after');
 
+    // Friday morning LDI Tower double-life office scenes -> Checkpoint Verdict -> Hub (4 Action Slots)
     state = await executeChoiceAsync(state, registry.ch1_morning_after.choices![0], false);
+    expect(state.currentSceneId).toBe('ch1_ldi_lobby');
+    const lobbyWarm = registry.ch1_ldi_lobby.choices!.find(
+      (c) => c.id === 'ch1_office_lobby_warm',
+    )!;
+    state = await executeChoiceAsync(state, lobbyWarm, false);
+    expect(state.currentSceneId).toBe('ch1_ldi_floor14');
+    const floorCover = registry.ch1_ldi_floor14.choices!.find(
+      (c) => c.id === 'ch1_office_cover_humble',
+    )!;
+    state = await executeChoiceAsync(state, floorCover, false);
     expect(state.currentSceneId).toBe('ch1_checkpoint');
     expect(state.alignment.lastCheckpointReport?.newTrue).toBe('hero');
     expect(state.alignment.publicPerception).toBe('hero');
@@ -467,7 +483,7 @@ describe('Ascendance 4-Act Book Integrity, Dynamic Lazy Loading & End-to-End Flo
 
     state = await executeChoiceAsync(state, registry.ch1_checkpoint.choices![0], false);
     expect(state.currentSceneId).toBe('hub_main');
-    expect(state.hubSlotsRemaining).toBe(3);
+    expect(state.hubSlotsRemaining).toBe(4);
 
     // Hub Family Visit: Amanda is in New York -> label shows long-distance call!
     state = await transitionToSceneAsync(state, 'hub_family', false);
@@ -521,9 +537,19 @@ describe('Ascendance 4-Act Book Integrity, Dynamic Lazy Loading & End-to-End Flo
     )!;
     state = await executeChoiceAsync(state, keepCash, false);
 
-    // Checkpoint 1: Only 2 villain scenes so far (lead < 10 too) -> True Alignment HOLDS Hero,
+    // Checkpoint 1 (after LDI lobby + floor 14): Only 2 villain scenes so far (lead < 10 too) -> True Alignment HOLDS Hero,
     // while Citizens see Hero AND UHA/PD already brands Villain!
     state = await executeChoiceAsync(state, registry.ch1_morning_after.choices![0], false);
+    expect(state.currentSceneId).toBe('ch1_ldi_lobby');
+    const lobbyGuarded = registry.ch1_ldi_lobby.choices!.find(
+      (c) => c.id === 'ch1_office_lobby_guarded',
+    )!;
+    state = await executeChoiceAsync(state, lobbyGuarded, false);
+    expect(state.currentSceneId).toBe('ch1_ldi_floor14');
+    const floorHumble = registry.ch1_ldi_floor14.choices!.find(
+      (c) => c.id === 'ch1_office_cover_humble',
+    )!;
+    state = await executeChoiceAsync(state, floorHumble, false);
     expect(state.currentSceneId).toBe('ch1_checkpoint');
     expect(state.alignment.trueAlignment).toBe('hero');
     expect(state.alignment.publicPerception).toBe('hero');

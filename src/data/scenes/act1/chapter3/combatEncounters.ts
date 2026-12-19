@@ -1,6 +1,7 @@
 import type { SceneNode } from '../../../../types/scene';
+import { buildPostDefeatChoices } from '../../../../engine/combat';
 import { recordHiddenMemory } from '../../../../engine/memory';
-import { addSkill, recordAlignmentAction } from '../../../../engine/stats';
+import { addSkill, fairAdd, recordAlignmentAction } from '../../../../engine/stats';
 import { boolFlag, strFlag } from '../chapter2/rescueEngine';
 import {
   CH3_ACT,
@@ -25,11 +26,16 @@ export const CHAPTER3_COMBAT_SCENES: Record<string, SceneNode> = {
     lockUndo: true,
     lockSaveLoad: true,
     heading: '11:43 a.m. — Lobby Clash vs. Rafe',
-    paragraphs: () => [
-      'You come off the carpet fast, lunging for Jory’s shaking wrist before the pistol can settle on Alder—and Rafe steps cleanly into the lane between you, big as a doorframe and already moving.',
+    paragraphs: (s) => [
+      boolFlag(s, 'ch3_hijack_attempted')
+        ? `The entire lobby freezes as ${s.civilian.alias} steps off the carpet to hijack the job in plain sight. Jory stumbles backward—and Rafe drops into a heavy fighting stance to defend his crew!`
+        : boolFlag(s, 'ch3_lobby_ambush_edge')
+          ? 'You explode across the lobby floor faster than Jory can pull the trigger, knocking his aim wide—and Rafe charges straight into your path to stop you from ending the robbery right here!'
+          : 'You come off the carpet fast, lunging for Jory’s shaking wrist before the pistol can settle on Alder—and Rafe steps cleanly into the lane between you, big as a doorframe and already moving.',
     ],
     combat: {
       enemyId: 'rafe_enforcer',
+      initialHpFraction: (s) => (boolFlag(s, 'ch3_lobby_ambush_edge') ? 0.8 : undefined),
       canSurrenderOrParley: true,
       victorySceneId: 'ch3_jory_combat_win',
       defeatSceneId: 'ch3_jory_combat_defeat',
@@ -84,6 +90,19 @@ export const CHAPTER3_COMBAT_SCENES: Record<string, SceneNode> = {
       return lines;
     },
     choices: [
+      {
+        id: 'ch3_jory_hijack_annex',
+        label:
+          'Press your dominance—step past the stunned crew and push straight down the vault corridor toward the Annex!',
+        visible: (s) => boolFlag(s, 'ch3_hijack_attempted'),
+        hint: { kind: 'path', label: 'Villain Hijack · Seize the Annex & Vault Directly' },
+        effect: (s) => {
+          s.flags['ch3_at_annex'] = true;
+          s.flags['ch3_left_floor'] = true;
+          s.flags['ch3_hijack_control'] = true;
+        },
+        nextSceneId: 'ch3_fight',
+      },
       {
         id: 'ch3_jory_win_continue',
         label: 'Hold the floor and watch where she looks next.',
@@ -745,6 +764,164 @@ export const CHAPTER3_COMBAT_SCENES: Record<string, SceneNode> = {
         id: 'ch3_alley_parley_continue',
         label: 'Walk back through the gray door and pull it shut behind you.',
         nextSceneId: 'ch3_p1_enters',
+      },
+    ],
+  },
+
+  // ── CLIMACTIC SATURDAY SHOWDOWN (ch3_gray_suit -> Gray-Suit Cleaner) ───────
+  ch3_sweeper_ambush: {
+    id: 'ch3_sweeper_ambush',
+    actNumber: CH3_ACT,
+    chapterNumber: CH3_NUM,
+    chapterTitle: CH3_TITLE,
+    heading: 'Saturday, 10:25 a.m. — Curbside Confrontation',
+    paragraphs: (s) => {
+      const lines = [
+        'You step straight across the damp sidewalk toward the idling gray sedan. The driver’s door swings open before you reach the curb, and a tall man in a tailored charcoal overcoat steps out with effortless, lethal calm—Vance Mercer, the gray suit’s street cleaner.',
+        `"I left a polite card, ${s.civilian.alias !== 'Unmasked' ? s.civilian.alias : s.civilian.firstName}," Vance says, slipping a carbon baton cleanly from his sleeve while his other hand rests near a suppressed sidearm. "Everything from Great Lakes Trust belongs in one ledger. Hand over what you walked out with—or learn why nobody argues with my employer twice."`,
+      ];
+      if (s.syndicate.active) {
+        lines.push(
+          s.syndicate.mode === 'syndicate'
+            ? `Two blocks down, your ${s.syndicate.operationType} lookout honks once—boxing the sedan’s escape lane so Vance has to fight you on your terms.`
+            : `Your phone flashes a silent ping from your ${s.syndicate.operationType} spotters: they have the block’s cameras and ambulance routes ready if this turns loud.`,
+        );
+      }
+      return lines;
+    },
+    choices: [
+      {
+        id: 'ch3_sweeper_engage',
+        label:
+          'Refuse to blink—unleash your powers and weapons and take Vance Mercer down right here on the street!',
+        hint: { kind: 'path', label: 'Climactic Combat vs. Gray-Suit Cleaner (+$900 & +15 RP)' },
+        nextSceneId: 'ch3_sweeper_combat',
+      },
+      {
+        id: 'ch3_sweeper_step_back',
+        label: 'Hold your ground without throwing the first punch—pocket the cream-stock warning and walk back inside.',
+        hint: { kind: 'stat', label: 'Calculating · Avoid Combat · Proceed to Checkpoint' },
+        effect: (s) => {
+          s.narrativeFeed.push(
+            'Vance watches you for three cold seconds, gives a single sharp nod, and slides back into the gray sedan. The message has been delivered both ways.',
+          );
+        },
+        nextSceneId: 'ch3_checkpoint',
+      },
+    ],
+  },
+
+  ch3_sweeper_combat: {
+    id: 'ch3_sweeper_combat',
+    mode: 'combat',
+    actNumber: CH3_ACT,
+    chapterNumber: CH3_NUM,
+    chapterTitle: CH3_TITLE,
+    heading: 'Saturday Showdown — vs. Vance Mercer (Gray-Suit Cleaner)',
+    paragraphs: () => [
+      'Vance Mercer snaps his carbon baton to full length and pivots into a razor-sharp tactical stance beside the gray sedan!',
+    ],
+    combat: {
+      enemyId: 'serrano_sweeper',
+      canSurrenderOrParley: true,
+      victorySceneId: 'ch3_sweeper_win',
+      defeatSceneId: 'ch3_sweeper_defeat',
+      parleySceneId: 'ch3_sweeper_parley',
+    },
+  },
+
+  ch3_sweeper_win: {
+    id: 'ch3_sweeper_win',
+    actNumber: CH3_ACT,
+    chapterNumber: CH3_NUM,
+    chapterTitle: CH3_TITLE,
+    heading: 'The Second Ledger, Broken',
+    onEnter: (s) => {
+      s.flags['ch3_sweeper_defeated'] = true;
+      s.money += 900;
+      s.resourcePoints += 15;
+      addSkill(s, 'fighting', 6);
+      s.factions.underworldInfamy = fairAdd(s.factions.underworldInfamy, 10);
+    },
+    paragraphs: (s) => {
+      const lines = [
+        'Vance Mercer slams hard against the gray sedan’s fender, his carbon baton clattering into the storm drain as his tailored ceramic weave cracks across the ribs. For the first time since Friday, the people behind the second set of books are the ones breathing hard on the asphalt.',
+        'Inside his coat pocket sits a crisp $900 courier operating roll and 15 Resource Points of encrypted tactical hardware—and a laminated Union Station relay tag.',
+      ];
+      if (boolFlag(s, 'serrano_courier_codes_known')) {
+        lines.push(
+          'Even better, the Sunday 4 p.m. freight-annex relay codes you pulled straight from Vance’s mind give you a devastating lead on his employer’s whole Midtown network.',
+        );
+      }
+      lines.push('Vance glares up from the curb, beaten and waiting for what you do next.');
+      return lines;
+    },
+    choices: buildPostDefeatChoices({
+      enemyId: 'serrano_sweeper',
+      enemyName: 'Vance Mercer',
+      enemyPronouns: 'he',
+      sceneId: 'ch3_sweeper_win',
+      nextSceneId: 'ch3_checkpoint',
+      memorySubject: 'serrano_custody',
+      streetVisibility: 'witnessed_public',
+      killVisibility: 'public',
+      threatenRewardRp: 12,
+      ripples: {
+        spare:
+          'Inside a quiet downtown office, the man in the gray suit reads a handwritten note from a battered cleaner—learning that Fairfield’s newcomer broke his best man and still let him walk.',
+        arrest:
+          'Detective Halloway personally signs Vance Mercer’s Precinct Four intake sheet, circling the Union Station relay tag in heavy red ink.',
+        threaten:
+          'Before limping back to the sedan, Vance Mercer quietly deletes your address from his street sheet and warns his employer that this block bites back.',
+        kill:
+          'A gray sedan sits abandoned at the curb with its engine cooling—and by dusk, every syndicate in Fairfield knows somebody just declared open war on the owners of the second ledger.',
+        power_bonus:
+          'Vance Mercer drives away from the block with shaking hands, unable to explain to his employer how completely you dismantled him.',
+      },
+    }),
+  },
+
+  ch3_sweeper_parley: {
+    id: 'ch3_sweeper_parley',
+    actNumber: CH3_ACT,
+    chapterNumber: CH3_NUM,
+    chapterTitle: CH3_TITLE,
+    heading: 'Cold Truce on the Curb',
+    onEnter: (s) => {
+      s.flags['ch3_sweeper_parleyed'] = true;
+      s.money += 300;
+    },
+    paragraphs: () => [
+      'Both of you freeze a breath apart as distant sirens hum down Meridian. Vance Mercer reads your eyes, lowers his suppressed pistol half an inch, and sets a $300 professional courtesy envelope on the sedan’s hood.',
+      '"Tell your employer Sunday at four stays on my terms," you say cleanly. Vance gives one clipped nod and pulls smoothly away from the curb.',
+    ],
+    choices: [
+      {
+        id: 'ch3_sweeper_parley_continue',
+        label: 'Pocket the warning and head inside before evening falls.',
+        nextSceneId: 'ch3_checkpoint',
+      },
+    ],
+  },
+
+  ch3_sweeper_defeat: {
+    id: 'ch3_sweeper_defeat',
+    actNumber: CH3_ACT,
+    chapterNumber: CH3_NUM,
+    chapterTitle: CH3_TITLE,
+    heading: 'Blood on Cream Stock',
+    onEnter: (s) => {
+      applyFailForwardHp(s);
+    },
+    paragraphs: () => [
+      'A clinical baton strike across your ribs drops you onto one knee beside the curb. Vance Mercer doesn’t finish it—he drops the cream-stock appointment card squarely onto the pavement beside your hand, steps back into the gray sedan, and glides silently around the corner.',
+      'Your ribs ache all afternoon, and one thing is unmistakably clear: the people behind the gray door are not street thugs.',
+    ],
+    choices: [
+      {
+        id: 'ch3_sweeper_defeat_continue',
+        label: 'Push yourself upright, pocket the card, and get through Saturday night.',
+        nextSceneId: 'ch3_checkpoint',
       },
     ],
   },

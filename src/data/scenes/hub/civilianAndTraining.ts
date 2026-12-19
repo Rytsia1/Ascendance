@@ -1,6 +1,7 @@
 import type { SceneNode } from '../../../types/scene';
-import { addSkill, fairAdd, healHp } from '../../../engine/stats';
+import { addAttribute, addSkill, fairAdd, healHp } from '../../../engine/stats';
 import { getHubTimeSnapshot } from '../../../engine/hubTime';
+import { getOriginConditioningFocus } from './activities';
 import { spendHubSlot } from './helpers';
 
 export const HUB_CIVILIAN_TRAINING_SCENES: Record<string, SceneNode> = {
@@ -89,6 +90,26 @@ export const HUB_CIVILIAN_TRAINING_SCENES: Record<string, SceneNode> = {
     ],
     choices: [
       {
+        id: 'train_power_conditioning',
+        label: (s) => {
+          const focus = getOriginConditioningFocus(s.powerOrigin);
+          return `Push your awakened powers in private midnight drills (${focus.label} — once per Downtime cycle).`;
+        },
+        visible: (s) => !s.flags[`hub_conditioned_cycle_${s.hubCycle}`],
+        hint: (s) => ({
+          kind: 'power',
+          label: `1 Slot · Free · ${getOriginConditioningFocus(s.powerOrigin).label}`,
+        }),
+        effect: (s) => {
+          spendHubSlot(s, 'train_power_conditioning');
+          const focus = getOriginConditioningFocus(s.powerOrigin);
+          s.flags[`hub_conditioned_cycle_${s.hubCycle}`] = true;
+          addAttribute(s, focus.attr, 4);
+          s.narrativeFeed.push(`${focus.vignette} (${focus.label}!)`);
+        },
+        nextSceneId: 'hub_main',
+      },
+      {
         id: 'train_fighting',
         label: 'Spar at Fairfield Southside Boxing & MMA Club ($100 — Fighting +12).',
         selectable: (s) => s.money >= 100,
@@ -99,7 +120,7 @@ export const HUB_CIVILIAN_TRAINING_SCENES: Record<string, SceneNode> = {
           spendHubSlot(s, 'train_fighting');
           const gained = addSkill(s, 'fighting', 12);
           s.narrativeFeed.push(
-            `Hard rounds in the ring paid off: Fighting +${gained} (now ${s.skills.fighting}).`,
+            `Sweat stings under the canvas lights as an ex-Golden Gloves coach drills your footwork and counter-timing through six brutal rounds: Fighting +${gained} (now ${s.skills.fighting}).`,
           );
         },
         nextSceneId: 'hub_main',
@@ -115,7 +136,7 @@ export const HUB_CIVILIAN_TRAINING_SCENES: Record<string, SceneNode> = {
           spendHubSlot(s, 'train_marksmanship');
           const gained = addSkill(s, 'marksmanship', 12);
           s.narrativeFeed.push(
-            `Focused target drills paid off: Marksmanship +${gained} (now ${s.skills.marksmanship}).`,
+            `Breath steady, sight picture locked across moving lane targets until every grouping tightens to a silver dollar: Marksmanship +${gained} (now ${s.skills.marksmanship}).`,
           );
         },
         nextSceneId: 'hub_main',

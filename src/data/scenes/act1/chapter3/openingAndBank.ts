@@ -1,6 +1,7 @@
+import type { GameState } from '../../../../types/gameState';
 import type { SceneNode } from '../../../../types/scene';
 import { recordHiddenMemory } from '../../../../engine/memory';
-import { getLivingFamilyMembers } from '../../../../engine/stats';
+import { getLivingFamilyMembers, recordAlignmentAction } from '../../../../engine/stats';
 import {
   boolFlag,
   getFamilyAnchorName,
@@ -684,6 +685,16 @@ export const CHAPTER3_OPENING_AND_BANK_SCENES: Record<string, SceneNode> = {
         "You have time for one more thing. You can't have everything.",
       );
 
+      if (s.syndicate.active && s.syndicate.mode === 'watch_network') {
+        lines.push(
+          `Your phone buzzes once—an encrypted ping from your ${s.syndicate.operationType} spotters: "Four Precinct One cruisers parked dark two blocks off Third since 11:15. Nobody in dispatch called a staging. Watch the back alley."`,
+        );
+      } else if (s.syndicate.active && s.syndicate.mode === 'syndicate') {
+        lines.push(
+          `Across Fourth Street, two of your ${s.syndicate.operationType} lookouts lean casually against a delivery van—one taps his watch twice to signal the back alley is covered if you decide to move anything out of Great Lakes Trust.`,
+        );
+      }
+
       return lines;
     },
     choices: [
@@ -1186,6 +1197,64 @@ export const CHAPTER3_OPENING_AND_BANK_SCENES: Record<string, SceneNode> = {
           );
         },
         nextSceneId: 'ch3_cardigan',
+      },
+      {
+        id: 'ch3_jory_power_blitz',
+        label: (s: GameState) =>
+          s.powers.speedMultiplier >= 2
+            ? 'Blur off the carpet at superhuman speed, rip the pistol out of Jory’s hand before he can blink, and square off with Rafe!'
+            : s.powers.hasFlight || s.powers.hasTeleport
+              ? 'Launch straight across the lobby using your mobility power, disarm Jory mid-breath, and drop right in front of Rafe!'
+              : s.powers.hasArmorSuit
+                ? 'Stand up in full powered armor—letting Jory’s shaking barrel point straight at your chest while you dare Rafe to step in!'
+                : s.rangedWeapon
+                  ? `Draw your ${s.rangedWeapon.name} in one clean motion to knock Jory’s aim off Alder and force Rafe into the open!`
+                  : 'Unleash your powers across the lobby floor, shattering Jory’s nerve and forcing Rafe straight into a fight!',
+        visible: (s: GameState) =>
+          s.powers.speedMultiplier >= 2 ||
+          s.powers.hasFlight ||
+          s.powers.hasTeleport ||
+          s.powers.hasArmorSuit ||
+          s.powers.hasTelekinesis ||
+          s.powers.hasMindControl ||
+          Boolean(s.powers.rayName) ||
+          Boolean(s.meleeWeapon) ||
+          Boolean(s.rangedWeapon),
+        hint: { kind: 'power', label: 'Spectacular Lobby Intervention · Hero/Vigilante · Combat vs. Rafe (Ambush Edge)' },
+        effect: (s: GameState) => {
+          s.flags['ch3_lobby_ambush_edge'] = true;
+          if (boolFlag(s, 'ch3_masked')) {
+            s.flags['ch3_mask_slipped'] = true;
+          }
+          recordAlignmentAction(s, {
+            axis: s.alignment.trueAlignment === 'vigilante' ? 'vigilante' : 'hero',
+            amount: 4,
+            visibility: 'witnessed_public',
+            sceneId: 'ch3_jory',
+          });
+        },
+        nextSceneId: 'ch3_jory_combat',
+      },
+      {
+        id: 'ch3_jory_villain_hijack',
+        label: (s: GameState) =>
+          `Rise calmly off the carpet, flex your power, and hijack the robbery: "Drop the gun, kid. Great Lakes Trust belongs to ${s.civilian.alias} now."`,
+        visible: (s: GameState) =>
+          s.alignment.trueAlignment === 'villain' ||
+          s.alignment.startingMotivation === 'seize_control' ||
+          s.syndicate.mode === 'syndicate',
+        hint: { kind: 'path', label: 'Villain Hijack · Villain +6 (Public) · Fight Rafe for Control of the Heist' },
+        effect: (s: GameState) => {
+          s.flags['ch3_hijack_attempted'] = true;
+          addCh3Heat(s, 1);
+          recordAlignmentAction(s, {
+            axis: 'villain',
+            amount: 6,
+            visibility: 'witnessed_public',
+            sceneId: 'ch3_jory_hijack',
+          });
+        },
+        nextSceneId: 'ch3_jory_combat',
       },
       {
         id: 'ch3_jory_fight',

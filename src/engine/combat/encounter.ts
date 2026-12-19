@@ -15,19 +15,38 @@ export function startCombatEncounter(
   const profile = getDifficultyCombatProfile(state.difficulty);
   const mult = profile.statMultiplier;
   const scaledHp = scaleEnemyStat(enemy.maxHp, mult);
+  const rawFraction =
+    typeof config.initialHpFraction === 'function'
+      ? config.initialHpFraction(state)
+      : config.initialHpFraction;
   const hasFraction =
-    typeof config.initialHpFraction === 'number' &&
-    config.initialHpFraction > 0 &&
-    config.initialHpFraction < 1;
+    typeof rawFraction === 'number' &&
+    rawFraction > 0 &&
+    rawFraction < 1;
   const startHp = hasFraction
-    ? Math.max(1, Math.round(scaledHp * config.initialHpFraction!))
+    ? Math.max(1, Math.round(scaledHp * rawFraction!))
     : scaledHp;
-  const openingLog = hasFraction
-    ? [
-        enemy.openingLine,
-        `${enemy.name} enters the clash already bruised and spending reserves (${startHp}/${scaledHp} HP).`,
-      ]
-    : [enemy.openingLine];
+  const hasAlias = state.civilian.alias && state.civilian.alias !== 'Unmasked';
+  const aliasClause = hasAlias ? `as ${state.civilian.alias} ` : '';
+  const align = state.alignment.trueAlignment;
+  const alignmentCue =
+    align === 'hero'
+      ? `You square your shoulders—controlled, deliberate, determined to end this cleanly ${aliasClause}without crossing lines you can’t take back.`
+      : align === 'villain'
+        ? `A cold grin settles behind your stance—${enemy.name} is about to learn why Fairfield’s streets whisper ${hasAlias ? `${state.civilian.alias}’s` : 'your'} name with fear.`
+        : align === 'vigilante'
+          ? `No speeches, no precinct rules—you lock onto ${enemy.name}’s stance, ready to hit hard enough that ${enemy.pronouns === 'she' ? 'she' : 'he'} never forgets the lesson.`
+          : null;
+
+  const openingLog = [enemy.openingLine];
+  if (alignmentCue) {
+    openingLog.push(alignmentCue);
+  }
+  if (hasFraction) {
+    openingLog.push(
+      `${enemy.name} enters the clash already bruised and spending reserves (${startHp}/${scaledHp} HP).`,
+    );
+  }
 
   const combat: ActiveCombatState = {
     enemyId: enemy.id,

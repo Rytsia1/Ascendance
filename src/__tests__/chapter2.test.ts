@@ -74,11 +74,11 @@ function pick(
 }
 
 describe('Act I · Chapter 2: The Collapsing Building', () => {
-  it('registers all 30 Chapter 2 scenes, enforces Undo/Save-Load locks on scenes 6–14, and covers Appendices A/B/C', async () => {
+  it('registers all 32 Chapter 2 scenes, enforces Undo/Save-Load locks on scenes 6–14, and covers Appendices A/B/C', async () => {
     const registry = await loadAllScenes();
     const ch2Ids = CHAPTER_CHUNKS.chapter2.sceneIds;
 
-    expect(ch2Ids).toHaveLength(30);
+    expect(ch2Ids).toHaveLength(32);
     for (const id of ch2Ids) {
       expect(KNOWN_SCENE_IDS.has(id)).toBe(true);
       expect(registry[id]).toBeDefined();
@@ -153,6 +153,8 @@ describe('Act I · Chapter 2: The Collapsing Building', () => {
     s = transitionToScene(s, 'ch2_start', registry, false);
     s = pick(s, registry, 'ch2_pack_mask');
     expect(s.flags['ch2_mask_brought']).toBe(true);
+    expect(s.currentSceneId).toBe('ch2_ldi_briefing');
+    s = pick(s, registry, 'ch2_brief_back_britney');
 
     s = pick(s, registry, 'ch2_to_kiosk');
     s = pick(s, registry, 'ch2_shout');
@@ -231,10 +233,12 @@ describe('Act I · Chapter 2: The Collapsing Building', () => {
     s = pick(s, registry, 'ch2_eli_truth');
     expect(hasMemory(s, 'ch2_eli_secret')).toBe(true);
 
-    // Verify {RO} resolves to Maya
+    // Verify {RO} resolves to Maya -> LDI HR Summons -> Administrative Leave
     expect(registry.ch2_hollis_home.paragraphs(s).join('\n')).toContain('Maya');
     s = pick(s, registry, 'ch2_home_ro');
     expect(s.flags['ch2_sleeping_at']).toBe('ro');
+    expect(s.currentSceneId).toBe('ch2_ldi_hr_summons');
+    s = pick(s, registry, 'ch2_hr_dignified_exit');
 
     // LDI administrative leave freezes workStatus
     expect(s.civilian.workStatus).toBe('on_leave');
@@ -281,6 +285,8 @@ describe('Act I · Chapter 2: The Collapsing Building', () => {
 
     s = transitionToScene(s, 'ch2_start', registry, false);
     s = pick(s, registry, 'ch2_leave_mask');
+    expect(s.currentSceneId).toBe('ch2_ldi_briefing');
+    s = pick(s, registry, 'ch2_brief_back_britney');
     s = pick(s, registry, 'ch2_to_lobby');
     s = pick(s, registry, 'ch2_move');
     s = pick(s, registry, 'ch2_hands'); // No power used
@@ -402,5 +408,92 @@ describe('Act I · Chapter 2: The Collapsing Building', () => {
     expect(metaniteText).not.toMatch(/\bcole\b/i);
     expect(metaniteText).not.toMatch(/\bamateur\b/i);
     expect(metaniteText).not.toMatch(/\bcute\b/i);
+  });
+
+  it('supports LDI office scenes (briefing & HR summons), ATLAS suite loot, Pierce extortion, specific power showcases, and Hub network Hollis payoffs', async () => {
+    const registry = await loadAllScenes();
+    let s = createInitialGameState();
+    s.powerOrigin = 'air';
+    s.powers.hasFlight = true;
+    s.powers.hasTelepathy = true;
+    s.powers.speedMultiplier = 4;
+    s.alignment.trueAlignment = 'villain';
+    s.syndicate.active = true;
+    s.syndicate.mode = 'syndicate';
+    s.syndicate.operationType = 'South Docks Salvage Ring';
+    s.money = 500;
+
+    // 1. Pre-walkthrough Level 14 briefing covert Telepathy scan
+    s = transitionToScene(s, 'ch2_start', registry, false);
+    s = pick(s, registry, 'ch2_pack_mask');
+    expect(s.currentSceneId).toBe('ch2_ldi_briefing');
+    s = pick(s, registry, 'ch2_brief_covert_scan');
+    expect(s.flags['ch2_pre_brief_intel']).toBe(true);
+    expect(s.currentSceneId).toBe('ch2_station');
+
+    // 2. Proactive Villain ATLAS suite loot in Round 1
+    s = transitionToScene(s, 'ch2_r1_decide', registry, false);
+    s = pick(s, registry, 'ch2_r1_loot_atlas');
+    expect(s.flags['ch2_atlas_drive_stolen']).toBe(true);
+    expect(s.money).toBe(500 + 750);
+    expect(s.resourcePoints).toBeGreaterThanOrEqual(10);
+    expect(s.currentSceneId).toBe('ch2_r1_result');
+    expect(registry.ch2_r1_result.paragraphs(s).join('\n')).toContain('ATLAS');
+
+    // 3. Specific purchased-power showcase in rescue result (Flight)
+    const rescueProbe = createInitialGameState();
+    rescueProbe.powers.hasFlight = true;
+    rescueProbe.flags['ch2_r1_zone'] = 'A';
+    expect(registry.ch2_r1_result.paragraphs(rescueProbe).join('\n')).toMatch(/air|hover|flight|soar/i);
+
+    // 4. Live-camera power flex vs. Metanite at cordon
+    s = transitionToScene(s, 'ch2_cordon_metanite', registry, false);
+    s = pick(s, registry, 'ch2_cm_power_flex');
+    expect(s.flags['ch2_metanite_flexed']).toBe(true);
+    expect(s.currentSceneId).toBe('ch2_cordon_press');
+
+    // 5. Harlan Pierce extortion using stolen ATLAS drive (+$900)
+    const moneyBeforeExtort = s.money;
+    s = transitionToScene(s, 'ch2_cordon_ldi', registry, false);
+    s = pick(s, registry, 'ch2_ldi_extort_atlas');
+    expect(s.money).toBe(moneyBeforeExtort + 900);
+    expect(s.flags['ch2_ldi_choice']).toBe('extort');
+
+    // 6. Hub Syndicate payoff at 412 Hollis
+    s = transitionToScene(s, 'ch2_hollis_tag', registry, false);
+    s = pick(s, registry, 'ch2_hollis_tag_continue');
+    const hollisChoices = getVisibleChoices(registry.ch2_hollis_choice, s).map((c) => c.choice.id);
+    expect(hollisChoices).toContain('ch2_hollis_syndicate');
+    s = pick(s, registry, 'ch2_hollis_syndicate');
+    expect(s.flags['ch2_hollis_action']).toBe('syndicate');
+
+    // Also verify Civic Watch payoff when mode is watch_network (and ensure neither sets ch2_hollis_left!)
+    expect(hasMemory(s, 'ch2_hollis_left')).toBe(false);
+    let watch = createInitialGameState();
+    watch.syndicate.active = true;
+    watch.syndicate.mode = 'watch_network';
+    watch.syndicate.operationType = 'East Rail Civic Watch';
+    watch = transitionToScene(watch, 'ch2_hollis_choice', registry, false);
+    watch = pick(watch, registry, 'ch2_hollis_watch');
+    expect(watch.flags['ch2_hollis_action']).toBe('watch');
+    expect(hasMemory(watch, 'ch2_hollis_left')).toBe(false);
+
+    // 7. LDI HR Conference Room Confrontation (covert power & counter-leverage)
+    s = transitionToScene(s, 'ch2_ldi_hr_summons', registry, false);
+    const hrChoices = getVisibleChoices(registry.ch2_ldi_hr_summons, s).map((c) => c.choice.id);
+    expect(hrChoices).toContain('ch2_hr_covert_power');
+    expect(hrChoices).toContain('ch2_hr_counter_leverage');
+
+    const moneyBeforeHr = s.money;
+    s = pick(s, registry, 'ch2_hr_counter_leverage');
+    expect(s.money).toBe(moneyBeforeHr + 400);
+    expect(s.currentSceneId).toBe('ch2_ldi_leave');
+
+    let hrPsych = createInitialGameState();
+    hrPsych.powers.hasTelepathy = true;
+    hrPsych = transitionToScene(hrPsych, 'ch2_ldi_hr_summons', registry, false);
+    hrPsych = pick(hrPsych, registry, 'ch2_hr_covert_power');
+    expect(hrPsych.flags['ch2_hr_secret_intel']).toBe(true);
+    expect(hrPsych.currentSceneId).toBe('ch2_ldi_leave');
   });
 });

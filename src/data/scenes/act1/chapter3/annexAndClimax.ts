@@ -800,6 +800,34 @@ export const CHAPTER3_ANNEX_AND_CLIMAX_SCENES: Record<string, SceneNode> = {
         nextSceneId: 'ch3_p1_enters',
       },
       {
+        id: 'ch3_stash_syndicate',
+        label: (s) =>
+          `Crack the gray alley door and pass the heavy bag straight to your waiting ${s.syndicate.operationType} crew on Fourth Street.`,
+        visible: (s) => s.syndicate.active && s.syndicate.mode === 'syndicate',
+        hint: { kind: 'path', label: 'Syndicate Extraction · Zero Precinct Search Risk · +$1,200 Fast Cut' },
+        effect: (s) => {
+          s.flags['ch3_stash'] = 'syndicate';
+          s.flags['ch3_cash_hot'] = true;
+          recordHiddenMemory(s, {
+            id: 'ch3_syndicate_alley_handoff',
+            subject: 'bank',
+            category: 'coverup',
+            visibility: 'secret',
+            sentiment: 'neutral',
+            method: 'organization',
+            rumorChannels: [],
+            summary: 'passed the Great Lakes Trust haul through the gray alley door straight to your South Docks Syndicate crew',
+            sceneId: 'ch3_stash',
+            actNumber: CH3_ACT,
+            chapterNumber: CH3_NUM,
+          });
+          s.narrativeFeed.push(
+            'Two of your South Docks runners step out from behind the crooked dumpster without a word, take the heavy bag cleanly off your shoulder, and melt down Fourth Street seconds before sirens turn the corner.',
+          );
+        },
+        nextSceneId: 'ch3_p1_enters',
+      },
+      {
         id: 'ch3_stash_alley',
         label: 'Out the gray door. Behind the dumpster. Come back for it.',
         effect: (s) => {

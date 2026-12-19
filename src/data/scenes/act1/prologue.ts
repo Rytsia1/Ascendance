@@ -2560,8 +2560,191 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
     },
     choices: [
       {
-        id: 'timeskip_choose_home',
-        label: 'Decide where you are living in Fairfield City.',
+        id: 'timeskip_night_test',
+        label: 'Head out to the dead Cutler Yards rail spurs for one more midnight test of your kit.',
+        hint: { kind: 'path', label: 'First Field Test · Optional Combat or Power Showcase' },
+        nextSceneId: 'prologue_night_test',
+      },
+    ],
+  },
+
+  prologue_night_test: {
+    id: 'prologue_night_test',
+    actNumber: 1,
+    chapterNumber: 0,
+    chapterTitle: 'Prologue: First Field Test',
+    heading: 'Midnight at Cutler Yards',
+    paragraphs: (s) => {
+      const kitBits: string[] = [];
+      if (s.meleeWeapon) kitBits.push(`your ${s.meleeWeapon.name}`);
+      if (s.rangedWeapon) kitBits.push(`your ${s.rangedWeapon.name}`);
+      if (s.powers.rayName) kitBits.push(`your ${s.powers.rayName}`);
+      const kitLine =
+        kitBits.length > 0
+          ? `You have ${kitBits.join(' and ')} ready beneath your winter jacket—the first time you have carried your real kit outside your apartment.`
+          : 'Your hands hum faintly with awakened power beneath the cold lake wind—the first time you have pushed yourself outside your apartment walls.';
+      return [
+        'Snow dust blows sideways across the rusted freight spurs behind Cutler Yards. Halfway down Track 6, shouting breaks the quiet: a teenaged rail apprentice pinned against a dead boxcar while an Ironjacks lookout—Vince "Sparks" Halvorsen—swings a heavy pipe wrench at his feet over a bag of salvaged copper wire.',
+        '"Drop the satchel, kid, or I break your wrist and charge your boss twice!" Vince snaps, kicking a cinderblock into the gravel.',
+        kitLine,
+        'Nobody is filming. No sirens are coming. For the first time since September, you get to feel what your powers and gear actually do in the dark.',
+      ];
+    },
+    choices: [
+      {
+        id: 'night_test_fight',
+        label:
+          'Step into the flickering rail lamp and take Vince Halvorsen head-on—test your powers and weapons in a real fight!',
+        hint: { kind: 'path', label: 'Turn-Based Combat vs. Ironjacks Lookout · Full Build Test' },
+        nextSceneId: 'prologue_night_test_combat',
+      },
+      {
+        id: 'night_test_power_hero',
+        label: (s) =>
+          s.powers.hasFlight
+            ? 'Drop straight out of the dark sky between Vince and the kid, shockwave kicking up gravel, and tell him to run.'
+            : s.powers.speedMultiplier >= 2
+              ? 'Blur past Vince at superhuman speed, pluck the wrench clean out of his hand, and shove him back into the snow.'
+              : s.powers.hasArmorSuit
+                ? 'Step out of the shadows in full powered armor—letting Vince’s wrench spark harmlessly off your plating while you tell the kid to go.'
+                : 'Flash your awakened power into the rail yard dark, disarming Vince cleanly so the apprentice can sprint to safety.',
+        visible: (s) =>
+          s.powers.hasFlight ||
+          s.powers.speedMultiplier >= 2 ||
+          s.powers.hasArmorSuit ||
+          Boolean(s.powers.rayName) ||
+          Boolean(s.powers.invisibilityName) ||
+          s.powers.hasTelepathy ||
+          s.powers.hasMindControl ||
+          Boolean(s.powers.stunName),
+        hint: { kind: 'power', label: 'Spectacular Hero Showcase · Hero +4, Public Trust +6, +$150' },
+        effect: (s) => {
+          s.flags['prologue_field_test'] = 'power_hero';
+          recordAlignmentAction(s, {
+            axis: 'hero',
+            amount: 4,
+            visibility: 'witnessed_public',
+            sceneId: 'prologue_night_test',
+          });
+          s.factions.publicTrust = fairAdd(s.factions.publicTrust, 6);
+          s.money += 150;
+          s.narrativeFeed.push(
+            'Vince scrambles backward over the ties in pale terror and flees down the spur. The shaken apprentice presses $150 from his union overtime envelope into your hand before sprinting toward Hollis Street.',
+          );
+        },
+        nextSceneId: 'prologue_home',
+      },
+      {
+        id: 'night_test_villain_shakedown',
+        label:
+          'Make Vince drop both the wrench and the copper satchel—then keep the Ironjacks’ $250 scrap payout and 8 Resource Points for yourself.',
+        hint: { kind: 'path', label: 'Villain / Vigilante Shakedown · Villain +4, +$250 & +8 RP' },
+        effect: (s) => {
+          s.flags['prologue_field_test'] = 'shakedown';
+          recordAlignmentAction(s, {
+            axis: 'villain',
+            amount: 4,
+            visibility: 'secret',
+            sceneId: 'prologue_night_test',
+          });
+          s.factions.underworldInfamy = fairAdd(s.factions.underworldInfamy, 6);
+          s.money += 250;
+          s.resourcePoints += 8;
+          s.personality.aggressive = fairAdd(s.personality.aggressive, 6);
+          s.narrativeFeed.push(
+            'The apprentice bolts the second Vince hits the dirt. You pry $250 in folded scrap bills and 8 Resource Points of high-grade copper actuators straight out of Vince’s satchel before vanishing down the spur.',
+          );
+        },
+        nextSceneId: 'prologue_home',
+      },
+      {
+        id: 'night_test_slip_away',
+        label: 'Stay in the shadows and watch how the Ironjacks operate—don’t show your hand tonight.',
+        hint: { kind: 'stat', label: 'Calculating +6 · Guarded +6 · Journalism +4' },
+        effect: (s) => {
+          s.flags['prologue_field_test'] = 'watched';
+          s.personality.cautious = fairAdd(s.personality.cautious, 6);
+          s.personality.openness = fairAdd(s.personality.openness, -6);
+          addSkill(s, 'journalism', 4);
+          s.narrativeFeed.push(
+            'You stay invisible behind the grain chute, clocking the Ironjacks’ lookout patterns before the kid breaks free and runs.',
+          );
+        },
+        nextSceneId: 'prologue_home',
+      },
+    ],
+  },
+
+  prologue_night_test_combat: {
+    id: 'prologue_night_test_combat',
+    mode: 'combat',
+    actNumber: 1,
+    chapterNumber: 0,
+    chapterTitle: 'Prologue: First Field Test',
+    heading: 'Cutler Yards Clash — vs. Vince "Sparks" Halvorsen',
+    paragraphs: () => [
+      'Vince curses and swings his heavy pipe wrench in a wide arc under the buzzing rail lamp—giving you your first real chance to test your awakened build and gear!',
+    ],
+    combat: {
+      enemyId: 'rail_lookout',
+      canSurrenderOrParley: false,
+      victorySceneId: 'prologue_night_test_win',
+      defeatSceneId: 'prologue_night_test_loss',
+    },
+  },
+
+  prologue_night_test_win: {
+    id: 'prologue_night_test_win',
+    actNumber: 1,
+    chapterNumber: 0,
+    chapterTitle: 'Prologue: First Field Test',
+    heading: 'First Blood, Clean Landing',
+    onEnter: (s) => {
+      s.flags['prologue_field_test'] = 'combat_win';
+      s.hp = s.maxHp; // Full recovery over the remaining December weeks before Ch.1
+      addSkill(s, 'fighting', 4);
+      s.resourcePoints += 6;
+      if (s.flags['rail_lookout_drop_known']) {
+        s.money += 150;
+      }
+    },
+    paragraphs: (s) => [
+      'Vince Halvorsen crashes into the snow-dusted gravel and stays down, his pipe wrench rattling under the boxcar wheel. Your pulse hammers—not from fear, but from the electric clarity of knowing your body, powers, and weapons answered every single command.',
+      s.flags['rail_lookout_drop_known']
+        ? 'The apprentice bolts safely toward the street while you crack Boxcar 7—the stash you pulled straight from Vince’s mind—recovering $150 and 6 Resource Points of wire hardware.'
+        : 'The apprentice scrambles to his feet, muttering a stunned thank-you before sprinting out of the yards, leaving you with 6 Resource Points of salvaged Ironjacks hardware and a grin you cannot quite hide.',
+      'By the time December arrives and your lease comes up for renewal, you know one thing for certain: you are ready to step into Fairfield City.',
+    ],
+    choices: [
+      {
+        id: 'night_test_win_home',
+        label: 'Head home and decide where you are living in Fairfield City.',
+        hint: { kind: 'stat', label: 'Fighting +4 · +6 Resource Points · Ready for Lease' },
+        nextSceneId: 'prologue_home',
+      },
+    ],
+  },
+
+  prologue_night_test_loss: {
+    id: 'prologue_night_test_loss',
+    actNumber: 1,
+    chapterNumber: 0,
+    chapterTitle: 'Prologue: First Field Test',
+    heading: 'Hard Lesson in the Snow',
+    onEnter: (s) => {
+      s.flags['prologue_field_test'] = 'combat_loss';
+      s.hp = s.maxHp; // Recovers over the remaining weeks of December
+      addSkill(s, 'fighting', 3);
+    },
+    paragraphs: () => [
+      'Vince clips your ribs with the pipe wrench just as distant freight horns echo down the spur. The apprentice uses the distraction to sprint safely clear, and Vince bolts the opposite way before yard security can spot the commotion.',
+      'You catch your breath against the cold steel boxcar, tasting winter air and iron. Power alone is not enough—timing and edge matter. Over the next two weeks, you drill harder than ever.',
+    ],
+    choices: [
+      {
+        id: 'night_test_loss_home',
+        label: 'Patch up, sharpen your focus, and decide where you are living in Fairfield City.',
+        hint: { kind: 'stat', label: 'Fighting +3 · Full Recovery Before December' },
         nextSceneId: 'prologue_home',
       },
     ],
@@ -2758,14 +2941,17 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
     paragraphs: (s) => {
       const origin = getOriginReactivity(s);
       const lines = [
-        'It’s a Thursday night in late December, a little before midnight. The snow on Hollis Street has gone gray under the streetlights. You’re walking home from somewhere you shouldn’t have been, cold all the way to the bone, thinking about nothing more than sleep.',
-        'Then you hear it, under the hum of the city.',
-        'It’s a long, low groan, deep in the brick, like a ship’s hull bending. Then a sharp crack, and then another. You know the sound before you understand it. Some part of you has been listening for it since September, every time you passed that crack on the stairs.',
+        'It’s a Thursday night in late December, a little before midnight. The snow on Hollis Street has gone gray under the streetlights. On your way down the stairs, you pass the long hairline crack in the brick—wider than it was in September, murmuring faintly in the winter freeze like a slow debt waiting to come due.',
+        'Outside, freezing lake rain sweeps down from the elevated tracks of East Rail. Then your pocket police scanner—and the shouting two blocks east—cut straight through the hum of the city.',
+        'Crates splintering behind a corner storefront. The Ironjacks are leaning on East Rail again, and word on the street is their Magliblirium-toughened heavy, Rusk "Sledge" Kovac, is walking the block tonight.',
       ];
       if (origin) {
         lines.push(origin.codaCollapseSense);
       }
-      lines.push(getCodaVoiceLine(s), 'A building on Hollis Street is starting to come down.');
+      lines.push(
+        getCodaVoiceLine(s),
+        `Three months of hiding in empty rail yards are over. Tonight, Fairfield City meets ${s.civilian.alias}.`,
+      );
       return lines;
     },
     choices: [

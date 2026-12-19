@@ -7,7 +7,9 @@ export type InvestigationLeadState = 'mapped' | 'burned' | 'cooling' | 'hot';
 
 export interface HubTimeSnapshot {
   eveningsSpent: number;
-  eveningNumber: 1 | 2 | 3 | 4;
+  eveningNumber: 1 | 2 | 3 | 4 | 5;
+  totalEvenings: number;
+  isHub2: boolean;
   eveningTitle: string;
   leadState: InvestigationLeadState;
   leadCashPenalty: number;
@@ -37,21 +39,42 @@ export function getHubEveningsSpent(state: GameState): number {
 
 export function getHubTimeSnapshot(state: GameState): HubTimeSnapshot {
   const eveningsSpent = getHubEveningsSpent(state);
-  const isFreePlay = Boolean(state.flags['hub_freeplay_active']);
-  const eveningNumber: 1 | 2 | 3 | 4 =
-    eveningsSpent === 0 ? 1 : eveningsSpent === 1 ? 2 : eveningsSpent === 2 ? 3 : 4;
+  const isHub2 = state.hubCycle >= 2;
+  const totalEvenings = isHub2 ? 5 : 4;
+  const isFreePlay = Boolean(state.flags['hub_freeplay_active']) && !isHub2;
+  const eveningNumber: 1 | 2 | 3 | 4 | 5 =
+    eveningsSpent === 0
+      ? 1
+      : eveningsSpent === 1
+        ? 2
+        : eveningsSpent === 2
+          ? 3
+          : eveningsSpent === 3
+            ? 4
+            : 5;
 
   let eveningTitle: string;
-  if (isFreePlay) {
+  if (isHub2) {
+    if (state.hubSlotsRemaining <= 0) {
+      eveningTitle = 'After Midtown — Downtime Concluded';
+    } else {
+      eveningTitle =
+        eveningNumber >= totalEvenings
+          ? `After Midtown — Final Evening (${totalEvenings} of ${totalEvenings})`
+          : `After Midtown — Evening ${eveningNumber} of ${totalEvenings}`;
+    }
+  } else if (isFreePlay) {
     eveningTitle = 'Post-Chapter Free-Play';
   } else if (state.hubSlotsRemaining <= 0) {
     eveningTitle = 'Downtime Concluded';
   } else if (eveningNumber === 1) {
-    eveningTitle = 'Evening 1 of 3 — Friday Night';
+    eveningTitle = 'Evening 1 of 4 — Thursday Night';
   } else if (eveningNumber === 2) {
-    eveningTitle = 'Evening 2 of 3 — Saturday Night';
+    eveningTitle = 'Evening 2 of 4 — Friday Night';
+  } else if (eveningNumber === 3) {
+    eveningTitle = 'Evening 3 of 4 — Saturday Night';
   } else {
-    eveningTitle = 'Final Evening (3 of 3) — Sunday Night';
+    eveningTitle = 'Final Evening (4 of 4) — Sunday Night';
   }
 
   let leadState: InvestigationLeadState;
@@ -71,6 +94,7 @@ export function getHubTimeSnapshot(state: GameState): HubTimeSnapshot {
   const evelynMet = state.hubCompletedActivities.includes('social_uha');
   const evelynMissed = Boolean(state.flags['hub_missed_evelyn_window']) && !evelynMet;
   const evelynLastNight =
+    !isHub2 &&
     eveningNumber === 2 &&
     !evelynMet &&
     !evelynMissed &&
@@ -78,13 +102,17 @@ export function getHubTimeSnapshot(state: GameState): HubTimeSnapshot {
 
   const hasLivingFamily = getLivingFamilyMembers(state).length > 0;
   const visitedFamily = Boolean(state.flags['visited_family_hub']);
-  const familyDinnerMissed = Boolean(state.flags['hub_missed_family_dinner']);
-  const familyDinnerUrgent = eveningNumber === 2 && hasLivingFamily && !visitedFamily;
+  const familyDinnerMissed = !isHub2 && Boolean(state.flags['hub_missed_family_dinner']);
+  const familyDinnerUrgent = !isHub2 && eveningNumber === 2 && hasLivingFamily && !visitedFamily;
 
   const ldiDeadlineUrgent =
-    Boolean(state.flags['hub_ldi_warning_sent']) && state.civilian.workProgress < 60;
+    !isHub2 &&
+    state.civilian.workStatus !== 'on_leave' &&
+    Boolean(state.flags['hub_ldi_warning_sent']) &&
+    state.civilian.workProgress < 60;
 
   const eastRailEscalated =
+    !isHub2 &&
     Boolean(state.flags['hub_street_pressure_rose']) &&
     !hasDonePatrol(state) &&
     state.syndicate.mode !== 'watch_network';
@@ -92,6 +120,8 @@ export function getHubTimeSnapshot(state: GameState): HubTimeSnapshot {
   return {
     eveningsSpent,
     eveningNumber,
+    totalEvenings,
+    isHub2,
     eveningTitle,
     leadState,
     leadCashPenalty,
@@ -139,7 +169,12 @@ export function advanceHubEvening(state: GameState, activityKey: string): void {
     );
   }
 
-  // Main 3-evening Interlude transition into Final Evening (after 2 evenings spent)
+  // Hub 2 (After Midtown) uses its own clean clock without re-triggering Chapter 1 deadlines
+  if (state.hubCycle >= 2) {
+    return;
+  }
+
+  // Main Hub 1 Interlude inflection after 2 evenings spent (Evening 2 -> Evening 3)
   if (nextSpent === 2 && !state.flags['hub_freeplay_active']) {
     // 1. Agent Evelyn Park departs back to Chicago if not met during Evening 1–2
     if (
