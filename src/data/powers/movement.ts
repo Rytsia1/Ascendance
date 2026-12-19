@@ -1,5 +1,4 @@
 import type { PowerDefinition } from '../../types/powers';
-import { addAttribute } from '../../engine/stats';
 
 export const MOVEMENT_POWERS: PowerDefinition[] = [
   {
@@ -114,16 +113,14 @@ export const MOVEMENT_POWERS: PowerDefinition[] = [
   },
   {
     id: 'super_jump',
-    name: 'Acrobatic Super-Leaps (AGI +60)',
+    name: 'Primal Super-Leaps',
     category: 'movement',
-    cost: 180,
-    exclusiveGroup: 'agi_boost',
+    cost: 30,
     nonInventorOnly: true,
-    summary: 'Perform impossible leaps across blocks and evade fire with dazzling acrobatics.',
+    summary: 'Coil explosive primal strength in your legs to bound across city blocks and clear rooftops in a single leap.',
     apply: (s) => {
-      addAttribute(s, 'agility', 60);
       if (!s.powers.hasFlight && !s.powers.hasTeleport) {
-        s.powers.propulsionVerb = 'vault across rooftops in massive bounds';
+        s.powers.propulsionVerb = 'vault across rooftops in massive primal bounds';
       }
     },
   },

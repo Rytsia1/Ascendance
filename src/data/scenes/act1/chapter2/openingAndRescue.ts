@@ -2,6 +2,7 @@ import type { GameState } from '../../../../types/gameState';
 import type { SceneNode } from '../../../../types/scene';
 import { recordHiddenMemory } from '../../../../engine/memory';
 import { getLivingFamilyMembers, recordAlignmentAction } from '../../../../engine/stats';
+import { getUtilityPowerBeat } from '../../utilityPowerReactivity';
 import {
   ALL_CREW_IDS,
   CH2_ACT,
@@ -429,6 +430,11 @@ export const CHAPTER2_OPENING_AND_RESCUE_SCENES: Record<string, SceneNode> = {
         lines.push(ORIGIN_GROAN[s.powerOrigin]);
       }
 
+      const groanUtility = getUtilityPowerBeat(s, 'ch2_groan');
+      if (groanUtility) {
+        lines.push(groanUtility);
+      }
+
       lines.push(
         "Fine gray dust begins to sift from the joint between two ceiling panels, so slowly that you could mistake it for light. At the lobby doors, Vincent has stopped talking to a delivery driver. He is looking up, one hand flat on the door frame, like a man feeling a stove to see if it's on.",
         'The woman with the two coffees looks up at the ceiling because you are.',
@@ -657,15 +663,22 @@ export const CHAPTER2_OPENING_AND_RESCUE_SCENES: Record<string, SceneNode> = {
     onEnter: (s) => {
       s.flags['ch2_round'] = 1;
     },
-    paragraphs: (s) => [
-      'The building has stopped moving for the moment. This is not the same as stopping.',
-      "Everything you can do is in one of three places. You can feel the shape of each one the way you feel a bill you haven't opened.",
-      "The concourse. The crack over the east escalator hall has stopped talking and started listening. Forty people are still in the hall beneath it, some walking, some not, some holding up their phones. Vincent has the lobby door and a voice. If that ceiling goes, there's nothing between it and them.",
-      'Level six. Penrose\'s voice comes down the service stair in pieces, not loud: a manager\'s voice with the manager taken out of it. "Britney. Britney, look at me."',
-      "Level seven. Nobody is calling from seven. You've learned in the last five minutes that silent and empty are different things.",
-      "You get one minute that counts, then another, then another. You can't hold the numbers in your head, so you hold faces.",
-      LDI_READ_THE_ROOM[getLdiDivision(s)],
-    ],
+    paragraphs: (s) => {
+      const lines = [
+        'The building has stopped moving for the moment. This is not the same as stopping.',
+        "Everything you can do is in one of three places. You can feel the shape of each one the way you feel a bill you haven't opened.",
+        "The concourse. The crack over the east escalator hall has stopped talking and started listening. Forty people are still in the hall beneath it, some walking, some not, some holding up their phones. Vincent has the lobby door and a voice. If that ceiling goes, there's nothing between it and them.",
+        'Level six. Penrose\'s voice comes down the service stair in pieces, not loud: a manager\'s voice with the manager taken out of it. "Britney. Britney, look at me."',
+        "Level seven. Nobody is calling from seven. You've learned in the last five minutes that silent and empty are different things.",
+        "You get one minute that counts, then another, then another. You can't hold the numbers in your head, so you hold faces.",
+        LDI_READ_THE_ROOM[getLdiDivision(s)],
+      ];
+      const rescueUtility = getUtilityPowerBeat(s, 'ch2_rescue_read');
+      if (rescueUtility) {
+        lines.push(rescueUtility);
+      }
+      return lines;
+    },
     choices: [
       {
         id: 'ch2_r1_a',
@@ -1035,6 +1048,11 @@ export const CHAPTER2_OPENING_AND_RESCUE_SCENES: Record<string, SceneNode> = {
         lines.push(
           "You know what a cordon is, and who it's for. Banks will give a person with a clipboard and a press badge exactly one warning, and it will sound like two.",
         );
+      }
+
+      const r2Utility = getUtilityPowerBeat(s, 'ch2_rescue_read');
+      if (r2Utility) {
+        lines.push(r2Utility);
       }
 
       return lines;

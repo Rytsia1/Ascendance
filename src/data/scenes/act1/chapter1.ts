@@ -9,6 +9,10 @@ import {
 } from '../../../engine/stats';
 import { formatAlignmentName, getIdentityTensionProfile } from '../../../engine/alignment';
 import { recordHiddenMemory, selectUnseenRipples } from '../../../engine/memory';
+import {
+  getUtilityPowerBeat,
+  hasSuperEyesight,
+} from '../utilityPowerReactivity';
 import { buildInterludeFalloutSummary } from '../../../engine/hubTime';
 import { buildPostDefeatChoices } from '../../../engine/combat';
 import {
@@ -183,6 +187,10 @@ export const CHAPTER1_SCENES: Record<string, SceneNode> = {
       if (origin) {
         lines.push(origin.bodegaAuraLine);
       }
+      const bodegaUtilityBeat = getUtilityPowerBeat(s, 'ch1_bodega');
+      if (bodegaUtilityBeat) {
+        lines.push(bodegaUtilityBeat);
+      }
       lines.push(
         getBodegaVoiceLine(s),
         'Eyewitnesses are watching from the bodega doorway—how do you handle them?',
@@ -254,6 +262,53 @@ export const CHAPTER1_SCENES: Record<string, SceneNode> = {
           });
           s.narrativeFeed.push(
             'Both men go glassy-eyed, set the tire iron and revolver gently on the wet concrete, and march silently down the alley. Mr. Alvarez watches you with gratitude—and a faint shiver.',
+          );
+        },
+        nextSceneId: 'ch1_sledge_standoff',
+      },
+      {
+        id: 'bodega_utility_precision',
+        label: (s) =>
+          s.powers.hasPhotoMemory
+            ? 'Call out the St. Jude Dialysis slip in Toby’s pocket and Frankie’s Precinct 4 sheet verbatim—freezing both men while you take the uncocked .38 cleanly.'
+            : s.powers.hasInnateBiology
+              ? 'Read Frankie’s bad left knee and Toby’s racing pulse—drop Frankie with one surgical nerve counter and steady Toby long enough to take the gun.'
+              : 'Use your heightened precision senses to step inside Frankie’s swing on the oil slick and strip Toby’s uncocked .38 without hurting the kid.',
+        visible: (s) =>
+          s.powers.hasPhotoMemory ||
+          s.powers.hasInnateBiology ||
+          s.powers.hasPrecognition ||
+          s.powers.hasMaterialsMastery ||
+          s.powers.hasInnateEngineering ||
+          hasSuperEyesight(s),
+        hint: { kind: 'power', label: 'Cognitive / Sensory Disarm · Hero +8, Public Trust +10, Journalism +4' },
+        effect: (s) => {
+          recordAlignmentAction(s, {
+            axis: 'hero',
+            amount: 8,
+            visibility: 'witnessed_public',
+            sceneId: 'ch1_bodega_dilemma',
+          });
+          s.factions.publicTrust = fairAdd(s.factions.publicTrust, 10);
+          s.personality.kind = fairAdd(s.personality.kind, 10);
+          s.personality.cautious = fairAdd(s.personality.cautious, 6);
+          addSkill(s, 'journalism', 4);
+          s.flags['ch1_spared_toby'] = true;
+          recordHiddenMemory(s, {
+            id: 'ch1_toby_spared_clean',
+            subject: 'toby',
+            category: 'mercy',
+            visibility: 'witnessed',
+            sentiment: 'positive',
+            method: 'forensics',
+            rumorChannels: ['street'],
+            summary: 'disarmed Toby cleanly with surgical precision and sent him home to his mother',
+            sceneId: 'ch1_bodega_dilemma',
+            rippleEcho:
+              'Behind Alvarez’s counter, two witnesses still argue over how you called out Toby’s clinic slip and dropped Frankie before a single shot ever went off.',
+          });
+          s.narrativeFeed.push(
+            'Frankie hits the wet concrete in one clean sweep before he finishes turning. Toby stares at you in pale disbelief—handing over the .38 without a fight and sprinting home into the rain.',
           );
         },
         nextSceneId: 'ch1_sledge_standoff',
@@ -414,6 +469,10 @@ export const CHAPTER1_SCENES: Record<string, SceneNode> = {
       if (origin) {
         lines.push(origin.sledgePrejudice);
       }
+      const sledgeUtilityBeat = getUtilityPowerBeat(s, 'ch1_sledge');
+      if (sledgeUtilityBeat) {
+        lines.push(sledgeUtilityBeat);
+      }
       lines.push(getSledgeVoiceLine(s));
       return lines;
     },
@@ -480,6 +539,37 @@ export const CHAPTER1_SCENES: Record<string, SceneNode> = {
           );
         },
         nextSceneId: 'ch1_sledge_parley',
+      },
+      {
+        id: 'sledge_utility_edge',
+        label: (s) =>
+          s.powers.hasPhotoMemory
+            ? 'Read the faded freight-locker stencil right off Sledge’s duffel and quote his Track 4 collection route back at him.'
+            : s.powers.hasMaterialsMastery
+              ? 'Point straight at the hairline stress seam across Sledge’s hardened right wrist: "Your mineral plate cracks when you swing wide."'
+              : s.powers.hasInnateBiology
+                ? 'Call out the tight hitch in Sledge’s breathing under his hardened skin: "Twenty seconds at full plate and your lungs burn out."'
+                : 'Call out Sledge’s telegraphed right-hook footwork before he even shifts weight.',
+        visible: (s) =>
+          !s.flags['ch1_sledge_utility_used'] &&
+          (s.powers.hasPhotoMemory ||
+            s.powers.hasMaterialsMastery ||
+            s.powers.hasInnateBiology ||
+            s.powers.hasPrecognition ||
+            Boolean(s.powers.sixthSenseName) ||
+            s.powers.hasInnateEngineering ||
+            hasSuperEyesight(s)),
+        hint: { kind: 'power', label: 'Tactical Read · Journalism +5 · Rattles Sledge Before Clash' },
+        effect: (s) => {
+          s.flags['ch1_sledge_utility_used'] = true;
+          s.flags['sledge_utility_read'] = true;
+          addSkill(s, 'journalism', 5);
+          s.personality.cautious = fairAdd(s.personality.cautious, 4);
+          s.narrativeFeed.push(
+            'Sledge’s heavy shoulders stiffen for one telling second, his eyes narrowing over the steel drum. "Who the hell briefed you?" he growls—suddenly far less eager to rush you blindly.',
+          );
+        },
+        nextSceneId: 'ch1_sledge_standoff',
       },
       {
         id: 'sledge_origin_clapback',
@@ -710,6 +800,10 @@ export const CHAPTER1_SCENES: Record<string, SceneNode> = {
       lines.push(getHallowayAftermathProfileLine(s));
       if (origin) {
         lines.push(origin.hallowayAftermathBias);
+      }
+      const aftermathUtilityBeat = getUtilityPowerBeat(s, 'ch1_aftermath');
+      if (aftermathUtilityBeat) {
+        lines.push(aftermathUtilityBeat);
       }
       if (s.powers.hasTelepathy || s.powers.hasEmotionManipulation) {
         lines.push(

@@ -1,7 +1,8 @@
 import type { GameState } from '../../../../types/gameState';
 import type { SceneNode } from '../../../../types/scene';
 import { recordHiddenMemory } from '../../../../engine/memory';
-import { getLivingFamilyMembers, recordAlignmentAction } from '../../../../engine/stats';
+import { addSkill, getLivingFamilyMembers, recordAlignmentAction } from '../../../../engine/stats';
+import { getUtilityPowerBeat } from '../../utilityPowerReactivity';
 import {
   boolFlag,
   getFamilyAnchorName,
@@ -675,6 +676,11 @@ export const CHAPTER3_OPENING_AND_BANK_SCENES: Record<string, SceneNode> = {
         lines.push(ORIGIN_RECON[s.powerOrigin]);
       }
 
+      const reconUtility = getUtilityPowerBeat(s, 'ch3_third_street');
+      if (reconUtility) {
+        lines.push(reconUtility);
+      }
+
       lines.push(
         DIVISION_BANK_READ[getLdiDivision(s)],
         "You do a loop. You count the cameras, and you stop at nine. Then you do the thing you didn't mean to do. You look at the side of the building.",
@@ -890,6 +896,11 @@ export const CHAPTER3_OPENING_AND_BANK_SCENES: Record<string, SceneNode> = {
 
       if (s.powerOrigin) {
         lines.push(ORIGIN_MASKS_ON[s.powerOrigin]);
+      }
+
+      const masksUtility = getUtilityPowerBeat(s, 'ch3_masks_on');
+      if (masksUtility) {
+        lines.push(masksUtility);
       }
 
       lines.push(
@@ -1575,6 +1586,11 @@ export const CHAPTER3_OPENING_AND_BANK_SCENES: Record<string, SceneNode> = {
         );
       }
 
+      const annexUtility = getUtilityPowerBeat(s, 'ch3_annex');
+      if (annexUtility) {
+        lines.push(annexUtility);
+      }
+
       lines.push(
         "Then she goes still. There's something about the shelves, you realize. Every case is the same size. They are all, in some way, waiting.",
         'You are three feet from them. It is a very strange thing to be allowed to look at.',
@@ -1583,6 +1599,40 @@ export const CHAPTER3_OPENING_AND_BANK_SCENES: Record<string, SceneNode> = {
       return lines;
     },
     choices: [
+      {
+        id: 'ch3_annex_memorize',
+        label:
+          'Sweep your eyes once across Row Three and commit the custody shelf codes, oilcloth tags, and open ledger grid to photographic recall—without touching a folder or clicking a phone camera.',
+        visible: (s) => s.powers.hasPhotoMemory,
+        hint: { kind: 'power', label: 'Photographic Recall · Full Custody Intel · Low Attention (+1), Journalism +4' },
+        effect: (s) => {
+          s.flags['ch3_custody'] = 'photographed';
+          s.flags['ch3_annex_photo'] = true;
+          s.flags['ch3_annex_photos'] = true;
+          s.flags['ch3_annex_memorized'] = true;
+          addCh3Attention(s, 1);
+          addSkill(s, 'journalism', 4);
+          recordHiddenMemory(s, {
+            id: 'ch3_custody_touched',
+            subject: 'serrano_custody',
+            category: 'coverup',
+            visibility: 'secret',
+            sentiment: 'positive',
+            method: 'forensics',
+            rumorChannels: [],
+            summary: 'locked every numbered custody shelf and ledger column behind Great Lakes Trust into silent photographic recall without touching a single file',
+            sceneId: 'ch3_annex',
+            actNumber: CH3_ACT,
+            chapterNumber: CH3_NUM,
+            rippleEcho:
+              'Not a single shutter click sounded behind the vault—yet every shelf index, wax crest, and exposed ledger column from Row Three sits stored inside your mind in flawless clarity.',
+          });
+          s.narrativeFeed.push(
+            'Your hands stay motionless at your sides. No shutter click, no fingerprint, no crooked folder—just three quiet seconds while your eyes archive every numbered oilcloth tag on Row Three permanently. Ines never even glances back.',
+          );
+        },
+        nextSceneId: 'ch3_alarm',
+      },
       {
         id: 'ch3_annex_leave',
         label: 'Look at the floor. You never saw this room.',

@@ -504,4 +504,20 @@ describe('Resilient Save System (Zod v4, Migrations, Sanitization, Recovery & Qu
     saveSettings({ ...upgraded, reduceMotion: true });
     expect(loadSettings().reduceMotion).toBe(true);
   });
+
+  it('preserves super_jump (Primal Super-Leaps) and applied attributes cleanly on legacy saves', () => {
+    const legacy = createInitialGameState();
+    legacy.powerOrigin = 'animal';
+    legacy.attributes.agility = 68;
+    legacy.powers.purchasedIds = ['super_jump', 'claws'];
+    legacy.powers.hasClaws = true;
+
+    const recovered = parseAndRecoverSave(legacy);
+    expect(recovered.ok).toBe(true);
+    if (recovered.ok) {
+      expect(recovered.warnings).toEqual([]);
+      expect(recovered.state.powers.purchasedIds).toEqual(['super_jump', 'claws']);
+      expect(recovered.state.attributes.agility).toBe(68);
+    }
+  });
 });

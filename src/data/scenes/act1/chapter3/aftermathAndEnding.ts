@@ -4,9 +4,11 @@ import {
   selectUnseenRipples,
 } from '../../../../engine/memory';
 import {
+  addSkill,
   evaluateChapterCheckpoint,
   fairAdd,
 } from '../../../../engine/stats';
+import { getUtilityPowerBeat } from '../../utilityPowerReactivity';
 import {
   boolFlag,
   numFlag,
@@ -299,9 +301,71 @@ export const CHAPTER3_AFTERMATH_AND_ENDING_SCENES: Record<string, SceneNode> = {
         );
       }
 
+      const hallowayUtility = getUtilityPowerBeat(s, 'ch3_halloway');
+      if (hallowayUtility) {
+        lines.push(hallowayUtility);
+      }
+
       return lines;
     },
     choices: [
+      {
+        id: 'ch3_hal_verbatim_dossier',
+        label: (s) =>
+          s.powers.hasPhotoMemory
+            ? 'Give Halloway a verbatim minute-by-minute timeline—exact timestamps, the gray-suit observer at the steps, keypad cadence, and every detail from the bank.'
+            : s.powers.hasInnateEngineering || s.powers.hasMaterialsMastery
+              ? 'Break down the bridged side-alarm relay, the custom alloy back gate, and the gray-suit observer at the steps for Halloway’s notebook.'
+              : 'Give Halloway your sharp forensic read—the crew’s calm pulse discipline, the injury profile, and the gray-suit observer at the steps.',
+        visible: (s) =>
+          s.powers.hasPhotoMemory ||
+          s.powers.hasInnateEngineering ||
+          s.powers.hasMaterialsMastery ||
+          s.powers.hasInnateBiology,
+        hint: { kind: 'power', label: 'Verbatim / Forensic Dossier · Halloway +12, Journalism +5' },
+        effect: (s) => {
+          s.flags['ch3_hal_trust'] = true;
+          s.flags['ch3_hal_tell'] = true;
+          s.flags['ch3_gray_man_told'] = true;
+          s.flags['ch3_hal_verbatim_given'] = true;
+          s.relationships.detectiveHalloway = fairAdd(s.relationships.detectiveHalloway, 12);
+          addSkill(s, 'journalism', 5);
+          addCh3Attention(s, 1);
+          recordHiddenMemory(s, {
+            id: 'ch3_hal_trust',
+            subject: 'halloway',
+            category: 'loyalty',
+            visibility: 'witnessed',
+            sentiment: 'positive',
+            method: 'forensics',
+            rumorChannels: ['precinct'],
+            summary: 'gave Detective Halloway an astonishing verbatim forensic timeline of the Third Street heist and the gray-suit observer',
+            sceneId: 'ch3_halloway_street',
+            actNumber: CH3_ACT,
+            chapterNumber: CH3_NUM,
+            rippleEcho:
+              'Detective Halloway fills two full notebook pages from your verbatim recall, staring at you once over the rim of her coffee cup before tucking the book deep inside her coat.',
+          });
+          recordHiddenMemory(s, {
+            id: 'ch3_gray_man_told',
+            subject: 'serrano_custody',
+            category: 'deception',
+            visibility: 'secret',
+            sentiment: 'uneasy',
+            method: 'forensics',
+            rumorChannels: [],
+            summary: 'gave Major Crimes a precise description and timeline of the man watching the Third Street custody steps',
+            sceneId: 'ch3_halloway_street',
+            actNumber: CH3_ACT,
+            chapterNumber: CH3_NUM,
+          });
+          s.narrativeFeed.push(
+            'Halloway’s pencil flies across two full pages until she actually stops and looks straight at your face. "Timestamps down to the second, alarm relay jumpers, and the shoes on the guy at the steps," she says softly. "Either you’re the best witness I’ve met in nineteen years or you’ve got a trick you aren’t telling me. Don’t tell anyone you gave me this."',
+            'She drops the cup in the bin. She walks away toward the cordon with her hands in her pockets, and a patrolman moves out of her way the way you move for weather.',
+          );
+        },
+        nextSceneId: 'ch3_money_evening',
+      },
       {
         id: 'ch3_hal_tell',
         label: 'Tell her about the gray door. The man at the bottom of the steps.',
@@ -348,13 +412,20 @@ export const CHAPTER3_AFTERMATH_AND_ENDING_SCENES: Record<string, SceneNode> = {
       },
       {
         id: 'ch3_hal_plate',
-        label: 'Give her the four characters of the plate.',
+        label: (s) =>
+          boolFlag(s, 'ch3_plate_full')
+            ? 'Give her all six characters of the getaway plate, the fleet frame, and the inspection sticker.'
+            : 'Give her the four characters of the plate.',
         visible: (s) => boolFlag(s, 'ch3_plate_partial'),
         effect: (s) => {
+          const fullPlate = boolFlag(s, 'ch3_plate_full');
           s.flags['ch3_hal_trust'] = true;
           s.flags['ch3_hal_plate'] = true;
           s.flags['ch3_plate_given'] = true;
-          s.relationships.detectiveHalloway = fairAdd(s.relationships.detectiveHalloway, 8);
+          s.relationships.detectiveHalloway = fairAdd(
+            s.relationships.detectiveHalloway,
+            fullPlate ? 12 : 8,
+          );
           recordHiddenMemory(s, {
             id: 'ch3_hal_trust',
             subject: 'halloway',
@@ -363,15 +434,20 @@ export const CHAPTER3_AFTERMATH_AND_ENDING_SCENES: Record<string, SceneNode> = {
             sentiment: 'positive',
             method: 'forensics',
             rumorChannels: ['precinct'],
-            summary: 'gave Detective Halloway the four characters of the getaway sedan’s plate',
+            summary: fullPlate
+              ? 'gave Detective Halloway all six characters and the fleet frame of the getaway sedan’s plate'
+              : 'gave Detective Halloway the four characters of the getaway sedan’s plate',
             sceneId: 'ch3_halloway_street',
             actNumber: CH3_ACT,
             chapterNumber: CH3_NUM,
-            rippleEcho:
-              'Four partial plate characters sit inside Halloway’s personal Precinct Four notebook—nowhere near Precinct One’s official copy.',
+            rippleEcho: fullPlate
+              ? 'A complete six-character plate and South Side fleet tag sit underlined twice inside Halloway’s personal Precinct Four notebook.'
+              : 'Four partial plate characters sit inside Halloway’s personal Precinct Four notebook—nowhere near Precinct One’s official copy.',
           });
           s.narrativeFeed.push(
-            'She takes the four characters and the color and the corner it turned. She doesn\'t thank you. She writes. "That\'s more than three patrolmen gave me," she says. "Don\'t go looking for it."',
+            fullPlate
+              ? 'Halloway freezes mid-sip when you rattle off all six characters plus the fleet dealer frame without blinking. "All six—through exhaust glare at fifty yards?" She underlines it hard enough to dent the next page. "That’s more than an entire Precinct One canvas gave me. Stay off their radar."'
+              : 'She takes the four characters and the color and the corner it turned. She doesn\'t thank you. She writes. "That\'s more than three patrolmen gave me," she says. "Don\'t go looking for it."',
             'She drops the cup in the bin. She walks away toward the cordon with her hands in her pockets, and a patrolman moves out of her way the way you move for weather.',
           );
         },

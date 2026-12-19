@@ -450,9 +450,13 @@ describe('Act I · Chapter 3: Midtown Desperation', () => {
       expect(visibleAfter.some((c) => c.choice.id === choiceId)).toBe(false);
     }
 
-    // Appendix E & Mattias Rules audit across all 37 Chapter 3 scenes
+    // Appendix E & Mattias Rules audit across all Chapter 3 scenes (including utility power beats)
     const probe = createInitialGameState();
     probe.powerOrigin = 'mental';
+    probe.powers.hasPhotoMemory = true;
+    probe.powers.hasInnateEngineering = true;
+    probe.powers.hasInnateBiology = true;
+    probe.powers.purchasedIds = ['photo_memory', 'super_eyesight'];
     probe.flags['ch3_in_bank'] = true;
     probe.flags['ch3_escort'] = true;
     probe.flags['ch3_fight_lane'] = 'kill';
@@ -666,5 +670,34 @@ describe('Act I · Chapter 3: Midtown Desperation', () => {
     expect(endState.currentSceneId).toBe('hub_main');
     expect(endState.hubCycle).toBe(2);
     expect(endState.hubSlotsRemaining).toBe(5);
+
+    // 8. Photographic Memory & utility reactivity in Ch.3: silent Annex recall (+1 attention), full 6-digit alley plate, and verbatim Halloway dossier
+    let photo = createInitialGameState();
+    photo.powerOrigin = 'light';
+    photo.powers.hasPhotoMemory = true;
+    photo.powers.purchasedIds = ['photo_memory'];
+    photo.flags['ch3_in_bank'] = true;
+
+    photo = transitionToScene(photo, 'ch3_annex', registry, false);
+    photo = pick(photo, registry, 'ch3_annex_memorize');
+    expect(photo.flags['ch3_annex_memorized']).toBe(true);
+    expect(photo.flags['ch3_custody']).toBe('photographed');
+    expect(photo.flags['ch3_serrano_attention']).toBe(1); // quieter than camera shutter (+2)!
+
+    photo = transitionToScene(photo, 'ch3_alley', registry, false);
+    photo = pick(photo, registry, 'ch3_alley_full_plate');
+    expect(photo.flags['ch3_plate_partial']).toBe(true);
+    expect(photo.flags['ch3_plate_full']).toBe(true);
+
+    photo = transitionToScene(photo, 'ch3_halloway_street', registry, false);
+    const halVisible = getVisibleChoices(registry.ch3_halloway_street, photo);
+    expect(halVisible.some((v) => v.choice.id === 'ch3_hal_verbatim_dossier')).toBe(true);
+    const fullPlateChoice = halVisible.find((v) => v.choice.id === 'ch3_hal_plate')!;
+    expect(fullPlateChoice.label).toContain('all six characters');
+
+    const halBefore = photo.relationships.detectiveHalloway;
+    photo = pick(photo, registry, 'ch3_hal_verbatim_dossier');
+    expect(photo.flags['ch3_hal_verbatim_given']).toBe(true);
+    expect(photo.relationships.detectiveHalloway).toBeGreaterThan(halBefore);
   });
 });

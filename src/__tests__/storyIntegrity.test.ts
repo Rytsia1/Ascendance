@@ -753,4 +753,44 @@ describe('Ascendance 4-Act Book Integrity, Dynamic Lazy Loading & End-to-End Flo
     expect(swapKatana.message).toContain('replaced weighted blackjack');
     expect(state.meleeWeapon?.id).toBe('monofilament_sword');
   });
+
+  it('surfaces Photographic Memory & cognitive/sensory utility reactivity in Prologue and Chapter 1', async () => {
+    const registry = await loadAllScenes();
+    let state = createInitialGameState();
+    state.powerOrigin = 'mental';
+    state.powers.hasPhotoMemory = true;
+    state.powers.purchasedIds = ['photo_memory'];
+
+    // Prologue First Night awakening beat
+    expect(registry.prologue_first_night.paragraphs(state).join('\n')).toContain('high-resolution stills');
+
+    // Prologue Night Test tactical utility outplay
+    state = await transitionToSceneAsync(state, 'prologue_night_test', false);
+    expect(registry.prologue_night_test.paragraphs(state).join('\n')).toContain('photographic recall');
+    const outplay = registry.prologue_night_test.choices!.find(
+      (c) => c.id === 'night_test_utility_outplay',
+    )!;
+    expect(outplay.visible!(state)).toBe(true);
+    state = await executeChoiceAsync(state, outplay, false);
+    expect(state.flags['prologue_utility_read']).toBe(true);
+    expect(state.currentSceneId).toBe('prologue_home');
+
+    // Chapter 1 Bodega precision disarm & Sledge tactical read
+    state = await transitionToSceneAsync(state, 'ch1_bodega_dilemma', false);
+    expect(registry.ch1_bodega_dilemma.paragraphs(state).join('\n')).toContain('St. Jude Dialysis');
+    const bodegaPrecise = registry.ch1_bodega_dilemma.choices!.find(
+      (c) => c.id === 'bodega_utility_precision',
+    )!;
+    state = await executeChoiceAsync(state, bodegaPrecise, false);
+    expect(state.flags['ch1_spared_toby']).toBe(true);
+    expect(state.currentSceneId).toBe('ch1_sledge_standoff');
+
+    const sledgeEdge = registry.ch1_sledge_standoff.choices!.find(
+      (c) => c.id === 'sledge_utility_edge',
+    )!;
+    expect(sledgeEdge.visible!(state)).toBe(true);
+    state = await executeChoiceAsync(state, sledgeEdge, false);
+    expect(state.flags['sledge_utility_read']).toBe(true);
+    expect(sledgeEdge.visible!(state)).toBe(false);
+  });
 });

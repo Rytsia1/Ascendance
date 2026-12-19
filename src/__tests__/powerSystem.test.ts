@@ -192,4 +192,43 @@ describe('Power System, Origins & Cheat Codes', () => {
     expect(purchasePower(earth, 'earth_hammer').ok).toBe(false);
     expect(purchasePower(earth, 'metal_fists').ok).toBe(false);
   });
+
+  it('keeps super_jump as a pure Animal & Primal Movement power (Primal Super-Leaps) with zero cross-tab attribute duplication', () => {
+    const superJump = POWER_BY_ID['super_jump'];
+    expect(superJump).toBeDefined();
+    expect(superJump.name).toBe('Primal Super-Leaps');
+    expect(superJump.cost).toBe(30);
+    expect(superJump.exclusiveGroup).toBeUndefined();
+
+    // Available to Animal & Primal in Movement and does NOT conflict with agi_60 in Attributes
+    const animal = createInitialGameState();
+    animal.powerOrigin = 'animal';
+    animal.heroPointsRemaining = 500;
+    expect(getPowersForCategory(animal, 'movement').some((x) => x.power.id === 'super_jump')).toBe(
+      true,
+    );
+    expect(purchasePower(animal, 'super_jump').ok).toBe(true);
+    expect(purchasePower(animal, 'agi_60').ok).toBe(true);
+    expect(animal.attributes.agility).toBe(68);
+
+    // Not exposed to non-Animal origins (e.g. fire) without AllForOne
+    const fire = createInitialGameState();
+    fire.powerOrigin = 'fire';
+    expect(getPowersForCategory(fire, 'movement').some((x) => x.power.id === 'super_jump')).toBe(
+      false,
+    );
+
+    // Catalog invariant: no non-attributes power may share a core attribute exclusiveGroup
+    const coreAttrGroups = new Set([
+      'str_boost',
+      'agi_boost',
+      'end_boost',
+      'int_boost',
+      'psy_boost',
+    ]);
+    const crossTabStatDuplicates = POWER_CATALOG.filter(
+      (p) => p.category !== 'attributes' && p.exclusiveGroup && coreAttrGroups.has(p.exclusiveGroup),
+    );
+    expect(crossTabStatDuplicates).toEqual([]);
+  });
 });

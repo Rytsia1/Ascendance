@@ -5,6 +5,7 @@ import type {
   PowerOriginId,
 } from '../../../../types/gameState';
 import type { ChoiceOption } from '../../../../types/scene';
+import { hasSuperEyesight } from '../../utilityPowerReactivity';
 import { recordHiddenMemory } from '../../../../engine/memory';
 import { getPersonalityVoiceProfile } from '../../../../engine/personalityVoice';
 import { formatEthnicity } from '../../../characterCustomization';
@@ -110,9 +111,27 @@ export function getSpecificPowerShowcase(
     if (p.hasTeleport) {
       return 'With a sharp snap of displaced air, you blink straight across the blocked rubble line, grabbing a stranded survivor by the coat and folding back out to the stairwell in one breath.';
     }
+    if (p.purchasedIds.includes('super_jump')) {
+      return 'Muscles coiling like steel springs, you launch in a single primal super-leap clean over the shattered escalator gap, catching a stumbling commuter mid-fall and landing hard on solid tile.';
+    }
     if (p.rayName || p.superRayName) {
       const beam = p.rayName ?? p.superRayName;
       return `You focus a razor-tight burst of your ${beam} straight through a jammed steel fire-door hinge, blowing the frame clean open so the corridor can breathe.`;
+    }
+    if (p.hasPhotoMemory) {
+      return 'Pulling the exact Calloway Building floorplan straight out of photographic recall, you thread through choking plaster dust down a forgotten service bypass nobody else knows exists.';
+    }
+    if (p.hasMaterialsMastery || p.hasInnateEngineering) {
+      return 'Reading the load stress in the groaning steel by instinct, you brace the exact secondary stud carrying the ceiling bay—buying sixty critical seconds to pull trapped survivors clear.';
+    }
+    if (p.hasInnateBiology) {
+      return 'Your biological sense guides your hands straight to collapsed airways and hidden shock injuries, stabilizing two stunned survivors in seconds before hauling them toward daylight.';
+    }
+    if (p.hasPrecognition || p.sixthSenseName) {
+      return 'Guided half a heartbeat ahead of every falling ceiling tile, you weave through the crumbling corridor without taking a single blind hit and lead the stunned crowd straight to open air.';
+    }
+    if (p.hasNightVision || hasSuperEyesight(s)) {
+      return 'Cutting cleanly through the blind gray wall of drywall dust, your eyes spot an unblocked stairwell door and guide panicked commuters straight out of the blackout.';
     }
     return null;
   }
@@ -131,6 +150,12 @@ export function getSpecificPowerShowcase(
   }
   if (p.hasTelekinesis || p.hasTeleport) {
     return `Use your ${p.hasTeleport ? 'teleportation' : 'telekinesis'} to clear a fallen barricade right in front of WFFC Channel 6, turning Metanite’s press speech into background noise.`;
+  }
+  if (p.hasPhotoMemory) {
+    return 'Step right into WFFC Channel 6’s boom-mic range and recite the exact 8:46 a.m. girder-cut sequence and evacuation timestamps verbatim—turning the whole press line away from the podium.';
+  }
+  if (p.hasMaterialsMastery || p.hasInnateEngineering) {
+    return 'Point straight past the cameras at the sheared seventh-floor transfer girder and explain in ten devastating seconds why a steel beam doesn’t fail like that on its own.';
   }
   return null;
 }

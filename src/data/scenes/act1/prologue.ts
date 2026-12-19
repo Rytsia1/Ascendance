@@ -23,6 +23,10 @@ import {
 import { STARTING_MELEE_WEAPONS, STARTING_RANGED_WEAPONS } from '../../gear';
 import { recordHiddenMemory } from '../../../engine/memory';
 import {
+  getUtilityPowerBeat,
+  hasAnyCognitiveSensoryPower,
+} from '../utilityPowerReactivity';
+import {
   getCodaVoiceLine,
   getCommuteVoiceLine,
   getFireEscapeVoiceLine,
@@ -2299,12 +2303,17 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
         household.length > 0
           ? `Footsteps hurry down the narrow hall. ${household[0].firstName} stops outside the kitchen doorway, rubbing sleep from their eyes, staring into the dim room. "Hey—${s.civilian.firstName}? Are you okay? What just happened out here?"`
           : 'Someone pounds on your door. Mr. Okafor from 3B, by the voice. "Hey! You okay in there? What was that?"';
-      return [
+      const utilityBeat = getUtilityPowerBeat(s, 'prologue_first_night');
+      const lines = [
         'For a long time you just sit at the kitchen table and look at your hand.',
         'Then, because you are a person and not a saint, you try it on purpose. It isn’t like flexing a muscle. It’s more like remembering a word that has been on the tip of your tongue for years. You reach for the feeling you had when you touched the stone, and it’s right there, closer than you expected and much bigger.',
         FIRST_NIGHT_ACCIDENTS[origin],
-        witnessBeat,
       ];
+      if (utilityBeat) {
+        lines.push(utilityBeat);
+      }
+      lines.push(witnessBeat);
+      return lines;
     },
     choices: [
       {
@@ -2583,12 +2592,19 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
         kitBits.length > 0
           ? `You have ${kitBits.join(' and ')} ready beneath your winter jacket—the first time you have carried your real kit outside your apartment.`
           : 'Your hands hum faintly with awakened power beneath the cold lake wind—the first time you have pushed yourself outside your apartment walls.';
-      return [
+      const utilityBeat = getUtilityPowerBeat(s, 'prologue_night_test');
+      const lines = [
         'Snow dust blows sideways across the rusted freight spurs behind Cutler Yards. Halfway down Track 6, shouting breaks the quiet: a teenaged rail apprentice pinned against a dead boxcar while an Ironjacks lookout—Vince "Sparks" Halvorsen—swings a heavy pipe wrench at his feet over a bag of salvaged copper wire.',
         '"Drop the satchel, kid, or I break your wrist and charge your boss twice!" Vince snaps, kicking a cinderblock into the gravel.',
         kitLine,
-        'Nobody is filming. No sirens are coming. For the first time since September, you get to feel what your powers and gear actually do in the dark.',
       ];
+      if (utilityBeat) {
+        lines.push(utilityBeat);
+      }
+      lines.push(
+        'Nobody is filming. No sirens are coming. For the first time since September, you get to feel what your powers and gear actually do in the dark.',
+      );
+      return lines;
     },
     choices: [
       {
@@ -2630,6 +2646,36 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
           s.money += 150;
           s.narrativeFeed.push(
             'Vince scrambles backward over the ties in pale terror and flees down the spur. The shaken apprentice presses $150 from his union overtime envelope into your hand before sprinting toward Hollis Street.',
+          );
+        },
+        nextSceneId: 'prologue_home',
+      },
+      {
+        id: 'night_test_utility_outplay',
+        label: (s) =>
+          s.powers.hasPhotoMemory
+            ? 'Step into view and calmly recite Vince’s Ironjacks locker code, the copper spool gauge, and his nearest exit spur—rattling him out of the yard without throwing a reckless blow.'
+            : s.powers.hasMaterialsMastery || s.powers.hasInnateEngineering
+              ? 'Exploit the hairline fatigue crack in Vince’s wrench and the rusted boxcar latch to disarm him cleanly in one surgical move.'
+              : s.powers.hasInnateBiology
+                ? 'Exploit Vince’s telegraphed right shoulder and shallow breathing to drop his wrench hand cleanly with a surgical pressure counter.'
+                : 'Use your sharpened senses to outread Vince’s footing in the pitch dark, disarm him cleanly, and send the apprentice safely toward Hollis Street.',
+        visible: (s) => hasAnyCognitiveSensoryPower(s),
+        hint: { kind: 'power', label: 'Cognitive / Sensory Outplay · Hero +4, Journalism +4, +$150' },
+        effect: (s) => {
+          s.flags['prologue_field_test'] = 'utility_outplay';
+          s.flags['prologue_utility_read'] = true;
+          recordAlignmentAction(s, {
+            axis: 'hero',
+            amount: 4,
+            visibility: 'witnessed_public',
+            sceneId: 'prologue_night_test',
+          });
+          s.factions.publicTrust = fairAdd(s.factions.publicTrust, 6);
+          addSkill(s, 'journalism', 4);
+          s.money += 150;
+          s.narrativeFeed.push(
+            'Vince freezes dead on the gravel—completely unnerved by how effortlessly you read him in the dark—drops the wrench, and retreats down Track 6. The relieved apprentice presses $150 from his overtime envelope into your hand before bolting home.',
           );
         },
         nextSceneId: 'prologue_home',

@@ -443,8 +443,9 @@ describe('Act I · Chapter 2: The Collapsing Building', () => {
     // 3. Specific purchased-power showcase in rescue result (Flight)
     const rescueProbe = createInitialGameState();
     rescueProbe.powers.hasFlight = true;
+    rescueProbe.flags['ch2_power_use'] = 'covered';
     rescueProbe.flags['ch2_r1_zone'] = 'A';
-    expect(registry.ch2_r1_result.paragraphs(rescueProbe).join('\n')).toMatch(/air|hover|flight|soar/i);
+    expect(registry.ch2_r1_result.paragraphs(rescueProbe).join('\n')).toContain('open air');
 
     // 4. Live-camera power flex vs. Metanite at cordon
     s = transitionToScene(s, 'ch2_cordon_metanite', registry, false);
@@ -495,5 +496,28 @@ describe('Act I · Chapter 2: The Collapsing Building', () => {
     hrPsych = pick(hrPsych, registry, 'ch2_hr_covert_power');
     expect(hrPsych.flags['ch2_hr_secret_intel']).toBe(true);
     expect(hrPsych.currentSceneId).toBe('ch2_ldi_leave');
+
+    // 8. Photographic Memory & utility reactivity in ch2_groan, rescue showcase, Halloway brief & Pierce waiver recall
+    let photo = createInitialGameState();
+    photo.powerOrigin = 'light';
+    photo.powers.hasPhotoMemory = true;
+    photo.powers.purchasedIds = ['photo_memory'];
+    expect(registry.ch2_groan.paragraphs(photo).join('\n')).toContain('Transfer Girder 7-East');
+    photo.flags['ch2_power_use'] = 'covered';
+    photo.flags['ch2_r1_zone'] = 'A';
+    expect(registry.ch2_r1_result.paragraphs(photo).join('\n')).toContain('photographic recall');
+
+    const halRelBefore = photo.relationships.detectiveHalloway;
+    photo = transitionToScene(photo, 'ch2_cordon_halloway', registry, false);
+    photo = pick(photo, registry, 'ch2_hall_utility_brief');
+    expect(photo.flags['ch2_halloway_utility_impressed']).toBe(true);
+    expect(photo.relationships.detectiveHalloway).toBeGreaterThan(halRelBefore);
+
+    photo = transitionToScene(photo, 'ch2_cordon_ldi', registry, false);
+    expect(registry.ch2_cordon_ldi.paragraphs(photo).join('\n')).toContain('upside-down cover memo');
+    photo = pick(photo, registry, 'ch2_ldi_memorize_waiver');
+    expect(photo.flags['ch2_pierce_memorized']).toBe(true);
+    expect(photo.flags['ch2_ldi_leaked_sourced']).toBe(true);
+    expect(photo.currentSceneId).toBe('ch2_hollis_tag');
   });
 });

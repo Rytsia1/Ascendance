@@ -17,6 +17,9 @@ import { POWER_BY_ID } from '../../data/powers';
 import { KNOWN_SCENE_IDS } from '../../data/scenes';
 import { syncAlignmentMirrors } from '../alignment';
 
+/** Power IDs retired from Power Forge; stripped silently from legacy saves while preserving applied stats. */
+const RETIRED_POWER_IDS = new Set<string>();
+
 export interface SaveReferenceContext {
   sceneIds: Set<string>;
   powerIds: Set<string>;
@@ -214,17 +217,24 @@ export function sanitizeAndRecoverGameState(
 
   // 8. Referential integrity: Purchased Power IDs
   const removedPowers: string[] = [];
+  let retiredStripped = false;
   const validPowers = Array.from(
     new Set(
       state.powers.purchasedIds.filter((id) => {
+        if (RETIRED_POWER_IDS.has(id)) {
+          retiredStripped = true;
+          return false;
+        }
         const exists = refs.powerIds.has(id);
         if (!exists) removedPowers.push(id);
         return exists;
       }),
     ),
   );
-  if (removedPowers.length > 0) {
+  if (retiredStripped || removedPowers.length > 0) {
     state.powers.purchasedIds = validPowers;
+  }
+  if (removedPowers.length > 0) {
     warnings.push(`Removed unrecognized power ID(s) from loadout: ${removedPowers.join(', ')}.`);
   }
   // Auto-hydrate non-combat utility boolean flags from purchasedIds for backward-compatible v4 saves

@@ -5,12 +5,17 @@ import {
   selectUnseenRipples,
 } from '../../../../engine/memory';
 import {
+  addSkill,
   evaluateChapterCheckpoint,
   fairAdd,
   getDeceasedFamilyMembers,
   getLivingFamilyMembers,
   recordAlignmentAction,
 } from '../../../../engine/stats';
+import {
+  getUtilityPowerBeat,
+  hasSuperEyesight,
+} from '../../utilityPowerReactivity';
 import {
   CH2_ACT,
   CH2_NUM,
@@ -563,10 +568,60 @@ export const CHAPTER2_CORDON_AND_AFTERMATH_SCENES: Record<string, SceneNode> = {
         );
       }
 
+      const hallowayUtility = getUtilityPowerBeat(s, 'ch2_cordon_halloway');
+      if (hallowayUtility) {
+        lines.push(hallowayUtility);
+      }
+
       lines.push('"Anything you\'d like to tell me?"');
       return lines;
     },
     choices: [
+      {
+        id: 'ch2_hall_utility_brief',
+        label: (s) =>
+          s.powers.hasPhotoMemory
+            ? 'Recite Revision Three’s exact date stamp, bay coordinates, and morning radio timestamps verbatim—give Halloway a case she can’t ignore.'
+            : s.powers.hasMaterialsMastery || s.powers.hasInnateEngineering
+              ? 'Break down the exact torch-cut shear bevel on Level 7’s transfer girder so Halloway has rock-solid structural forensics.'
+              : 'Give Halloway every sharp forensic detail you caught inside the collapse—exact timing, injuries, and the cut girder on seven.',
+        visible: (s) =>
+          s.powers.hasPhotoMemory ||
+          s.powers.hasMaterialsMastery ||
+          s.powers.hasInnateEngineering ||
+          s.powers.hasInnateBiology ||
+          hasSuperEyesight(s),
+        hint: { kind: 'power', label: 'Photographic / Forensic Brief · Halloway +12, Journalism +5' },
+        effect: (s) => {
+          s.flags['ch2_halloway_choice'] = 'trust';
+          s.flags['ch2_revision_on_record'] = true;
+          s.flags['ch2_halloway_utility_impressed'] = true;
+          s.relationships.detectiveHalloway = fairAdd(s.relationships.detectiveHalloway, 12);
+          addSkill(s, 'journalism', 5);
+          if (boolFlag(s, 'ch2_dale_alive')) {
+            recordHiddenMemory(s, {
+              id: 'ch2_dale_fate',
+              subject: 'dale',
+              category: 'mercy',
+              visibility: 'witnessed',
+              sentiment: 'positive',
+              method: 'forensics',
+              rumorChannels: ['precinct', 'street'],
+              summary: 'gave Detective Halloway an astonishing verbatim forensic timeline while Dale Whitcomb lived to corroborate it',
+              sceneId: 'ch2_cordon_halloway',
+              actNumber: CH2_ACT,
+              chapterNumber: CH2_NUM,
+              rippleEcho:
+                'Detective Halloway pauses over her Precinct 4 casebook, marveling at the verbatim timestamps and girder bay coordinates you dictated without a single note.',
+            });
+          }
+          s.narrativeFeed.push(
+            'Halloway’s pencil stops halfway down the page. She looks up at you over her paper cup with startled, razor-sharp respect. "You’re rattling off permit serials and flange tolerances without a single sheet of paper in front of you," she murmurs. "Stay alive, kid—I need you on my side of this file."',
+          );
+          appendDaleGurneyBeatIfAlive(s);
+        },
+        nextSceneId: 'ch2_cordon_ldi',
+      },
       {
         id: 'ch2_hall_trust',
         label: 'Tell her. Revision three, the cut, the radio, the whole thing.',
@@ -662,9 +717,47 @@ export const CHAPTER2_CORDON_AND_AFTERMATH_SCENES: Record<string, SceneNode> = {
         LDI_NO_PRIOR_KNOWLEDGE[div],
       );
 
+      const ldiUtility = getUtilityPowerBeat(s, 'ch2_cordon_ldi');
+      if (ldiUtility) {
+        lines.push(ldiUtility);
+      }
+
       return lines;
     },
     choices: [
+      {
+        id: 'ch2_ldi_memorize_waiver',
+        label:
+          'Commit the entire waiver and Pierce’s upside-down cover memo to photographic recall without touching your phone—then quote his own fine print back at him and refuse to sign.',
+        visible: (s) => s.powers.hasPhotoMemory,
+        hint: { kind: 'power', label: 'Photographic Recall · Zero Camera Risk · Journalism +4 · Pierce Rattled' },
+        effect: (s) => {
+          s.flags['ch2_ldi_choice'] = 'leak';
+          s.flags['ch2_ldi_leaked_sourced'] = true;
+          s.flags['ch2_ldi_refused'] = true;
+          s.flags['ch2_pierce_memorized'] = true;
+          addSkill(s, 'journalism', 4);
+          recordHiddenMemory(s, {
+            id: 'ch2_ldi_statement',
+            subject: 'pierce',
+            category: 'coverup',
+            visibility: 'secret',
+            sentiment: 'positive',
+            method: 'forensics',
+            rumorChannels: [],
+            summary: 'committed Harlan Pierce’s entire Statement of No Prior Knowledge and upside-down cover memo to photographic recall without ever touching a camera',
+            sceneId: 'ch2_cordon_ldi',
+            actNumber: CH2_ACT,
+            chapterNumber: CH2_NUM,
+            rippleEcho:
+              'Harlan Pierce closes his leather briefcase half an inch faster after hearing you quote paragraph two of his own upside-down cover memo word for word.',
+          });
+          s.narrativeFeed.push(
+            'You never pull out your phone. You simply look straight at Pierce and recite the exact routing date and disclaimer line from his upside-down cover memo verbatim before sliding the unsigned sheet back. For one crystal-clear second, Pierce’s polished smile goes stone-cold.',
+          );
+        },
+        nextSceneId: 'ch2_hollis_tag',
+      },
       {
         id: 'ch2_ldi_sign',
         label: "Sign. It's one line, and everyone else already did.",

@@ -1,5 +1,10 @@
 import type { SceneNode } from '../../../../types/scene';
 import { recordHiddenMemory } from '../../../../engine/memory';
+import { addSkill } from '../../../../engine/stats';
+import {
+  getUtilityPowerBeat,
+  hasSuperEyesight,
+} from '../../utilityPowerReactivity';
 import {
   boolFlag,
   getLdiDivision,
@@ -150,6 +155,11 @@ export const CHAPTER3_ANNEX_AND_CLIMAX_SCENES: Record<string, SceneNode> = {
 
       if (s.powerOrigin) {
         lines.push(ORIGIN_OPEN_MOMENT[s.powerOrigin]);
+      }
+
+      const fightUtility = getUtilityPowerBeat(s, 'ch3_fight');
+      if (fightUtility) {
+        lines.push(fightUtility);
       }
 
       return lines;
@@ -971,18 +981,56 @@ export const CHAPTER3_ANNEX_AND_CLIMAX_SCENES: Record<string, SceneNode> = {
     lockUndo: true,
     lockSaveLoad: true,
     heading: '11:57 a.m., the alley',
-    paragraphs: () => [
-      "The sedan is at the end of the alley with its engine running and one back door off its hinges. The old man behind the wheel doesn't turn his head.",
-      "The big man has the mask rolled up to his forehead. He is carrying nothing now. He looks, in daylight, like what he is: a tired man who has done this for a long time and is not pleased to find that it is still hard. Ines is in the back seat with the laptop bag on her knees and one arm held away from her body, and a smell of hot metal coming off her that has nothing to do with the day. The suit is back in the bag. The young man gets in the front, because he's the youngest, and the oldest is driving.",
-      'The man in the gray suit is gone.',
-      "Rafe sees you in the doorway with your hands where he can see them. He doesn't raise his voice.",
-      '"Go back inside, kid."',
-      '"Who\'s in your ear?" you say.',
-      "You didn't plan it. It's the thing that's been under all the others. He looks at you for as long as the sedan's engine takes to turn over.",
-      '"Nobody you want to know," he says. Then, after a moment, in a different voice: "Not any more, anyway." It\'s an honest answer. He pulls the mask down. He gets in.',
-      "The sedan goes up the alley at the speed of a thing that isn't in a hurry. At the corner it turns left, onto Fourth, and is a tan blur and then nothing. Behind you the gray door stands open on a room full of paper and a woman lying against the frame, and nobody has taken the trouble to close it.",
-    ],
+    paragraphs: (s) => {
+      const lines = [
+        "The sedan is at the end of the alley with its engine running and one back door off its hinges. The old man behind the wheel doesn't turn his head.",
+        "The big man has the mask rolled up to his forehead. He is carrying nothing now. He looks, in daylight, like what he is: a tired man who has done this for a long time and is not pleased to find that it is still hard. Ines is in the back seat with the laptop bag on her knees and one arm held away from her body, and a smell of hot metal coming off her that has nothing to do with the day. The suit is back in the bag. The young man gets in the front, because he's the youngest, and the oldest is driving.",
+        'The man in the gray suit is gone.',
+        "Rafe sees you in the doorway with your hands where he can see them. He doesn't raise his voice.",
+        '"Go back inside, kid."',
+        '"Who\'s in your ear?" you say.',
+        "You didn't plan it. It's the thing that's been under all the others. He looks at you for as long as the sedan's engine takes to turn over.",
+        '"Nobody you want to know," he says. Then, after a moment, in a different voice: "Not any more, anyway." It\'s an honest answer. He pulls the mask down. He gets in.',
+        "The sedan goes up the alley at the speed of a thing that isn't in a hurry. At the corner it turns left, onto Fourth, and is a tan blur and then nothing. Behind you the gray door stands open on a room full of paper and a woman lying against the frame, and nobody has taken the trouble to close it.",
+      ];
+      const alleyUtility = getUtilityPowerBeat(s, 'ch3_alley');
+      if (alleyUtility) {
+        lines.push(alleyUtility);
+      }
+      return lines;
+    },
     choices: [
+      {
+        id: 'ch3_alley_full_plate',
+        label: (s) =>
+          s.powers.hasPhotoMemory
+            ? 'Freeze the fleeing tan sedan in photographic recall—lock in all six plate characters, the fleet dealer frame, and the blue inspection sticker in one glance.'
+            : 'Track the fleeing sedan cleanly through the alley glare—read all six plate characters and the inspection sticker before it clears Fourth.',
+        visible: (s) => s.powers.hasPhotoMemory || hasSuperEyesight(s),
+        hint: { kind: 'power', label: 'Photographic / Eyesight Lock · Full 6-Digit Plate, Journalism +4' },
+        effect: (s) => {
+          s.flags['ch3_plate_partial'] = true;
+          s.flags['ch3_plate_full'] = true;
+          addSkill(s, 'journalism', 4);
+          recordHiddenMemory(s, {
+            id: 'ch3_alley_plate',
+            subject: 'crew',
+            category: 'coverup',
+            visibility: 'secret',
+            sentiment: 'positive',
+            method: 'forensics',
+            rumorChannels: [],
+            summary: 'locked all six characters of the getaway sedan’s plate and its fleet frame into flawless recall in the Third Street alley',
+            sceneId: 'ch3_alley',
+            actNumber: CH3_ACT,
+            chapterNumber: CH3_NUM,
+          });
+          s.narrativeFeed.push(
+            'All six characters, the county registration month, and the faded South Side fleet frame snap into crisp, permanent focus before the sedan even hits Fourth Street.',
+          );
+        },
+        nextSceneId: 'ch3_p1_enters',
+      },
       {
         id: 'ch3_alley_plate',
         label: "Read the plate. Say it to yourself until it's a song.",
