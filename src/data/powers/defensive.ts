@@ -19,12 +19,12 @@ export const DEFENSIVE_POWERS: PowerDefinition[] = [
   },
   {
     id: 'air_cushion',
-    name: 'Air Cushion Barrier (Armor 5)',
+    name: 'Air Cushion Barrier (Armor 5 · -16% Dmg)',
     category: 'defensive',
     cost: 5,
     isDlcVariant: true,
     exclusiveGroup: 'armor_slot',
-    summary: 'Pressurized currents soften incoming blows (Reduces incoming damage by 5).',
+    summary: 'Pressurized currents soften incoming blows (Reduces incoming damage by 16%).',
     apply: (s) => {
       s.powers.armorStrength = Math.max(s.powers.armorStrength, 5);
       s.powers.armorDescription = 'air cushion barrier';
@@ -32,11 +32,11 @@ export const DEFENSIVE_POWERS: PowerDefinition[] = [
   },
   {
     id: 'strong_skin_10',
-    name: 'Toughened Skin (Armor 10)',
+    name: 'Toughened Skin (Armor 10 · -28% Dmg)',
     category: 'defensive',
     cost: 10,
     exclusiveGroup: 'armor_slot',
-    summary: 'Dense dermal tissue blunts knives and light rounds (Dmg -10).',
+    summary: 'Dense dermal tissue blunts knives and light rounds (-28% incoming damage).',
     apply: (s) => {
       s.powers.armorStrength = Math.max(s.powers.armorStrength, 10);
       s.powers.armorDescription = 'toughened skin';
@@ -44,11 +44,11 @@ export const DEFENSIVE_POWERS: PowerDefinition[] = [
   },
   {
     id: 'strong_skin_20',
-    name: 'Reinforced Skin (Armor 20)',
+    name: 'Reinforced Skin (Armor 20 · -43% Dmg)',
     category: 'defensive',
     cost: 30,
     exclusiveGroup: 'armor_slot',
-    summary: 'Bullets flatten against your dense hide (Dmg -20).',
+    summary: 'Bullets flatten against your dense hide (-43% incoming damage).',
     apply: (s) => {
       s.powers.armorStrength = Math.max(s.powers.armorStrength, 20);
       s.powers.armorDescription = 'extremely strong skin';
@@ -56,11 +56,11 @@ export const DEFENSIVE_POWERS: PowerDefinition[] = [
   },
   {
     id: 'scales_30',
-    name: 'Armored Scales (Armor 30)',
+    name: 'Armored Scales (Armor 30 · -54% Dmg)',
     category: 'defensive',
     cost: 60,
     exclusiveGroup: 'armor_slot',
-    summary: 'Interlocking bio-scales deflect heavy fire and blades (Dmg -30).',
+    summary: 'Interlocking bio-scales deflect heavy fire and blades (-54% incoming damage).',
     apply: (s) => {
       s.powers.armorStrength = Math.max(s.powers.armorStrength, 30);
       s.powers.armorDescription = 'armored scales';
@@ -68,11 +68,11 @@ export const DEFENSIVE_POWERS: PowerDefinition[] = [
   },
   {
     id: 'ice_armor_10',
-    name: 'Frost Coat (Armor 10)',
+    name: 'Frost Coat (Armor 10 · -28% Dmg)',
     category: 'defensive',
     cost: 10,
     exclusiveGroup: 'armor_slot',
-    summary: 'Thin frozen plating forms over your body on command (Dmg -10).',
+    summary: 'Thin frozen plating forms over your body on command (-28% incoming damage).',
     apply: (s) => {
       s.powers.armorStrength = Math.max(s.powers.armorStrength, 10);
       s.powers.armorDescription = 'thin ice armor';
@@ -80,11 +80,11 @@ export const DEFENSIVE_POWERS: PowerDefinition[] = [
   },
   {
     id: 'ice_armor_20',
-    name: 'Glacial Plate (Armor 20)',
+    name: 'Glacial Plate (Armor 20 · -43% Dmg)',
     category: 'defensive',
     cost: 30,
     exclusiveGroup: 'armor_slot',
-    summary: 'Thick frozen armor absorbs severe kinetic impacts (Dmg -20).',
+    summary: 'Thick frozen armor absorbs severe kinetic impacts (-43% incoming damage).',
     apply: (s) => {
       s.powers.armorStrength = Math.max(s.powers.armorStrength, 20);
       s.powers.armorDescription = 'thick ice armor';
@@ -92,11 +92,11 @@ export const DEFENSIVE_POWERS: PowerDefinition[] = [
   },
   {
     id: 'ice_armor_30',
-    name: 'Crystalline Ice Armor (Armor 30)',
+    name: 'Crystalline Ice Armor (Armor 30 · -54% Dmg)',
     category: 'defensive',
     cost: 60,
     exclusiveGroup: 'armor_slot',
-    summary: 'Diamond-hard frost shell shrugs off heavy weaponry (Dmg -30).',
+    summary: 'Diamond-hard frost shell shrugs off heavy weaponry (-54% incoming damage).',
     apply: (s) => {
       s.powers.armorStrength = Math.max(s.powers.armorStrength, 30);
       s.powers.armorDescription = 'crystalline ice armor';
@@ -104,11 +104,11 @@ export const DEFENSIVE_POWERS: PowerDefinition[] = [
   },
   {
     id: 'metallic_skin_30',
-    name: 'Metallic Skin (Armor 30)',
+    name: 'Metallic Skin (Armor 30 · -54% Dmg)',
     category: 'defensive',
     cost: 60,
     exclusiveGroup: 'armor_slot',
-    summary: 'Shift your flesh into living alloy on demand (Dmg -30).',
+    summary: 'Shift your flesh into living alloy on demand (-54% incoming damage).',
     apply: (s) => {
       s.powers.armorStrength = Math.max(s.powers.armorStrength, 30);
       s.powers.armorDescription = 'metallic skin';
@@ -116,12 +116,12 @@ export const DEFENSIVE_POWERS: PowerDefinition[] = [
   },
   {
     id: 'armored_skin_40',
-    name: 'Juggernaut Carapace (Armor 40)',
+    name: 'Juggernaut Carapace (Armor 40 · -61% Dmg)',
     category: 'defensive',
     cost: 100,
     exclusiveGroup: 'armor_slot',
     nonInventorOnly: true,
-    summary: 'Impervious mineral-dense armor plating capable of deflecting heavy ordnance (Dmg -40).',
+    summary: 'Impervious mineral-dense armor plating capable of deflecting heavy ordnance (-61% incoming damage).',
     apply: (s) => {
       s.powers.armorStrength = Math.max(s.powers.armorStrength, 40);
       s.powers.armorDescription = 'armored carapace';
@@ -129,12 +129,12 @@ export const DEFENSIVE_POWERS: PowerDefinition[] = [
   },
   {
     id: 'force_field_10',
-    name: 'Weak Force Field (Armor 10)',
+    name: 'Weak Force Field (Armor 10 · -28% Dmg)',
     category: 'defensive',
     cost: 10,
     exclusiveGroup: 'armor_slot',
     nonInventorOnly: true,
-    summary: 'Project a shimmering kinetic shield around yourself (Dmg -10).',
+    summary: 'Project a shimmering kinetic shield around yourself (-28% incoming damage).',
     apply: (s) => {
       s.powers.armorStrength = Math.max(s.powers.armorStrength, 10);
       s.powers.armorDescription = 'kinetic force field';
@@ -142,12 +142,12 @@ export const DEFENSIVE_POWERS: PowerDefinition[] = [
   },
   {
     id: 'force_field_20',
-    name: 'Force Field (Armor 20)',
+    name: 'Force Field (Armor 20 · -43% Dmg)',
     category: 'defensive',
     cost: 30,
     exclusiveGroup: 'armor_slot',
     nonInventorOnly: true,
-    summary: 'Deflect sustained gunfire and energy bolts with a focused barrier (Dmg -20).',
+    summary: 'Deflect sustained gunfire and energy bolts with a focused barrier (-43% incoming damage).',
     apply: (s) => {
       s.powers.armorStrength = Math.max(s.powers.armorStrength, 20);
       s.powers.armorDescription = 'force field';
@@ -155,12 +155,12 @@ export const DEFENSIVE_POWERS: PowerDefinition[] = [
   },
   {
     id: 'force_field_30',
-    name: 'Aegis Force Field (Armor 30)',
+    name: 'Aegis Force Field (Armor 30 · -54% Dmg)',
     category: 'defensive',
     cost: 60,
     exclusiveGroup: 'armor_slot',
     nonInventorOnly: true,
-    summary: 'A near-impenetrable energy barrier protects you in battle (Dmg -30).',
+    summary: 'A near-impenetrable energy barrier protects you in battle (-54% incoming damage).',
     apply: (s) => {
       s.powers.armorStrength = Math.max(s.powers.armorStrength, 30);
       s.powers.armorDescription = 'strong force field';
@@ -168,13 +168,13 @@ export const DEFENSIVE_POWERS: PowerDefinition[] = [
   },
   {
     id: 'inventor_suit_10',
-    name: 'Tactical Exo-Weave (Armor 10)',
+    name: 'Tactical Exo-Weave (Armor 10 · -28% Dmg)',
     category: 'defensive',
     cost: 10,
     exclusiveGroup: 'armor_slot',
     inventorOnly: true,
     minIntelligence: 20,
-    summary: 'Custom ballistic exo-suit rated against small-caliber rounds (Dmg -10).',
+    summary: 'Custom ballistic exo-suit rated against small-caliber rounds (-28% incoming damage).',
     mechanicNote: 'Requires INT 20+. Enables Inventor Armor Targeting & Resistances.',
     apply: (s) => {
       s.powers.armorStrength = Math.max(s.powers.armorStrength, 10);
@@ -184,13 +184,13 @@ export const DEFENSIVE_POWERS: PowerDefinition[] = [
   },
   {
     id: 'inventor_suit_20',
-    name: 'Powered Exo-Armor Mk.II (Armor 20)',
+    name: 'Powered Exo-Armor Mk.II (Armor 20 · -43% Dmg)',
     category: 'defensive',
     cost: 30,
     exclusiveGroup: 'armor_slot',
     inventorOnly: true,
     minIntelligence: 40,
-    summary: 'Reinforced alloy battle suit rated against rifle fire (Dmg -20).',
+    summary: 'Reinforced alloy battle suit rated against rifle fire (-43% incoming damage).',
     mechanicNote: 'Requires INT 40+. Enables Inventor Armor Targeting & Resistances.',
     apply: (s) => {
       s.powers.armorStrength = Math.max(s.powers.armorStrength, 20);
@@ -200,13 +200,13 @@ export const DEFENSIVE_POWERS: PowerDefinition[] = [
   },
   {
     id: 'inventor_suit_30',
-    name: 'Heavy Bastion Suit Mk.III (Armor 30)',
+    name: 'Heavy Bastion Suit Mk.III (Armor 30 · -54% Dmg)',
     category: 'defensive',
     cost: 60,
     exclusiveGroup: 'armor_slot',
     inventorOnly: true,
     minIntelligence: 50,
-    summary: 'Composite titanium-graphene suit rated against machine-gun fire (Dmg -30).',
+    summary: 'Composite titanium-graphene suit rated against machine-gun fire (-54% incoming damage).',
     mechanicNote: 'Requires INT 50+.',
     apply: (s) => {
       s.powers.armorStrength = Math.max(s.powers.armorStrength, 30);
@@ -216,13 +216,13 @@ export const DEFENSIVE_POWERS: PowerDefinition[] = [
   },
   {
     id: 'inventor_suit_40',
-    name: 'Apex Siege Armor Mk.IV (Armor 40)',
+    name: 'Apex Siege Armor Mk.IV (Armor 40 · -61% Dmg)',
     category: 'defensive',
     cost: 100,
     exclusiveGroup: 'armor_slot',
     inventorOnly: true,
     minIntelligence: 60,
-    summary: 'Experimental alloy battle armor rated against heavy artillery (Dmg -40).',
+    summary: 'Experimental alloy battle armor rated against heavy artillery (-61% incoming damage).',
     mechanicNote: 'Requires INT 60+.',
     apply: (s) => {
       s.powers.armorStrength = Math.max(s.powers.armorStrength, 40);

@@ -340,6 +340,7 @@ export interface CombatRoundSnapshot {
   round: number;
   enemyWeakPointFound: boolean;
   enemyStunnedRounds: number;
+  stunCooldownRounds: number;
   enemySlowedRounds: number;
   enemyEmotionDisruptedRounds: number;
   enemyDrowsyRounds: number;
@@ -352,6 +353,7 @@ export interface CombatRoundSnapshot {
   revealedIntelFlag?: string;
   berserkActive: boolean;
   invisibleActive: boolean;
+  invisibilityCooldownRounds: number;
   superRayCharged: boolean;
 }
 
@@ -374,6 +376,7 @@ export interface ActiveCombatState {
   isDarkEncounter: boolean;
   enemyWeakPointFound: boolean;
   enemyStunnedRounds: number;
+  stunCooldownRounds: number;
   enemySlowedRounds: number;
   enemyEmotionDisruptedRounds: number;
   enemyDrowsyRounds: number;
@@ -387,6 +390,7 @@ export interface ActiveCombatState {
   round: number;
   berserkActive: boolean;
   invisibleActive: boolean;
+  invisibilityCooldownRounds: number;
   superRayCharged: boolean;
   timeRewindUsed: boolean;
   canSurrenderOrParley: boolean;

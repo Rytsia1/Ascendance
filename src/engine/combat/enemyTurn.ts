@@ -1,7 +1,13 @@
 import type { GameState } from '../../types/gameState';
 import type { EnemyDefinition } from '../../types/scene';
 import { damageHp, healHp } from '../stats';
-import { getDifficultyCombatProfile, getPlayerDodgeScore } from './formulas';
+import {
+  applyArmorMitigation,
+  getArmorReductionPercent,
+  getDeterministicVarianceFactor,
+  getDifficultyCombatProfile,
+  getPlayerDodgeScore,
+} from './formulas';
 
 export function resolveEnemyTurn(
   state: GameState,
@@ -92,18 +98,21 @@ export function resolveEnemyTurn(
     log.push(`${strikePrefix}${attackDesc} You read the motion cleanly and evade without a scratch.`);
   } else {
     const glancing = playerDodge >= enemyAccuracy * profile.dodgeGlancingFactor;
-    const incoming = glancing ? Math.floor(rawEnemyDmg * 0.55) : rawEnemyDmg;
-    const net = Math.max(0, incoming - p.armorStrength);
-    if (net <= 0) {
-      log.push(
-        `${strikePrefix}${attackDesc} Your ${p.armorDescription || 'defenses'} absorbs the entire blow!`,
-      );
-    } else {
-      damageHp(state, net);
-      log.push(
-        `${strikePrefix}${attackDesc} ${glancing ? 'You partially deflect it, taking' : 'It connects solidly for'} ${net} damage! (Your HP: ${state.hp}/${state.maxHp})`,
-      );
-    }
+    const variance = getDeterministicVarianceFactor(
+      `enemy:${c.enemyId}:${c.round}:${useRanged ? 'ranged' : 'melee'}`,
+    );
+    const variedEnemyDmg = Math.max(1, Math.round(rawEnemyDmg * variance));
+    const incoming = glancing ? Math.max(1, Math.floor(variedEnemyDmg * 0.55)) : variedEnemyDmg;
+    const net = applyArmorMitigation(incoming, p.armorStrength);
+    const armorPct = getArmorReductionPercent(p.armorStrength);
+    const armorClause =
+      armorPct > 0
+        ? ` (${p.armorDescription || 'armor'} absorbs ${armorPct}%)`
+        : '';
+    damageHp(state, net);
+    log.push(
+      `${strikePrefix}${attackDesc} ${glancing ? 'You partially deflect it, taking' : 'It connects solidly for'} ${net} damage${armorClause}! (Your HP: ${state.hp}/${state.maxHp})`,
+    );
   }
 }
 
@@ -111,6 +120,12 @@ export function applyCombatEndOfRoundTicks(state: GameState, log: string[]): voi
   const c = state.activeCombat!;
   const p = state.powers;
 
+  if (c.stunCooldownRounds > 0) {
+    c.stunCooldownRounds -= 1;
+  }
+  if (c.invisibilityCooldownRounds > 0) {
+    c.invisibilityCooldownRounds -= 1;
+  }
   if (c.enemySlowedRounds > 0) {
     c.enemySlowedRounds -= 1;
   }

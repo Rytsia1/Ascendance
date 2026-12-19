@@ -13,6 +13,7 @@ export function captureCombatRoundSnapshot(state: GameState): CombatRoundSnapsho
     round: c.round,
     enemyWeakPointFound: c.enemyWeakPointFound,
     enemyStunnedRounds: c.enemyStunnedRounds,
+    stunCooldownRounds: c.stunCooldownRounds ?? 0,
     enemySlowedRounds: c.enemySlowedRounds,
     enemyEmotionDisruptedRounds: c.enemyEmotionDisruptedRounds,
     enemyDrowsyRounds: c.enemyDrowsyRounds,
@@ -25,6 +26,7 @@ export function captureCombatRoundSnapshot(state: GameState): CombatRoundSnapsho
     revealedIntelFlag: c.revealedIntelFlag,
     berserkActive: c.berserkActive,
     invisibleActive: c.invisibleActive,
+    invisibilityCooldownRounds: c.invisibilityCooldownRounds ?? 0,
     superRayCharged: c.superRayCharged,
   };
 }
@@ -49,6 +51,7 @@ export function applyTimeRewind(state: GameState): boolean {
   c.round = snap.round;
   c.enemyWeakPointFound = snap.enemyWeakPointFound;
   c.enemyStunnedRounds = snap.enemyStunnedRounds;
+  c.stunCooldownRounds = snap.stunCooldownRounds ?? 0;
   c.enemySlowedRounds = snap.enemySlowedRounds;
   c.enemyEmotionDisruptedRounds = snap.enemyEmotionDisruptedRounds;
   c.enemyDrowsyRounds = snap.enemyDrowsyRounds;
@@ -61,6 +64,7 @@ export function applyTimeRewind(state: GameState): boolean {
   c.revealedIntelFlag = snap.revealedIntelFlag;
   c.berserkActive = snap.berserkActive;
   c.invisibleActive = snap.invisibleActive;
+  c.invisibilityCooldownRounds = snap.invisibilityCooldownRounds ?? 0;
   c.superRayCharged = snap.superRayCharged;
   c.timeRewindUsed = true;
   c.previousRoundSnapshot = undefined;

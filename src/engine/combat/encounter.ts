@@ -14,6 +14,7 @@ export function startCombatEncounter(
 
   const profile = getDifficultyCombatProfile(state.difficulty);
   const mult = profile.statMultiplier;
+  const defMult = profile.defenseMultiplier;
   const scaledHp = scaleEnemyStat(enemy.maxHp, mult);
   const rawFraction =
     typeof config.initialHpFraction === 'function'
@@ -55,18 +56,19 @@ export function startCombatEncounter(
     enemyPronouns: enemy.pronouns,
     enemyHp: startHp,
     enemyMaxHp: scaledHp,
-    enemyArmor: scaleEnemyStat(enemy.armor, mult, true),
+    enemyArmor: scaleEnemyStat(enemy.armor, defMult, true),
     enemyArmorDescription: enemy.armorDescription,
     enemyStrength: scaleEnemyStat(enemy.strength, mult),
-    enemyAgility: scaleEnemyStat(enemy.agility, mult),
-    enemyFighting: scaleEnemyStat(enemy.fighting, mult),
-    enemyPsyche: scaleEnemyStat(enemy.psyche, mult),
+    enemyAgility: scaleEnemyStat(enemy.agility, defMult),
+    enemyFighting: scaleEnemyStat(enemy.fighting, defMult),
+    enemyPsyche: scaleEnemyStat(enemy.psyche, defMult),
     enemyRangedDamage: scaleEnemyStat(enemy.rangedDamage, mult),
     enemyDamageType: enemy.damageType,
     enemyImmunities: [...enemy.immunities],
     isDarkEncounter: Boolean(enemy.isDarkEncounter),
     enemyWeakPointFound: false,
     enemyStunnedRounds: 0,
+    stunCooldownRounds: 0,
     enemySlowedRounds: 0,
     enemyEmotionDisruptedRounds: 0,
     enemyDrowsyRounds: 0,
@@ -79,6 +81,7 @@ export function startCombatEncounter(
     round: 1,
     berserkActive: false,
     invisibleActive: false,
+    invisibilityCooldownRounds: 0,
     superRayCharged: false,
     timeRewindUsed: false,
     canSurrenderOrParley: Boolean(config.canSurrenderOrParley && config.parleySceneId),

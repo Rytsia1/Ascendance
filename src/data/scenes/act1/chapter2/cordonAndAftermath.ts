@@ -1063,642 +1063,642 @@ export const CHAPTER2_CORDON_AND_AFTERMATH_SCENES: Record<string, SceneNode> = {
     onEnter: (s) => {
       const action = strFlag(s, 'ch2_hollis_action', 'organize');
       if (action === 'shore') {
-        s.flags['ch2_hollis_shored'] = true;
-        recordAlignmentAction(s, {
-          axis: 'hero',
-          amount: 4,
-          visibility: 'secret',
-          sceneId: 'ch2_hollis_night',
-        });
-        recordHiddenMemory(s, {
-          id: 'ch2_hollis_shored',
-          subject: 'okafor',
-          category: 'loyalty',
-          visibility: 'witnessed',
-          sentiment: 'positive',
-          method: 'vigilantism',
-          rumorChannels: ['street'],
-          summary: 'spent four midnight hours shoring up 412 Hollis’s north footing beside Mr. Okafor',
-          sceneId: 'ch2_hollis_night',
-          actNumber: CH2_ACT,
-          chapterNumber: CH2_NUM,
-          rippleEcho:
-            'Mr. Okafor keeps the basement padlock key on his own ring now, and the stair crack on 412 Hollis has stopped growing by a finger’s width.',
-        });
+      s.flags['ch2_hollis_shored'] = true;
+recordAlignmentAction(s, {
+  axis: 'hero',
+  amount: 4,
+  visibility: 'secret',
+  sceneId: 'ch2_hollis_night',
+});
+recordHiddenMemory(s, {
+  id: 'ch2_hollis_shored',
+  subject: 'okafor',
+  category: 'loyalty',
+  visibility: 'witnessed',
+  sentiment: 'positive',
+  method: 'vigilantism',
+  rumorChannels: ['street'],
+  summary: 'spent four midnight hours shoring up 412 Hollis’s north footing beside Mr. Okafor',
+  sceneId: 'ch2_hollis_night',
+  actNumber: CH2_ACT,
+  chapterNumber: CH2_NUM,
+  rippleEcho:
+    'Mr. Okafor keeps the basement padlock key on his own ring now, and the stair crack on 412 Hollis has stopped growing by a finger’s width.',
+});
       } else if (action === 'pay') {
-        if (!boolFlag(s, 'ch2_hollis_paid')) {
-          s.flags['ch2_hollis_paid'] = true;
-          s.money = Math.max(0, s.money - 600);
-          recordAlignmentAction(s, {
-            axis: 'hero',
-            amount: 4,
-            visibility: 'witnessed_public',
-            sceneId: 'ch2_hollis_night',
-          });
-        }
-      } else if (action === 'organize') {
-        s.flags['ch2_hollis_clinic'] = true;
-        recordAlignmentAction(s, {
-          axis: 'hero',
-          amount: 3,
-          visibility: 'witnessed_public',
-          sceneId: 'ch2_hollis_night',
-        });
-      } else if (action === 'syndicate') {
-        s.flags['ch2_hollis_syndicate_handled'] = true;
-      } else if (action === 'watch') {
-        s.flags['ch2_hollis_watch_handled'] = true;
-      } else {
-        s.flags['ch2_hollis_left_flag'] = true;
-        recordAlignmentAction(s, {
-          axis: 'villain',
-          amount: 3,
-          visibility: 'secret',
-          sceneId: 'ch2_hollis_night',
-        });
-        recordHiddenMemory(s, {
-          id: 'ch2_hollis_left',
-          subject: 'ocampo',
-          category: 'family_neglect',
-          visibility: 'witnessed',
-          sentiment: 'uneasy',
-          method: 'stealth',
-          rumorChannels: ['street'],
-          summary: 'packed your bag in twelve minutes and walked past Mr. Okafor and Eli on the laundromat step',
-          sceneId: 'ch2_hollis_night',
-          actNumber: CH2_ACT,
-          chapterNumber: CH2_NUM,
-          rippleEcho:
-            'On Hollis Street, Mrs. Ocampo pulls the laundromat shutter down by herself and never asks whether you found another room.',
-        });
-      }
-    },
-    paragraphs: (s) => {
-      const action = strFlag(s, 'ch2_hollis_action', 'organize');
-      if (action === 'shore') {
-        const originLine = s.powerOrigin
-          ? ORIGIN_SHORING_HOLLIS[s.powerOrigin]
-          : "You wedge Okafor's timber beams against the north footing until your shoulders burn and the brick stops answering back.";
-        return [
-          'The basement of 412 Hollis smells like wet brick and old coin.',
-          'You come down the stairs at midnight with no mask and no excuse. The flashlight Mr. Okafor left on the bottom step is still on. He is standing by the north footing with a short wooden mallet in one hand and a face that has seen this before. "Pillar eleven\'s carrying what pillar twelve gave up," he says, and doesn\'t look at you.',
-          "He doesn't ask. That's the thing you'll keep.",
-          '"Whatever you do," he says, "do it at the north. The south\'s fine. The south\'s always been fine."',
-          originLine,
-          "It takes four hours. Near the end the plaster stops listening. The crack on the stair you've watched since September closes by a finger, not from healing, but from agreement. You come out gray and shaking onto a street that's already blue.",
-          'Okafor locks the basement door behind you. He has never locked it before.',
-        ];
-      }
-      if (action === 'pay') {
-        const lines = [
-          "You put it on a card you shouldn't.",
-          "The calls go in order: a motel on Route 9 with eleven rooms, a moving company that wants cash and gets cards, a church on Eighth with a basement and a big kitchen. By ten the first van is outside. By eleven there's a list of names on a legal pad, twenty-two lines. Reuben is on the phone with his cousin about the canary.",
-          "Mrs. Ocampo refuses the first offer. She refuses the second. She takes the key to the last room on the motel list the way you take an insult you've decided to survive.",
-          '"I\'ll pay you back," she says in the dark of the doorway, which is the one lie she has ever told you.',
-        ];
-        if (boolFlag(s, 'ch2_hollis_pay_broke')) {
-          lines.push("The number on the card statement is a thing you'll look at on Friday.");
-        }
-        return lines;
-      }
-      if (action === 'organize') {
-        return [
-          "The Old Ward Tenants' Law Clinic is a storefront with a yellow awning and three folding tables, and at ten it opens like a lung. Nineteen tenants come. They bring leases, phones, a shoebox of receipts, and a toddler who is not allowed to touch anything.",
-          'The clinic\'s lawyer is a woman in a cardigan with a stack of forms. "Who owns the building?" she asks.',
-          '"Calloway Holdings."',
-          '"Who owns Calloway Holdings?" She writes it down. She writes it again. "I\'ll need to know who owns the owners."',
-          "You sit at the end of a folding table at midnight with a pen and a list. By one in the morning there's a sign-in sheet with nineteen names on it and a blurry photo of the orange notice with the owner's line circled in red. Reuben brings coffee at two. Okafor comes at three, reads the sheet, and signs his own name at the bottom without being asked.",
-          "It is the first time the building has had a signature on it that wasn't a landlord's.",
-        ];
-      }
-      if (action === 'syndicate') {
-        return [
-          'By dusk, six broad-shouldered South Docks regulars from your crew roll up in two unmarked panel vans. Walter Dunne’s lock crew suddenly remembers an urgent errand across town, your neighbors’ furniture moves out without a single broken plate, and by midnight word spreads down Hollis Street that this block now answers to you (+$400).',
-          'Mr. Okafor watches your crew lock the vans from the laundromat step, his arms folded—grateful that Mrs. Ocampo did not sleep in the cold, and quiet about the price of who stepped in.',
-        ];
-      }
-      if (action === 'watch') {
-        return [
-          'Within two hours, your Fairfield Civic Watch floods Hollis Street with borrowed vans, hot thermoses, and organized checklists. Every resident from Mrs. Ocampo to the sisters on floor two lands safely in community rooms before midnight—without costing you a dime.',
-          'Okafor hands you a paper cup of coffee on the empty curb as the last van pulls away. "Neighbors taking care of neighbors," he says softly. "Somebody finally listened."',
-        ];
-      }
-      return [
-        "You pack in twelve minutes. It's a short list.",
-        "On the stairs, you pass Mr. Okafor carrying a lamp. He stops. He doesn't say anything. You pass the crack in the plaster. You don't put your hand on it.",
-        "At the bottom, Eli is sitting on the laundromat step with his backpack in his lap, though it is eleven at night and a school holiday and nobody has told him to go to bed. He watches you go. He doesn't wave. He's ten, and he knows exactly what leaving looks like.",
-      ];
-    },
-    choices: [
-      {
-        id: 'ch2_hollis_night_continue',
-        label: 'Continue.',
-        nextSceneId: 'ch2_hollis_eli',
-      },
-    ],
-  },
-
-  // ── 26 · ch2_hollis_eli ────────────────────────────────────────────────────
-  ch2_hollis_eli: {
-    id: 'ch2_hollis_eli',
+  if (!boolFlag(s, 'ch2_hollis_paid')) {
+    s.flags['ch2_hollis_paid'] = true;
+    s.money = Math.max(0, s.money - 600);
+    recordAlignmentAction(s, {
+      axis: 'hero',
+      amount: 4,
+      visibility: 'witnessed_public',
+      sceneId: 'ch2_hollis_night',
+    });
+  }
+} else if (action === 'organize') {
+  s.flags['ch2_hollis_clinic'] = true;
+  recordAlignmentAction(s, {
+    axis: 'hero',
+    amount: 3,
+    visibility: 'witnessed_public',
+    sceneId: 'ch2_hollis_night',
+  });
+} else if (action === 'syndicate') {
+  s.flags['ch2_hollis_syndicate_handled'] = true;
+} else if (action === 'watch') {
+  s.flags['ch2_hollis_watch_handled'] = true;
+} else {
+  s.flags['ch2_hollis_left_flag'] = true;
+  recordAlignmentAction(s, {
+    axis: 'villain',
+    amount: 3,
+    visibility: 'secret',
+    sceneId: 'ch2_hollis_night',
+  });
+  recordHiddenMemory(s, {
+    id: 'ch2_hollis_left',
+    subject: 'ocampo',
+    category: 'family_neglect',
+    visibility: 'witnessed',
+    sentiment: 'uneasy',
+    method: 'stealth',
+    rumorChannels: ['street'],
+    summary: 'packed your bag in twelve minutes and walked past Mr. Okafor and Eli on the laundromat step',
+    sceneId: 'ch2_hollis_night',
     actNumber: CH2_ACT,
     chapterNumber: CH2_NUM,
-    chapterTitle: CH2_TITLE,
-    heading: 'Wednesday, 6:55 a.m.',
-    paragraphs: (s) => {
-      const exp = numFlag(s, 'ch2_exposure');
-      const lines = [
-        'Eli is on the laundromat step again.',
-        "He has his grandmother's phone, the one he's not supposed to have, held in both hands as if it were hot. He doesn't greet you. He turns the screen so you can see it. It's the WFFC Channel 6 clip, paused, a blurry shot of someone in a ruined lobby carrying someone else.",
-        '"Is that you?" he says.',
-      ];
-
-      if (exp >= 3) {
-        lines.push("The face on the screen is yours. It isn't clear. It's clear enough.");
-      } else if (exp === 2) {
-        lines.push(
-          `The caption says ${s.civilian.alias}. He's already said it three times in his head.`,
-        );
-      } else if (exp === 1) {
-        lines.push(
-          'Whoever\'s on the screen has a scarf up. He points at the boots. "You have the same boots."',
-        );
-      } else {
-        lines.push(
-          '"Grandma says you were at Lakeview," he says. "She says you were going to a meeting. And you came back all gray."',
-        );
-      }
-
-      lines.push(
-        '"Grandma says don\'t say it out loud," Eli adds. "So I\'m saying it quiet."',
-      );
-      return lines;
+    rippleEcho:
+      'On Hollis Street, Mrs. Ocampo pulls the laundromat shutter down by herself and never asks whether you found another room.',
+  });
+}
     },
-    choices: [
-      {
-        id: 'ch2_eli_lie',
-        label: "'It's not me, Eli. I just look like a lot of people.'",
-        effect: (s) => {
-          s.flags['ch2_eli_choice'] = 'lie';
-          recordHiddenMemory(s, {
-            id: 'ch2_eli_secret',
-            subject: 'eli',
-            category: 'deception',
-            visibility: 'witnessed',
-            sentiment: 'uneasy',
-            method: 'stealth',
-            rumorChannels: [],
-            summary: 'told ten-year-old Eli that the figure in the WFFC Channel 6 clip wasn’t you',
-            sceneId: 'ch2_hollis_eli',
-            actNumber: CH2_ACT,
-            chapterNumber: CH2_NUM,
-            rippleEcho:
-              'Eli folds his grandmother’s phone into his coat pocket and stops looking up when you pass the laundromat step.',
-          });
-          s.narrativeFeed.push(
-            'He looks at you for a long time. "Okay," he says. The way a ten-year-old says okay to a lie is the way you\'ll remember.',
-          );
-        },
-        nextSceneId: 'ch2_hollis_home',
-      },
-      {
-        id: 'ch2_eli_half',
-        label: "'I was there. I helped. That's all I can tell you.'",
-        effect: (s) => {
-          s.flags['ch2_eli_choice'] = 'half';
-          recordHiddenMemory(s, {
-            id: 'ch2_eli_secret',
-            subject: 'eli',
-            category: 'family_bond',
-            visibility: 'witnessed',
-            sentiment: 'positive',
-            method: 'persuasion',
-            rumorChannels: [],
-            summary: 'admitted quietly to Eli that you were at Lakeview and helped',
-            sceneId: 'ch2_hollis_eli',
-            actNumber: CH2_ACT,
-            chapterNumber: CH2_NUM,
-            rippleEcho:
-              'Eli sits a little straighter on the laundromat step, keeping the quiet answer you trusted him with.',
-          });
-          s.narrativeFeed.push(
-            'He nods. "Was it scary?" he asks, and he doesn\'t mean the building.',
-          );
-        },
-        nextSceneId: 'ch2_hollis_home',
-      },
-      {
-        id: 'ch2_eli_truth',
-        label: "'Yes. And you can't tell anyone, not even Reuben.'",
-        effect: (s) => {
-          s.flags['ch2_eli_choice'] = 'truth';
-          recordHiddenMemory(s, {
-            id: 'ch2_eli_secret',
-            subject: 'eli',
-            category: 'family_bond',
-            visibility: 'witnessed',
-            sentiment: 'positive',
-            method: 'persuasion',
-            rumorChannels: [],
-            summary: 'told Eli the whole truth about the clip and trusted a ten-year-old with your secret',
-            sceneId: 'ch2_hollis_eli',
-            actNumber: CH2_ACT,
-            chapterNumber: CH2_NUM,
-            rippleEcho:
-              'Eli guards your secret with the fierce, solemn gravity of a ten-year-old who already knows how to keep roofs and hallways to himself.',
-          });
-          s.narrativeFeed.push(
-            'Eli takes a breath and lets it out. "I\'m really good at secrets," he says. "I haven\'t told Grandma about the roof." He thinks. "Okay. Thanks."',
-          );
-        },
-        nextSceneId: 'ch2_hollis_home',
-      },
-    ],
+paragraphs: (s) => {
+  const action = strFlag(s, 'ch2_hollis_action', 'organize');
+  if (action === 'shore') {
+    const originLine = s.powerOrigin
+      ? ORIGIN_SHORING_HOLLIS[s.powerOrigin]
+      : "You wedge Okafor's timber beams against the north footing until your shoulders burn and the brick stops answering back.";
+    return [
+      'The basement of 412 Hollis smells like wet brick and old coin.',
+      'You come down the stairs at midnight with no mask and no excuse. The flashlight Mr. Okafor left on the bottom step is still on. He is standing by the north footing with a short wooden mallet in one hand and a face that has seen this before. "Pillar eleven\'s carrying what pillar twelve gave up," he says, and doesn\'t look at you.',
+      "He doesn't ask. That's the thing you'll keep.",
+      '"Whatever you do," he says, "do it at the north. The south\'s fine. The south\'s always been fine."',
+      originLine,
+      "It takes four hours. Near the end the plaster stops listening. The crack on the stair you've watched since September closes by a finger, not from healing, but from agreement. You come out gray and shaking onto a street that's already blue.",
+      'Okafor locks the basement door behind you. He has never locked it before.',
+    ];
+  }
+  if (action === 'pay') {
+    const lines = [
+      "You put it on a card you shouldn't.",
+      "The calls go in order: a motel on Route 9 with eleven rooms, a moving company that wants cash and gets cards, a church on Eighth with a basement and a big kitchen. By ten the first van is outside. By eleven there's a list of names on a legal pad, twenty-two lines. Reuben is on the phone with his cousin about the canary.",
+      "Mrs. Ocampo refuses the first offer. She refuses the second. She takes the key to the last room on the motel list the way you take an insult you've decided to survive.",
+      '"I\'ll pay you back," she says in the dark of the doorway, which is the one lie she has ever told you.',
+    ];
+    if (boolFlag(s, 'ch2_hollis_pay_broke')) {
+      lines.push("The number on the card statement is a thing you'll look at on Friday.");
+    }
+    return lines;
+  }
+  if (action === 'organize') {
+    return [
+      "The Old Ward Tenants' Law Clinic is a storefront with a yellow awning and three folding tables, and at ten it opens like a lung. Nineteen tenants come. They bring leases, phones, a shoebox of receipts, and a toddler who is not allowed to touch anything.",
+      'The clinic\'s lawyer is a woman in a cardigan with a stack of forms. "Who owns the building?" she asks.',
+      '"Calloway Holdings."',
+      '"Who owns Calloway Holdings?" She writes it down. She writes it again. "I\'ll need to know who owns the owners."',
+      "You sit at the end of a folding table at midnight with a pen and a list. By one in the morning there's a sign-in sheet with nineteen names on it and a blurry photo of the orange notice with the owner's line circled in red. Reuben brings coffee at two. Okafor comes at three, reads the sheet, and signs his own name at the bottom without being asked.",
+      "It is the first time the building has had a signature on it that wasn't a landlord's.",
+    ];
+  }
+  if (action === 'syndicate') {
+    return [
+      'By dusk, six broad-shouldered South Docks regulars from your crew roll up in two unmarked panel vans. Walter Dunne’s lock crew suddenly remembers an urgent errand across town, your neighbors’ furniture moves out without a single broken plate, and by midnight word spreads down Hollis Street that this block now answers to you (+$400).',
+      'Mr. Okafor watches your crew lock the vans from the laundromat step, his arms folded—grateful that Mrs. Ocampo did not sleep in the cold, and quiet about the price of who stepped in.',
+    ];
+  }
+  if (action === 'watch') {
+    return [
+      'Within two hours, your Fairfield Civic Watch floods Hollis Street with borrowed vans, hot thermoses, and organized checklists. Every resident from Mrs. Ocampo to the sisters on floor two lands safely in community rooms before midnight—without costing you a dime.',
+      'Okafor hands you a paper cup of coffee on the empty curb as the last van pulls away. "Neighbors taking care of neighbors," he says softly. "Somebody finally listened."',
+    ];
+  }
+  return [
+    "You pack in twelve minutes. It's a short list.",
+    "On the stairs, you pass Mr. Okafor carrying a lamp. He stops. He doesn't say anything. You pass the crack in the plaster. You don't put your hand on it.",
+    "At the bottom, Eli is sitting on the laundromat step with his backpack in his lap, though it is eleven at night and a school holiday and nobody has told him to go to bed. He watches you go. He doesn't wave. He's ten, and he knows exactly what leaving looks like.",
+  ];
+},
+  choices: [
+    {
+      id: 'ch2_hollis_night_continue',
+      label: 'Continue.',
+      nextSceneId: 'ch2_hollis_eli',
+    },
+  ],
   },
 
-  // ── 27 · ch2_hollis_home ───────────────────────────────────────────────────
-  ch2_hollis_home: {
-    id: 'ch2_hollis_home',
+// ── 26 · ch2_hollis_eli ────────────────────────────────────────────────────
+ch2_hollis_eli: {
+  id: 'ch2_hollis_eli',
     actNumber: CH2_ACT,
-    chapterNumber: CH2_NUM,
-    chapterTitle: CH2_TITLE,
-    heading: 'Wednesday, 3:10 p.m.',
-    paragraphs: (s) => {
-      const living = getLivingFamilyMembers(s);
-      const familyName = getFamilyAnchorName(s);
-      const roName = getRoDisplayName(s);
-      const lines = ['Where you sleep tonight is not a question about beds.'];
+      chapterNumber: CH2_NUM,
+        chapterTitle: CH2_TITLE,
+          heading: 'Wednesday, 6:55 a.m.',
+            paragraphs: (s) => {
+              const exp = numFlag(s, 'ch2_exposure');
+              const lines = [
+                'Eli is on the laundromat step again.',
+                "He has his grandmother's phone, the one he's not supposed to have, held in both hands as if it were hot. He doesn't greet you. He turns the screen so you can see it. It's the WFFC Channel 6 clip, paused, a blurry shot of someone in a ruined lobby carrying someone else.",
+                '"Is that you?" he says.',
+              ];
 
-      if (living.length > 0) {
-        lines.push(
-          `The table at ${familyName}'s is set for one more than usual, and nobody mentions it.`,
-        );
-        if (s.family.rosemary.alive) {
-          lines.push(
-            "Rosemary, sixteen and trying to look like she isn't paying attention, has her chemistry homework open next to her plate. In its margin, in pencil, there's a figure in a scarf. Beneath it, in careful block letters: SAVIOR OF MERIDIAN?? — with two question marks, because she is, after all, sixteen. She turns the page over when she sees you looking. She doesn't turn it fast enough.",
-          );
-        }
-        if (s.family.brian.alive && boolFlag(s, 'ch2_brian_recognized')) {
-          lines.push(
-            'Brian passes the potatoes. His eyes say everything that his mouth won\'t. "I\'m not telling Mom," he says, to the potatoes.',
-          );
-        }
-      } else {
-        lines.push("The apartment is empty in a way you've learned to ignore.");
-      }
+              if (exp >= 3) {
+                lines.push("The face on the screen is yours. It isn't clear. It's clear enough.");
+              } else if (exp === 2) {
+                lines.push(
+                  `The caption says ${s.civilian.alias}. He's already said it three times in his head.`,
+                );
+              } else if (exp === 1) {
+                lines.push(
+                  'Whoever\'s on the screen has a scarf up. He points at the boots. "You have the same boots."',
+                );
+              } else {
+                lines.push(
+                  '"Grandma says you were at Lakeview," he says. "She says you were going to a meeting. And you came back all gray."',
+                );
+              }
 
-      lines.push(
-        "Reuben has a couch. It's a very bad couch and it has a dent exactly the shape of a person who's been sleeping on it since June.",
-      );
-
-      if (roName) {
-        lines.push(
-          `There's a message from ${roName}. It's three words long and has no punctuation. It says Are you okay.`,
-        );
-      }
-
-      lines.push("There's a motel on Route 9 where nobody knows your name.");
-      return lines;
-    },
-    choices: [
-      {
-        id: 'ch2_home_family',
-        label: (s) => `Go to ${getFamilyAnchorName(s)}'s. Let them feed you.`,
-        visible: (s) => getLivingFamilyMembers(s).length > 0,
-        effect: (s) => {
-          s.flags['ch2_sleeping_at'] = 'family';
-          if (s.family.brian.alive && boolFlag(s, 'ch2_brian_recognized')) {
-            recordHiddenMemory(s, {
-              id: 'ch2_brian_cordon',
-              subject: 'family_brian',
-              category: 'family_bond',
-              visibility: 'witnessed',
-              sentiment: 'positive',
-              method: 'organization',
-              rumorChannels: [],
-              summary: 'stayed at the family table while Brian kept your Lakeview secret from Mom',
-              sceneId: 'ch2_hollis_home',
-              actNumber: CH2_ACT,
-              chapterNumber: CH2_NUM,
-              rippleEcho:
-                'Over potatoes at the kitchen table, Brian meets your eye once and locks your secret away behind his own shift fatigue.',
-            });
-          }
-        },
-        nextSceneId: 'ch2_ldi_hr_summons',
-      },
-      {
-        id: 'ch2_home_reuben',
-        label: "Reuben's couch.",
-        effect: (s) => {
-          s.flags['ch2_sleeping_at'] = 'reuben';
-        },
-        nextSceneId: 'ch2_ldi_hr_summons',
-      },
-      {
-        id: 'ch2_home_ro',
-        label: (s) => `Go to ${getRoDisplayName(s) ?? 'them'}.`,
-        visible: (s) => getRoDisplayName(s) !== null,
-        effect: (s) => {
-          s.flags['ch2_sleeping_at'] = 'ro';
-        },
-        nextSceneId: 'ch2_ldi_hr_summons',
-      },
-      {
-        id: 'ch2_home_motel',
-        label: 'The motel on Route 9. Alone.',
-        effect: (s) => {
-          s.flags['ch2_sleeping_at'] = 'motel';
-        },
-        nextSceneId: 'ch2_ldi_hr_summons',
-      },
-    ],
+              lines.push(
+                '"Grandma says don\'t say it out loud," Eli adds. "So I\'m saying it quiet."',
+              );
+              return lines;
+            },
+              choices: [
+                {
+                  id: 'ch2_eli_lie',
+                  label: "'It's not me, Eli. I just look like a lot of people.'",
+                  effect: (s) => {
+                    s.flags['ch2_eli_choice'] = 'lie';
+                    recordHiddenMemory(s, {
+                      id: 'ch2_eli_secret',
+                      subject: 'eli',
+                      category: 'deception',
+                      visibility: 'witnessed',
+                      sentiment: 'uneasy',
+                      method: 'stealth',
+                      rumorChannels: [],
+                      summary: 'told ten-year-old Eli that the figure in the WFFC Channel 6 clip wasn’t you',
+                      sceneId: 'ch2_hollis_eli',
+                      actNumber: CH2_ACT,
+                      chapterNumber: CH2_NUM,
+                      rippleEcho:
+                        'Eli folds his grandmother’s phone into his coat pocket and stops looking up when you pass the laundromat step.',
+                    });
+                    s.narrativeFeed.push(
+                      'He looks at you for a long time. "Okay," he says. The way a ten-year-old says okay to a lie is the way you\'ll remember.',
+                    );
+                  },
+                  nextSceneId: 'ch2_hollis_home',
+                },
+                {
+                  id: 'ch2_eli_half',
+                  label: "'I was there. I helped. That's all I can tell you.'",
+                  effect: (s) => {
+                    s.flags['ch2_eli_choice'] = 'half';
+                    recordHiddenMemory(s, {
+                      id: 'ch2_eli_secret',
+                      subject: 'eli',
+                      category: 'family_bond',
+                      visibility: 'witnessed',
+                      sentiment: 'positive',
+                      method: 'persuasion',
+                      rumorChannels: [],
+                      summary: 'admitted quietly to Eli that you were at Lakeview and helped',
+                      sceneId: 'ch2_hollis_eli',
+                      actNumber: CH2_ACT,
+                      chapterNumber: CH2_NUM,
+                      rippleEcho:
+                        'Eli sits a little straighter on the laundromat step, keeping the quiet answer you trusted him with.',
+                    });
+                    s.narrativeFeed.push(
+                      'He nods. "Was it scary?" he asks, and he doesn\'t mean the building.',
+                    );
+                  },
+                  nextSceneId: 'ch2_hollis_home',
+                },
+                {
+                  id: 'ch2_eli_truth',
+                  label: "'Yes. And you can't tell anyone, not even Reuben.'",
+                  effect: (s) => {
+                    s.flags['ch2_eli_choice'] = 'truth';
+                    recordHiddenMemory(s, {
+                      id: 'ch2_eli_secret',
+                      subject: 'eli',
+                      category: 'family_bond',
+                      visibility: 'witnessed',
+                      sentiment: 'positive',
+                      method: 'persuasion',
+                      rumorChannels: [],
+                      summary: 'told Eli the whole truth about the clip and trusted a ten-year-old with your secret',
+                      sceneId: 'ch2_hollis_eli',
+                      actNumber: CH2_ACT,
+                      chapterNumber: CH2_NUM,
+                      rippleEcho:
+                        'Eli guards your secret with the fierce, solemn gravity of a ten-year-old who already knows how to keep roofs and hallways to himself.',
+                    });
+                    s.narrativeFeed.push(
+                      'Eli takes a breath and lets it out. "I\'m really good at secrets," he says. "I haven\'t told Grandma about the roof." He thinks. "Okay. Thanks."',
+                    );
+                  },
+                  nextSceneId: 'ch2_hollis_home',
+                },
+              ],
   },
 
-  // ── 27b · ch2_ldi_hr_summons (NEW OFFICE CONFRONTATION SCENE) ──────────────
-  ch2_ldi_hr_summons: {
-    id: 'ch2_ldi_hr_summons',
+// ── 27 · ch2_hollis_home ───────────────────────────────────────────────────
+ch2_hollis_home: {
+  id: 'ch2_hollis_home',
     actNumber: CH2_ACT,
-    chapterNumber: CH2_NUM,
-    chapterTitle: CH2_TITLE,
-    heading: 'Wednesday, 4:10 p.m. — LDI Tower, HR Conference Room',
-    paragraphs: (s) => {
-      const penroseAlive = boolFlag(s, 'ch2_penrose_alive');
-      return [
-        'Before your LDI badge goes dead, HR summons you up to Level 14 one last time. The floor is eerie—half the cubicles dark, Calloway site binders already swept into white archival banker boxes.',
-        'Inside the glass-walled HR conference room sits Catherine Silvestri with red-rimmed eyes beside Harlan Pierce’s outside corporate counsel—a crisp man named Darren Halstead with a legal pad and a watch worth six months of Hollis Street rent.',
-        penroseAlive
-          ? 'Through the frosted partition outside, Jessica Penrose stands motionless by the printer, her arm still wrapped from Monday, watching the conference room without blinking.'
-          : 'Through the frosted partition outside, Penrose’s office door stands dark and shut—nobody has touched the nameplate.',
-        '"This is a routine compliance intake prior to administrative leave," Halstead says smoothly, tapping a sealed summary folder. "LDI appreciates your service on Monday. We only need confirmation that no project data or revision exhibits left company premises."',
-      ];
-    },
-    choices: [
-      {
-        id: 'ch2_hr_covert_power',
-        label: (s) =>
-          s.powers.hasTelepathy
-            ? 'Read Halstead’s mind across the conference table to see exactly what Pierce is terrified of.'
-            : s.powers.hasEmotionManipulation
-              ? 'Soften the tension in the room with Emotion Manipulation so Catherine can quietly protect your HR record.'
-              : 'Use your photographic memory or engineering eye to memorize the unredacted Calloway compliance log sitting upside-down on Halstead’s pad.',
-        visible: (s) =>
-          s.powers.hasTelepathy ||
-          s.powers.hasEmotionManipulation ||
-          s.powers.hasPhotoMemory ||
-          s.powers.hasInnateEngineering,
-        hint: { kind: 'power', label: 'Covert Office Power · Secret Intel & HR Cushion' },
-        effect: (s) => {
-          s.flags['ch2_hr_secret_intel'] = true;
-          s.civilian.workProgress = Math.min(100, s.civilian.workProgress + 10);
-          s.narrativeFeed.push(
-            s.powers.hasTelepathy
-              ? 'Behind Halstead’s polished smile flashes pure panic: Pierce’s settlement checks are being funneled through Great Lakes Trust & Bancorp on Third Street specifically to stay off LDI’s main audit trail.'
-              : s.powers.hasEmotionManipulation
-                ? 'Halstead’s interrogation loses its bite within seconds; Catherine exhales quietly and slides a clean "no fault noted" rider into your personnel folder.'
-                : 'Even upside-down, you capture every routing number and Revision Three timestamp off Halstead’s pad—noticing Great Lakes Trust & Bancorp stamped across the bottom margin.',
-          );
-        },
-        nextSceneId: 'ch2_ldi_leave',
-      },
-      {
-        id: 'ch2_hr_counter_leverage',
-        label:
-          'Look Halstead straight in the eye, mention Revision Three and the Level 6 ATLAS briefing room, and demand an immediate $400 severance advance before you leave the building.',
-        visible: (s) =>
-          boolFlag(s, 'ch2_atlas_drive_stolen') ||
-          boolFlag(s, 'ch2_pre_brief_intel') ||
-          boolFlag(s, 'ch1_ldi_spotted_revision'),
-        hint: { kind: 'path', label: 'Villain / Vigilante Leverage · +$400 Advance · Secret Vigilante/Villain +4' },
-        effect: (s) => {
-          s.money += 400;
-          recordAlignmentAction(s, {
-            axis: s.alignment.trueAlignment === 'villain' ? 'villain' : 'vigilante',
-            amount: 4,
-            visibility: 'secret',
-            sceneId: 'ch2_ldi_hr_summons',
-          });
-          s.narrativeFeed.push(
-            'Halstead’s pen stops dead on the legal pad. After three icy seconds, he authorizes a $400 emergency expense voucher on the spot—and Catherine stares at you with quiet, startled awe as you walk out. (+$400)',
-          );
-        },
-        nextSceneId: 'ch2_ldi_leave',
-      },
-      {
-        id: 'ch2_hr_dignified_exit',
-        label:
-          'Keep your face calm, shield Britney and Penrose from Halstead’s loaded questions, and walk out with your cover intact.',
-        hint: { kind: 'stat', label: 'Hero +3 · Loyalty & Clean Cover' },
-        effect: (s) => {
-          recordAlignmentAction(s, {
-            axis: 'hero',
-            amount: 3,
-            visibility: 'witnessed_public',
-            sceneId: 'ch2_ldi_hr_summons',
-          });
-          s.narrativeFeed.push(
-            'You give Halstead nothing he can twist against your coworkers. As you step out past the frosted glass, Catherine mouths a silent thank you.',
-          );
-        },
-        nextSceneId: 'ch2_ldi_leave',
-      },
-    ],
+      chapterNumber: CH2_NUM,
+        chapterTitle: CH2_TITLE,
+          heading: 'Wednesday, 3:10 p.m.',
+            paragraphs: (s) => {
+              const living = getLivingFamilyMembers(s);
+              const familyName = getFamilyAnchorName(s);
+              const roName = getRoDisplayName(s);
+              const lines = ['Where you sleep tonight is not a question about beds.'];
+
+              if (living.length > 0) {
+                lines.push(
+                  `The table at ${familyName}'s is set for one more than usual, and nobody mentions it.`,
+                );
+                if (s.family.rosemary.alive) {
+                  lines.push(
+                    "Rosemary, sixteen and trying to look like she isn't paying attention, has her chemistry homework open next to her plate. In its margin, in pencil, there's a figure in a scarf. Beneath it, in careful block letters: SAVIOR OF MERIDIAN?? — with two question marks, because she is, after all, sixteen. She turns the page over when she sees you looking. She doesn't turn it fast enough.",
+                  );
+                }
+                if (s.family.brian.alive && boolFlag(s, 'ch2_brian_recognized')) {
+                  lines.push(
+                    'Brian passes the potatoes. His eyes say everything that his mouth won\'t. "I\'m not telling Mom," he says, to the potatoes.',
+                  );
+                }
+              } else {
+                lines.push("The apartment is empty in a way you've learned to ignore.");
+              }
+
+              lines.push(
+                "Reuben has a couch. It's a very bad couch and it has a dent exactly the shape of a person who's been sleeping on it since June.",
+              );
+
+              if (roName) {
+                lines.push(
+                  `There's a message from ${roName}. It's three words long and has no punctuation. It says Are you okay.`,
+                );
+              }
+
+              lines.push("There's a motel on Route 9 where nobody knows your name.");
+              return lines;
+            },
+              choices: [
+                {
+                  id: 'ch2_home_family',
+                  label: (s) => `Go to ${getFamilyAnchorName(s)}'s. Let them feed you.`,
+                  visible: (s) => getLivingFamilyMembers(s).length > 0,
+                  effect: (s) => {
+                    s.flags['ch2_sleeping_at'] = 'family';
+                    if (s.family.brian.alive && boolFlag(s, 'ch2_brian_recognized')) {
+                      recordHiddenMemory(s, {
+                        id: 'ch2_brian_cordon',
+                        subject: 'family_brian',
+                        category: 'family_bond',
+                        visibility: 'witnessed',
+                        sentiment: 'positive',
+                        method: 'organization',
+                        rumorChannels: [],
+                        summary: 'stayed at the family table while Brian kept your Lakeview secret from Mom',
+                        sceneId: 'ch2_hollis_home',
+                        actNumber: CH2_ACT,
+                        chapterNumber: CH2_NUM,
+                        rippleEcho:
+                          'Over potatoes at the kitchen table, Brian meets your eye once and locks your secret away behind his own shift fatigue.',
+                      });
+                    }
+                  },
+                  nextSceneId: 'ch2_ldi_hr_summons',
+                },
+                {
+                  id: 'ch2_home_reuben',
+                  label: "Reuben's couch.",
+                  effect: (s) => {
+                    s.flags['ch2_sleeping_at'] = 'reuben';
+                  },
+                  nextSceneId: 'ch2_ldi_hr_summons',
+                },
+                {
+                  id: 'ch2_home_ro',
+                  label: (s) => `Go to ${getRoDisplayName(s) ?? 'them'}.`,
+                  visible: (s) => getRoDisplayName(s) !== null,
+                  effect: (s) => {
+                    s.flags['ch2_sleeping_at'] = 'ro';
+                  },
+                  nextSceneId: 'ch2_ldi_hr_summons',
+                },
+                {
+                  id: 'ch2_home_motel',
+                  label: 'The motel on Route 9. Alone.',
+                  effect: (s) => {
+                    s.flags['ch2_sleeping_at'] = 'motel';
+                  },
+                  nextSceneId: 'ch2_ldi_hr_summons',
+                },
+              ],
   },
 
-  // ── 28 · ch2_ldi_leave ─────────────────────────────────────────────────────
-  ch2_ldi_leave: {
-    id: 'ch2_ldi_leave',
+// ── 27b · ch2_ldi_hr_summons (NEW OFFICE CONFRONTATION SCENE) ──────────────
+ch2_ldi_hr_summons: {
+  id: 'ch2_ldi_hr_summons',
     actNumber: CH2_ACT,
-    chapterNumber: CH2_NUM,
-    chapterTitle: CH2_TITLE,
-    heading: 'Wednesday, 4:40 p.m.',
-    onEnter: (s) => {
-      s.flags['ch2_on_leave'] = true;
-      s.civilian.workStatus = 'on_leave';
-    },
-    paragraphs: (s) => {
-      const need = strFlag(s, 'prologue_need', 'home');
-      const lines = [
-        "Your phone rings while you're still carrying your bag.",
-        'CATHERINE SILVESTRI (HR)',
-        '"Hi. It\'s Catherine." She sounds like someone reading from a card and hating how it sounds. "I\'m calling because I\'m required to call before the email goes. I want you to hear it from a person."',
-        '"Okay."',
-        '"This is not a termination." She says it twice, in two registers. "It\'s an administrative leave without pay, pending the review of the Calloway incident. It\'s effective immediately. Your badge will be deactivated. Your benefits continue thirty days. This applies to every employee assigned to the project." She breathes. "I\'m also required to remind you that the written warning in your file stays active."',
-        'You remember the second warning, the one she handed you gently in October. One more mark and you\'re out.',
-        s.civilian.workProgress >= 50
-          ? '"For what it\'s worth," Catherine says, lower, "your numbers are the only reason I\'m allowed to say not a termination."'
-          : '"I can\'t tell you what it\'ll look like in sixty days," she says. "I wish I could."',
-      ];
-
-      if (need === 'treatment') {
-        lines.push('You do the sum on the pills, the refills, the thirty days.');
-      } else if (need === 'job') {
-        lines.push("You do the sum on how long it takes to be someone else's problem.");
-      } else if (need === 'debt') {
-        lines.push("The number sits in your chest and doesn't move.");
-      } else {
-        lines.push('The rent is due Friday.');
-      }
-
-      lines.push(
-        '"Is there anything you want me to note in the file?" Catherine says.',
-        "There isn't. There's a lot. None of it is something that goes in a file.",
-      );
-      return lines;
-    },
-    choices: [
-      {
-        id: 'ch2_leave_ok',
-        label: "'No. Thank you, Catherine.'",
-        nextSceneId: 'ch2_checkpoint',
-      },
-      {
-        id: 'ch2_leave_ask',
-        label: "'Who signed the revision?'",
-        effect: (s) => {
-          s.flags['ch2_asked_revision'] = true;
-          s.narrativeFeed.push(
-            'A long silence. "I don\'t have access to that," she says. And then, very fast, very quiet: "I wouldn\'t ask that on this line." The call ends.',
-          );
-        },
-        nextSceneId: 'ch2_checkpoint',
-      },
-    ],
+      chapterNumber: CH2_NUM,
+        chapterTitle: CH2_TITLE,
+          heading: 'Wednesday, 4:10 p.m. — LDI Tower, HR Conference Room',
+            paragraphs: (s) => {
+              const penroseAlive = boolFlag(s, 'ch2_penrose_alive');
+              return [
+                'Before your LDI badge goes dead, HR summons you up to Level 14 one last time. The floor is eerie—half the cubicles dark, Calloway site binders already swept into white archival banker boxes.',
+                'Inside the glass-walled HR conference room sits Catherine Silvestri with red-rimmed eyes beside Harlan Pierce’s outside corporate counsel—a crisp man named Darren Halstead with a legal pad and a watch worth six months of Hollis Street rent.',
+                penroseAlive
+                  ? 'Through the frosted partition outside, Jessica Penrose stands motionless by the printer, her arm still wrapped from Monday, watching the conference room without blinking.'
+                  : 'Through the frosted partition outside, Penrose’s office door stands dark and shut—nobody has touched the nameplate.',
+                '"This is a routine compliance intake prior to administrative leave," Halstead says smoothly, tapping a sealed summary folder. "LDI appreciates your service on Monday. We only need confirmation that no project data or revision exhibits left company premises."',
+              ];
+            },
+              choices: [
+                {
+                  id: 'ch2_hr_covert_power',
+                  label: (s) =>
+                    s.powers.hasTelepathy
+                      ? 'Read Halstead’s mind across the conference table to see exactly what Pierce is terrified of.'
+                      : s.powers.hasEmotionManipulation
+                        ? 'Soften the tension in the room with Emotion Manipulation so Catherine can quietly protect your HR record.'
+                        : 'Use your photographic memory or engineering eye to memorize the unredacted Calloway compliance log sitting upside-down on Halstead’s pad.',
+                  visible: (s) =>
+                    s.powers.hasTelepathy ||
+                    s.powers.hasEmotionManipulation ||
+                    s.powers.hasPhotoMemory ||
+                    s.powers.hasInnateEngineering,
+                  hint: { kind: 'power', label: 'Covert Office Power · Secret Intel & HR Cushion' },
+                  effect: (s) => {
+                    s.flags['ch2_hr_secret_intel'] = true;
+                    s.civilian.workProgress = Math.min(100, s.civilian.workProgress + 10);
+                    s.narrativeFeed.push(
+                      s.powers.hasTelepathy
+                        ? 'Behind Halstead’s polished smile flashes pure panic: Pierce’s settlement checks are being funneled through Great Lakes Trust & Bancorp on Third Street specifically to stay off LDI’s main audit trail.'
+                        : s.powers.hasEmotionManipulation
+                          ? 'Halstead’s interrogation loses its bite within seconds; Catherine exhales quietly and slides a clean "no fault noted" rider into your personnel folder.'
+                          : 'Even upside-down, you capture every routing number and Revision Three timestamp off Halstead’s pad—noticing Great Lakes Trust & Bancorp stamped across the bottom margin.',
+                    );
+                  },
+                  nextSceneId: 'ch2_ldi_leave',
+                },
+                {
+                  id: 'ch2_hr_counter_leverage',
+                  label:
+                    'Look Halstead straight in the eye, mention Revision Three and the Level 6 ATLAS briefing room, and demand an immediate $400 severance advance before you leave the building.',
+                  visible: (s) =>
+                    boolFlag(s, 'ch2_atlas_drive_stolen') ||
+                    boolFlag(s, 'ch2_pre_brief_intel') ||
+                    boolFlag(s, 'ch1_ldi_spotted_revision'),
+                  hint: { kind: 'path', label: 'Villain / Vigilante Leverage · +$400 Advance · Secret Vigilante/Villain +4' },
+                  effect: (s) => {
+                    s.money += 400;
+                    recordAlignmentAction(s, {
+                      axis: s.alignment.trueAlignment === 'villain' ? 'villain' : 'vigilante',
+                      amount: 4,
+                      visibility: 'secret',
+                      sceneId: 'ch2_ldi_hr_summons',
+                    });
+                    s.narrativeFeed.push(
+                      'Halstead’s pen stops dead on the legal pad. After three icy seconds, he authorizes a $400 emergency expense voucher on the spot—and Catherine stares at you with quiet, startled awe as you walk out. (+$400)',
+                    );
+                  },
+                  nextSceneId: 'ch2_ldi_leave',
+                },
+                {
+                  id: 'ch2_hr_dignified_exit',
+                  label:
+                    'Keep your face calm, shield Britney and Penrose from Halstead’s loaded questions, and walk out with your cover intact.',
+                  hint: { kind: 'stat', label: 'Hero +3 · Loyalty & Clean Cover' },
+                  effect: (s) => {
+                    recordAlignmentAction(s, {
+                      axis: 'hero',
+                      amount: 3,
+                      visibility: 'witnessed_public',
+                      sceneId: 'ch2_ldi_hr_summons',
+                    });
+                    s.narrativeFeed.push(
+                      'You give Halstead nothing he can twist against your coworkers. As you step out past the frosted glass, Catherine mouths a silent thank you.',
+                    );
+                  },
+                  nextSceneId: 'ch2_ldi_leave',
+                },
+              ],
   },
 
-  // ── 29 · ch2_checkpoint ────────────────────────────────────────────────────
-  ch2_checkpoint: {
-    id: 'ch2_checkpoint',
+// ── 28 · ch2_ldi_leave ─────────────────────────────────────────────────────
+ch2_ldi_leave: {
+  id: 'ch2_ldi_leave',
+    actNumber: CH2_ACT,
+      chapterNumber: CH2_NUM,
+        chapterTitle: CH2_TITLE,
+          heading: 'Wednesday, 4:40 p.m.',
+            onEnter: (s) => {
+              s.flags['ch2_on_leave'] = true;
+              s.civilian.workStatus = 'on_leave';
+            },
+              paragraphs: (s) => {
+                const need = strFlag(s, 'prologue_need', 'home');
+                const lines = [
+                  "Your phone rings while you're still carrying your bag.",
+                  'CATHERINE SILVESTRI (HR)',
+                  '"Hi. It\'s Catherine." She sounds like someone reading from a card and hating how it sounds. "I\'m calling because I\'m required to call before the email goes. I want you to hear it from a person."',
+                  '"Okay."',
+                  '"This is not a termination." She says it twice, in two registers. "It\'s an administrative leave without pay, pending the review of the Calloway incident. It\'s effective immediately. Your badge will be deactivated. Your benefits continue thirty days. This applies to every employee assigned to the project." She breathes. "I\'m also required to remind you that the written warning in your file stays active."',
+                  'You remember the second warning, the one she handed you gently in October. One more mark and you\'re out.',
+                  s.civilian.workProgress >= 50
+                    ? '"For what it\'s worth," Catherine says, lower, "your numbers are the only reason I\'m allowed to say not a termination."'
+                    : '"I can\'t tell you what it\'ll look like in sixty days," she says. "I wish I could."',
+                ];
+
+                if (need === 'treatment') {
+                  lines.push('You do the sum on the pills, the refills, the thirty days.');
+                } else if (need === 'job') {
+                  lines.push("You do the sum on how long it takes to be someone else's problem.");
+                } else if (need === 'debt') {
+                  lines.push("The number sits in your chest and doesn't move.");
+                } else {
+                  lines.push('The rent is due Friday.');
+                }
+
+                lines.push(
+                  '"Is there anything you want me to note in the file?" Catherine says.',
+                  "There isn't. There's a lot. None of it is something that goes in a file.",
+                );
+                return lines;
+              },
+                choices: [
+                  {
+                    id: 'ch2_leave_ok',
+                    label: "'No. Thank you, Catherine.'",
+                    nextSceneId: 'ch2_checkpoint',
+                  },
+                  {
+                    id: 'ch2_leave_ask',
+                    label: "'Who signed the revision?'",
+                    effect: (s) => {
+                      s.flags['ch2_asked_revision'] = true;
+                      s.narrativeFeed.push(
+                        'A long silence. "I don\'t have access to that," she says. And then, very fast, very quiet: "I wouldn\'t ask that on this line." The call ends.',
+                      );
+                    },
+                    nextSceneId: 'ch2_checkpoint',
+                  },
+                ],
+  },
+
+// ── 29 · ch2_checkpoint ────────────────────────────────────────────────────
+ch2_checkpoint: {
+  id: 'ch2_checkpoint',
     mode: 'checkpoint',
-    actNumber: CH2_ACT,
-    chapterNumber: CH2_NUM,
-    chapterTitle: CH2_TITLE,
-    isCheckpoint: true,
-    heading: 'Wednesday, 11:58 p.m.',
-    onEnter: (s) => {
-      evaluateChapterCheckpoint(s, {
-        id: 'act1_ch2',
-        actNumber: CH2_ACT,
+      actNumber: CH2_ACT,
         chapterNumber: CH2_NUM,
-        title: CH2_TITLE,
-      });
-    },
-    paragraphs: (s) => {
-      const sleeping = strFlag(s, 'ch2_sleeping_at', 'motel');
-      const locLine =
-        sleeping === 'family'
-          ? 'You fall asleep on the couch with the television on mute.'
-          : sleeping === 'reuben'
-            ? 'You lie on a bad couch and hear Reuben pretending to be asleep.'
-            : sleeping === 'ro'
-              ? 'A hand finds yours in the dark and stays.'
-              : 'A truck goes by on Route 9 and the window shakes like it knows something.';
+          chapterTitle: CH2_TITLE,
+            isCheckpoint: true,
+              heading: 'Wednesday, 11:58 p.m.',
+                onEnter: (s) => {
+                  evaluateChapterCheckpoint(s, {
+                    id: 'act1_ch2',
+                    actNumber: CH2_ACT,
+                    chapterNumber: CH2_NUM,
+                    title: CH2_TITLE,
+                  });
+                },
+                  paragraphs: (s) => {
+                    const sleeping = strFlag(s, 'ch2_sleeping_at', 'motel');
+                    const locLine =
+                      sleeping === 'family'
+                        ? 'You fall asleep on the couch with the television on mute.'
+                        : sleeping === 'reuben'
+                          ? 'You lie on a bad couch and hear Reuben pretending to be asleep.'
+                          : sleeping === 'ro'
+                            ? 'A hand finds yours in the dark and stays.'
+                            : 'A truck goes by on Route 9 and the window shakes like it knows something.';
 
-      return [
-        locLine,
-        'The clip is still playing. Metanite, on a slab of broken concrete, saying twelve families. The corner of the screen has a number, and the number has changed three times since dinner.',
-        "You don't know how many of them you could have carried.",
-        "The room is quiet. Somewhere in the walls of someone else's house, a pipe knocks twice and stops.",
-      ];
-    },
-    choices: [
-      {
-        id: 'ch2_checkpoint_continue',
-        label: 'Continue.',
-        nextSceneId: 'ch2_end_summary',
-      },
-    ],
+                    return [
+                      locLine,
+                      'The clip is still playing. Metanite, on a slab of broken concrete, saying twelve families. The corner of the screen has a number, and the number has changed three times since dinner.',
+                      "You don't know how many of them you could have carried.",
+                      "The room is quiet. Somewhere in the walls of someone else's house, a pipe knocks twice and stops.",
+                    ];
+                  },
+                    choices: [
+                      {
+                        id: 'ch2_checkpoint_continue',
+                        label: 'Continue.',
+                        nextSceneId: 'ch2_end_summary',
+                      },
+                    ],
   },
 
-  // ── 30 · ch2_end_summary ───────────────────────────────────────────────────
-  ch2_end_summary: {
-    id: 'ch2_end_summary',
+// ── 30 · ch2_end_summary ───────────────────────────────────────────────────
+ch2_end_summary: {
+  id: 'ch2_end_summary',
     mode: 'ending',
-    actNumber: CH2_ACT,
-    chapterNumber: CH2_NUM,
-    chapterTitle: 'Act I · Chapter 2 Complete',
-    isCheckpoint: true,
-    heading: (s) =>
-      s.alignment.trueAlignment === 'hero'
-        ? 'Chapter 2 Complete: What the Dust Remembered'
-        : s.alignment.trueAlignment === 'villain'
-          ? 'Chapter 2 Complete: What the Dust Was Worth'
-          : 'Chapter 2 Complete: Nobody Asked You to Count',
-    onEnter: (s) => {
-      evaluateChapterCheckpoint(s, {
-        id: 'act1_ch2',
-        actNumber: CH2_ACT,
+      actNumber: CH2_ACT,
         chapterNumber: CH2_NUM,
-        title: CH2_TITLE,
-      });
-      s.flags['ch2_summary_reached'] = true;
-    },
-    paragraphs: (s) => {
-      const exp = numFlag(s, 'ch2_exposure');
-      const uha = s.alignment.uhaPerception;
-      const carriedCount = numFlag(s, 'ch2_carried_count');
-      const ripples = selectUnseenRipples(s, 1, 2, 3);
+          chapterTitle: 'Act I · Chapter 2 Complete',
+            isCheckpoint: true,
+              heading: (s) =>
+                s.alignment.trueAlignment === 'hero'
+                  ? 'Chapter 2 Complete: What the Dust Remembered'
+                  : s.alignment.trueAlignment === 'villain'
+                    ? 'Chapter 2 Complete: What the Dust Was Worth'
+                    : 'Chapter 2 Complete: Nobody Asked You to Count',
+                onEnter: (s) => {
+                  evaluateChapterCheckpoint(s, {
+                    id: 'act1_ch2',
+                    actNumber: CH2_ACT,
+                    chapterNumber: CH2_NUM,
+                    title: CH2_TITLE,
+                  });
+                  s.flags['ch2_summary_reached'] = true;
+                },
+                  paragraphs: (s) => {
+                    const exp = numFlag(s, 'ch2_exposure');
+                    const uha = s.alignment.uhaPerception;
+                    const carriedCount = numFlag(s, 'ch2_carried_count');
+                    const ripples = selectUnseenRipples(s, 1, 2, 3);
 
-      const fairfieldSaw =
-        exp === 0
-          ? "What Fairfield saw — Fairfield saw a building fall and a hero save it. It didn't see you."
-          : exp === 1
-            ? 'What Fairfield saw — Fairfield saw a shape in a scarf, or a mask, and wrote a word for it: helper.'
-            : exp === 2
-              ? `What Fairfield saw — Fairfield saw ${s.civilian.alias}. The name was on a news ticker by noon.`
-              : 'What Fairfield saw — Fairfield saw your face. It saw it for about eight seconds, which was enough.';
+                    const fairfieldSaw =
+                      exp === 0
+                        ? "What Fairfield saw — Fairfield saw a building fall and a hero save it. It didn't see you."
+                        : exp === 1
+                          ? 'What Fairfield saw — Fairfield saw a shape in a scarf, or a mask, and wrote a word for it: helper.'
+                          : exp === 2
+                            ? `What Fairfield saw — Fairfield saw ${s.civilian.alias}. The name was on a news ticker by noon.`
+                            : 'What Fairfield saw — Fairfield saw your face. It saw it for about eight seconds, which was enough.';
 
-      const allianceSaw =
-        uha === 'hero'
-          ? "What the Alliance saw — The Alliance wrote down your alias in a column marked assisting. It's a kind word on a form that doesn't use kind words."
-          : uha === 'vigilante'
-            ? "What the Alliance saw — The Alliance wrote down your alias in a column marked unaffiliated. It's a different word on a different form."
-            : "What the Alliance saw — The United Heroes Alliance came late and went straight to the ninth floor. It doesn't know your name.";
+                    const allianceSaw =
+                      uha === 'hero'
+                        ? "What the Alliance saw — The Alliance wrote down your alias in a column marked assisting. It's a kind word on a form that doesn't use kind words."
+                        : uha === 'vigilante'
+                          ? "What the Alliance saw — The Alliance wrote down your alias in a column marked unaffiliated. It's a different word on a different form."
+                          : "What the Alliance saw — The United Heroes Alliance came late and went straight to the ninth floor. It doesn't know your name.";
 
-      const carriedLine =
-        carriedCount > 0
-          ? `You were at Calloway when it fell. You carried ${carriedCount} ${carriedCount === 1 ? 'person' : 'people'} out of it.`
-          : 'You were at Calloway when it fell. You walked out on your own feet.';
+                    const carriedLine =
+                      carriedCount > 0
+                        ? `You were at Calloway when it fell. You carried ${carriedCount} ${carriedCount === 1 ? 'person' : 'people'} out of it.`
+                        : 'You were at Calloway when it fell. You walked out on your own feet.';
 
-      const whatYouKnow = `What you know — ${carriedLine} You said what you said to the fire chief, to the detective, to Priya Anand's camera, to a man in a clean suit. Hollis Street has a sheet of orange paper on its front door, and the owner is a name on a sign in the same shape on Lakeview.`;
+                    const whatYouKnow = `What you know — ${carriedLine} You said what you said to the fire chief, to the detective, to Priya Anand's camera, to a man in a clean suit. Hollis Street has a sheet of orange paper on its front door, and the owner is a name on a sign in the same shape on Lakeview.`;
 
-      const lines = [fairfieldSaw, allianceSaw, whatYouKnow];
+                    const lines = [fairfieldSaw, allianceSaw, whatYouKnow];
 
-      if (boolFlag(s, 'ch2_on_leave')) {
-        lines.push("Payroll is frozen. Your badge doesn't work. The rent is due Friday.");
-      }
+                    if (boolFlag(s, 'ch2_on_leave')) {
+                      lines.push("Payroll is frozen. Your badge doesn't work. The rent is due Friday.");
+                    }
 
-      if (ripples.length > 0) {
-        lines.push(`Unseen Ripples — ${ripples.join(' ')}`);
-      }
+                    if (ripples.length > 0) {
+                      lines.push(`Unseen Ripples — ${ripples.join(' ')}`);
+                    }
 
-      lines.push(
-        'Next in Act I: Chapter 3, Midtown Desperation. The money is going to have to come from somewhere.',
-      );
+                    lines.push(
+                      'Next in Act I: Chapter 3, Midtown Desperation. The money is going to have to come from somewhere.',
+                    );
 
-      return lines;
-    },
-    choices: [
-      {
-        id: 'ch2_to_ch3',
-        label: 'Continue into Act I · Chapter 3: Midtown Desperation.',
-        nextSceneId: 'ch3_start',
-      },
-      {
-        id: 'ch2_freeplay',
-        label: 'Return to the city.',
-        effect: (s) => {
-          s.hubSlotsRemaining += 3;
-          s.flags['hub_freeplay_active'] = true;
-        },
-        nextSceneId: 'hub_main',
-      },
-      {
-        id: 'ch2_to_title',
-        label: 'Return to the title screen.',
-        nextSceneId: 'title_screen',
-      },
-    ],
+                    return lines;
+                  },
+                    choices: [
+                      {
+                        id: 'ch2_to_ch3',
+                        label: 'Continue into Act I · Chapter 3: Midtown Desperation.',
+                        nextSceneId: 'ch3_start',
+                      },
+                      {
+                        id: 'ch2_freeplay',
+                        label: 'Return to the city.',
+                        effect: (s) => {
+                          s.hubSlotsRemaining += 3;
+                          s.flags['hub_freeplay_active'] = true;
+                        },
+                        nextSceneId: 'hub_main',
+                      },
+                      {
+                        id: 'ch2_to_title',
+                        label: 'Return to the title screen.',
+                        nextSceneId: 'title_screen',
+                      },
+                    ],
   },
 };
 

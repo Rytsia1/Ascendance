@@ -74,7 +74,7 @@ export const DIFFICULTY_CONFIGS: DifficultyConfig[] = [
     enemyMultiplier: DIFFICULTY_COMBAT_PROFILES.hard.statMultiplier,
     powerTierLabel: 'Gamma-Class Street Meta',
     maxCheatWeightAllowed: 99,
-    note: '200 Hero Points · Enemies 1.35x stats, adaptive AI & heavy strikes every 3rd round.',
+    note: '200 Hero Points · Enemies 1.25x HP/Offense (1.15x Def), adaptive AI & heavy strikes every 3rd round.',
   },
   {
     id: 'very_hard',
@@ -83,7 +83,7 @@ export const DIFFICULTY_CONFIGS: DifficultyConfig[] = [
     enemyMultiplier: DIFFICULTY_COMBAT_PROFILES.very_hard.statMultiplier,
     powerTierLabel: 'Delta-Class Underdog',
     maxCheatWeightAllowed: 99,
-    note: '100 Hero Points · Enemies 1.80x stats, adaptive AI, heavy strikes & -1r debuffs.',
+    note: '100 Hero Points · Enemies 1.50x HP/Offense (1.25x Def), adaptive AI, heavy strikes & -1r debuffs.',
   },
   {
     id: 'impossible',
@@ -92,7 +92,7 @@ export const DIFFICULTY_CONFIGS: DifficultyConfig[] = [
     enemyMultiplier: DIFFICULTY_COMBAT_PROFILES.impossible.statMultiplier,
     powerTierLabel: 'Baseline Street Survivor',
     maxCheatWeightAllowed: 99,
-    note: '50 Hero Points · Enemies 2.0x stats, ruthless AI, +25% heavy strikes & high resistance.',
+    note: '50 Hero Points · Enemies 1.70x HP/Offense (1.35x Def), ruthless AI, +25% heavy strikes & high resistance.',
   },
 ];
 

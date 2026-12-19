@@ -7,6 +7,10 @@ import {
   evaluateHitQuality,
   getDifficultyCombatProfile,
   getEffectiveEnemyAgility,
+  getEffectiveRayAccuracy,
+  getEffectiveRayDamage,
+  getEffectiveSpeedFlurryDamage,
+  getEffectiveSuperRayDamage,
   getPlayerAccuracyBonus,
   getScaledDebuffRounds,
 } from './formulas';
@@ -81,11 +85,12 @@ export function resolvePlayerAction(
     }
 
     case 'attack_speed_flurry': {
-      const attackScore = state.skills.fighting + p.speedMultiplier * 8 + accBonus;
+      const attackScore =
+        Math.max(state.skills.fighting, state.attributes.agility) +
+        p.speedMultiplier * 6 +
+        accBonus;
       const quality = evaluateHitQuality(attackScore, effEnemyAgi, 1, 0.5);
-      const rawDmg = Math.round(
-        (state.attributes.strength * 0.75 + p.speedMultiplier * 8) * exposedMult,
-      );
+      const rawDmg = Math.round(getEffectiveSpeedFlurryDamage(state) * exposedMult);
       c.enemyExposed = false;
       applyDamageToEnemy(
         c,
@@ -96,6 +101,7 @@ export function resolvePlayerAction(
         `You become a blur around ${c.enemyName}, landing a blistering cascade of strikes before ${ep.subj} can blink.`,
         `${c.enemyName} raises a desperate guard, blocking half your rapid-fire blows.`,
         `Remarkably, ${c.enemyName} anticipates your vector and deflects the entire flurry.`,
+        { varianceKey: `${c.enemyId}:${c.round}:speed_flurry` },
       );
       break;
     }
@@ -135,9 +141,9 @@ export function resolvePlayerAction(
     }
 
     case 'attack_ray': {
-      const score = state.skills.marksmanship + accBonus + 6;
+      const score = getEffectiveRayAccuracy(state, accBonus, 6);
       const quality = evaluateHitQuality(score, effEnemyAgi, 1, 0.55);
-      const rawDmg = Math.round(p.rayDamage * exposedMult);
+      const rawDmg = Math.round(getEffectiveRayDamage(state) * exposedMult);
       c.enemyExposed = false;
       const isMissile = p.rayType === 'explosive';
       const isKineticMount = p.rayType === 'kinetic';
@@ -185,13 +191,13 @@ export function resolvePlayerAction(
     case 'attack_super_ray': {
       c.superRayCharged = false;
       if (p.superRayRecoil) {
-        const recoil = Math.max(4, Math.floor(state.hp * 0.25));
+        const recoil = Math.max(4, Math.floor(state.hp * 0.15));
         damageHp(state, recoil);
         log.push(`The extreme energy discharge sears your own nerves (-${recoil} HP recoil).`);
       }
-      const score = state.skills.marksmanship + accBonus + 12;
+      const score = getEffectiveRayAccuracy(state, accBonus, 12);
       const quality = evaluateHitQuality(score, effEnemyAgi, 0.9, 0.45);
-      const rawDmg = Math.round(p.superRayDamage * exposedMult);
+      const rawDmg = Math.round(getEffectiveSuperRayDamage(state) * exposedMult);
       c.enemyExposed = false;
       applyDamageToEnemy(
         c,
@@ -202,14 +208,22 @@ export function resolvePlayerAction(
         `You unleash your ${p.superRayName}—a cataclysmic wave engulfs ${c.enemyName}!`,
         `${c.enemyName} hurls ${ep.obj}self behind cover, surviving only the outer shockwave of your ${p.superRayName}.`,
         `Against all odds, ${c.enemyName} dodges clear of the blast radius!`,
+        {
+          armorPenetrationFraction: p.superRayRequiresCharge ? 0.5 : 0,
+          varianceKey: `${c.enemyId}:${c.round}:super_ray`,
+        },
       );
       break;
     }
 
     case 'attack_tk_throw': {
-      const score = Math.round((state.skills.marksmanship + state.attributes.psyche) / 2) + accBonus;
+      const score =
+        Math.max(
+          state.attributes.psyche,
+          Math.round((state.skills.marksmanship + state.attributes.psyche) / 2),
+        ) + accBonus;
       const quality = evaluateHitQuality(score, effEnemyAgi, 1, 0.6);
-      const rawDmg = Math.round((state.attributes.psyche * 0.7 + 12) * exposedMult);
+      const rawDmg = Math.round((state.attributes.psyche * 0.85 + 14) * exposedMult);
       c.enemyExposed = false;
       applyDamageToEnemy(
         c,
@@ -220,6 +234,7 @@ export function resolvePlayerAction(
         `With a flick of your mind, you slam heavy steel debris directly into ${c.enemyName}.`,
         `${c.enemyName} deflects the worst of the flying wreckage, taking a bruised shoulder.`,
         `${c.enemyName} ducks cleanly beneath the telekinetic projectile.`,
+        { varianceKey: `${c.enemyId}:${c.round}:tk_throw` },
       );
       break;
     }
@@ -245,7 +260,7 @@ export function resolvePlayerAction(
         `${c.enemyName} breaks contact before your ${name} can take hold.`,
       );
       if (dealt > 0) {
-        const healed = healHp(state, Math.ceil(dealt * 0.75));
+        const healed = healHp(state, Math.ceil(dealt * 0.45));
         if (healed > 0) {
           log.push(`Stolen vitality knits your wounds (+${healed} HP; now ${state.hp}/${state.maxHp}).`);
         }
@@ -261,6 +276,7 @@ export function resolvePlayerAction(
       if (score >= effEnemyAgi * profile.stunHitFactor) {
         const stunRounds = getScaledDebuffRounds(2, state.difficulty);
         c.enemyStunnedRounds = stunRounds;
+        c.stunCooldownRounds = stunRounds + 2;
         log.push(
           `Your ${p.stunName} catches ${c.enemyName} completely off-guard—${ep.subj} ${ep.isAre} staggered and immobilized for ${stunRounds} ${stunRounds === 1 ? 'round' : 'rounds'}!`,
         );

@@ -348,6 +348,7 @@ export const ActiveCombatSnapshotSchema = z.object({
   round: z.number().int().min(1),
   enemyWeakPointFound: z.boolean().default(false),
   enemyStunnedRounds: z.number().int().min(0),
+  stunCooldownRounds: z.number().int().min(0).default(0),
   enemySlowedRounds: z.number().int().min(0),
   enemyEmotionDisruptedRounds: z.number().int().min(0).default(0),
   enemyDrowsyRounds: z.number().int().min(0).default(0),
@@ -360,6 +361,7 @@ export const ActiveCombatSnapshotSchema = z.object({
   revealedIntelFlag: z.string().optional(),
   berserkActive: z.boolean(),
   invisibleActive: z.boolean().default(false),
+  invisibilityCooldownRounds: z.number().int().min(0).default(0),
   superRayCharged: z.boolean(),
 });
 
@@ -382,6 +384,7 @@ export const ActiveCombatSchema = z.object({
   isDarkEncounter: z.boolean().default(false),
   enemyWeakPointFound: z.boolean(),
   enemyStunnedRounds: z.number().int().min(0),
+  stunCooldownRounds: z.number().int().min(0).default(0),
   enemySlowedRounds: z.number().int().min(0),
   enemyEmotionDisruptedRounds: z.number().int().min(0).default(0),
   enemyDrowsyRounds: z.number().int().min(0).default(0),
@@ -395,6 +398,7 @@ export const ActiveCombatSchema = z.object({
   round: z.number().int().min(1),
   berserkActive: z.boolean(),
   invisibleActive: z.boolean(),
+  invisibilityCooldownRounds: z.number().int().min(0).default(0),
   superRayCharged: z.boolean(),
   timeRewindUsed: z.boolean(),
   canSurrenderOrParley: z.boolean(),

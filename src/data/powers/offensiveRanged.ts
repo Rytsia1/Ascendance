@@ -360,32 +360,32 @@ export const OFFENSIVE_RANGED_POWERS: PowerDefinition[] = [
   },
   {
     id: 'supernova_blast',
-    name: 'Supernova Blast (Dmg: 120, Charge + Recoil)',
+    name: 'Supernova Blast (Dmg: 180, Charge + 50% Armor Pen)',
     category: 'offensive',
     cost: 250,
     isDlcVariant: true,
     exclusiveGroup: 'super_ray_slot',
-    summary: 'Charge for one round, then unleash an apocalyptic solar detonation.',
-    mechanicNote: 'Requires 1 preparation turn and costs 25% current HP on discharge.',
+    summary: 'Charge for one round, then unleash an apocalyptic solar detonation that pierces half of enemy armor.',
+    mechanicNote: 'Requires 1 preparation turn, ignores 50% Armor, and costs 15% current HP on discharge.',
     apply: (s) => {
       s.powers.superRayName = 'supernova blast';
-      s.powers.superRayDamage = 120;
+      s.powers.superRayDamage = 180;
       s.powers.superRayRequiresCharge = true;
       s.powers.superRayRecoil = true;
     },
   },
   {
     id: 'absolute_zero',
-    name: 'Absolute Zero Blast (Dmg: 120, Charge + Recoil)',
+    name: 'Absolute Zero Blast (Dmg: 180, Charge + 50% Armor Pen)',
     category: 'offensive',
     cost: 250,
     isDlcVariant: true,
     exclusiveGroup: 'super_ray_slot',
-    summary: 'Drop local entropy near absolute zero to shatter even heavy armor.',
-    mechanicNote: 'Requires 1 preparation turn and costs 25% current HP on discharge.',
+    summary: 'Drop local entropy near absolute zero to shatter through half of even heavy armor.',
+    mechanicNote: 'Requires 1 preparation turn, ignores 50% Armor, and costs 15% current HP on discharge.',
     apply: (s) => {
       s.powers.superRayName = 'absolute zero blast';
-      s.powers.superRayDamage = 120;
+      s.powers.superRayDamage = 180;
       s.powers.superRayRequiresCharge = true;
       s.powers.superRayRecoil = true;
     },

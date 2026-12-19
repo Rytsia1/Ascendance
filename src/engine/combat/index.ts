@@ -29,11 +29,19 @@ export {
   getDifficultyCombatProfile,
   scaleEnemyStat,
   getScaledDebuffRounds,
+  getArmorReductionFraction,
+  getArmorReductionPercent,
+  applyArmorMitigation,
+  getDeterministicVarianceFactor,
   getEffectiveEnemyAgility,
   getEffectiveEnemyArmor,
   evaluateHitQuality,
   getPlayerDodgeScore,
   getPlayerAccuracyBonus,
+  getEffectiveSpeedFlurryDamage,
+  getEffectiveRayAccuracy,
+  getEffectiveRayDamage,
+  getEffectiveSuperRayDamage,
 } from './formulas';
 export type { DifficultyCombatProfile } from './formulas';
 
@@ -89,6 +97,7 @@ export function resolveCombatTurn(
 
   if (playerOutcome.playerBrokeInvis && c.invisibleActive) {
     c.invisibleActive = false;
+    c.invisibilityCooldownRounds = 2;
   }
 
   if (c.enemyHp <= 0) {

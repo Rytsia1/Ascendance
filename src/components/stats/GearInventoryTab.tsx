@@ -5,6 +5,7 @@ import {
   getRangedWeaponClassLabel,
   hasCraftedBowArrows,
 } from '../../data/gear';
+import { getArmorReductionPercent } from '../../engine/combat';
 
 interface GearInventoryTabProps {
   state: GameState;
@@ -47,8 +48,9 @@ export const GearInventoryTab: React.FC<GearInventoryTabProps> = ({ state }) => 
           )}
           <span className="stat-k">Armor Mitigation</span>
           <span className="stat-v">
-            {state.powers.armorStrength}{' '}
-            {state.powers.armorDescription ? `(${state.powers.armorDescription})` : '(Unarmored)'}
+            {state.powers.armorStrength} (-{getArmorReductionPercent(state.powers.armorStrength)}%
+            Dmg){' '}
+            {state.powers.armorDescription ? `· ${state.powers.armorDescription}` : '· Unarmored'}
           </span>
           <span className="stat-k">Immunities</span>
           <span className="stat-v">

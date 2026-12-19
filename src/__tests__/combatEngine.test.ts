@@ -2,11 +2,16 @@ import { describe, expect, it } from 'vitest';
 import { createInitialGameState } from '../engine/initialState';
 import { purchasePower } from '../engine/powerSystem';
 import {
+  applyArmorMitigation,
   buildPostDefeatChoices,
   evaluateHitQuality,
+  getArmorReductionPercent,
   getAvailableCombatActions,
+  getDeterministicVarianceFactor,
   getEffectiveEnemyAgility,
   getEffectiveEnemyArmor,
+  getEffectiveRayDamage,
+  getEffectiveSpeedFlurryDamage,
   getPlayerAccuracyBonus,
   getPlayerDodgeScore,
   resolveCombatTurn,
@@ -257,11 +262,11 @@ describe('Turn-Based Tactical Combat Engine', () => {
       defeatSceneId: 'loss',
     });
 
-    expect(getEffectiveEnemyAgility(combat)).toBe(20);
+    expect(getEffectiveEnemyAgility(combat)).toBe(19);
     combat.enemySlowedRounds = 2;
-    expect(getEffectiveEnemyAgility(combat)).toBe(10);
+    expect(getEffectiveEnemyAgility(combat)).toBe(9);
     combat.enemyStunnedRounds = 1;
-    expect(getEffectiveEnemyAgility(combat)).toBe(5);
+    expect(getEffectiveEnemyAgility(combat)).toBe(4);
 
     expect(getEffectiveEnemyArmor(combat)).toBe(10);
     combat.enemyWeakPointFound = true;
@@ -480,18 +485,18 @@ describe('Turn-Based Tactical Combat Engine', () => {
     );
   });
 
-  it('scales ALL enemy combat stats across all 7 difficulty tiers (0.80x to 2.0x)', () => {
+  it('scales enemy HP/Offense (statMultiplier) and Defense/Accuracy (defenseMultiplier) cleanly across all 7 difficulty tiers', () => {
     const expectedFactors = [
-      ['ridiculously_easy', 0.8],
-      ['very_easy', 0.85],
-      ['easy', 0.92],
-      ['normal', 1.0],
-      ['hard', 1.35],
-      ['very_hard', 1.8],
-      ['impossible', 2.0],
+      ['ridiculously_easy', 0.8, 0.8],
+      ['very_easy', 0.85, 0.85],
+      ['easy', 0.92, 0.92],
+      ['normal', 1.0, 1.0],
+      ['hard', 1.25, 1.15],
+      ['very_hard', 1.5, 1.25],
+      ['impossible', 1.7, 1.35],
     ] as const;
 
-    for (const [difficulty, mult] of expectedFactors) {
+    for (const [difficulty, statMult, defMult] of expectedFactors) {
       const state = createInitialGameState();
       state.difficulty = difficulty;
       const combat = startCombatEncounter(state, {
@@ -500,13 +505,13 @@ describe('Turn-Based Tactical Combat Engine', () => {
         defeatSceneId: 'loss',
       });
 
-      expect(combat.enemyMaxHp).toBe(Math.round(90 * mult));
-      expect(combat.enemyArmor).toBe(Math.round(10 * mult));
-      expect(combat.enemyStrength).toBe(Math.round(20 * mult));
-      expect(combat.enemyAgility).toBe(Math.round(20 * mult));
-      expect(combat.enemyFighting).toBe(Math.round(24 * mult));
-      expect(combat.enemyPsyche).toBe(Math.round(24 * mult));
-      expect(combat.enemyRangedDamage).toBe(Math.round(20 * mult));
+      expect(combat.enemyMaxHp).toBe(Math.round(96 * statMult));
+      expect(combat.enemyStrength).toBe(Math.round(20 * statMult));
+      expect(combat.enemyRangedDamage).toBe(Math.round(19 * statMult));
+      expect(combat.enemyArmor).toBe(Math.round(10 * defMult));
+      expect(combat.enemyAgility).toBe(Math.round(19 * defMult));
+      expect(combat.enemyFighting).toBe(Math.round(22 * defMult));
+      expect(combat.enemyPsyche).toBe(Math.round(22 * defMult));
     }
   });
 
@@ -675,6 +680,9 @@ describe('Turn-Based Tactical Combat Engine', () => {
       s.alignment.trueAlignment = align;
       s.civilian.alias = 'Vanguard';
       s.attributes.strength = 45;
+      s.attributes.endurance = 30;
+      s.maxHp = 120;
+      s.hp = 120;
       s.skills.fighting = 60;
       const combat = startCombatEncounter(s, {
         enemyId: align === 'hero' ? 'rail_lookout' : align === 'vigilante' ? 'pit_champion' : 'serrano_sweeper',
@@ -687,5 +695,166 @@ describe('Turn-Based Tactical Combat Engine', () => {
       const res = resolveCombatTurn(s, 'attack_unarmed');
       expect(['ongoing', 'victory']).toContain(res.status);
     }
+  });
+
+  it('uses diminishing-returns percentage armor reduction (never 0 on non-immune hits) and deterministic ±10% variance', () => {
+    expect(getArmorReductionPercent(0)).toBe(0);
+    expect(getArmorReductionPercent(10)).toBe(28);
+    expect(getArmorReductionPercent(20)).toBe(43);
+    expect(getArmorReductionPercent(30)).toBe(54);
+    expect(getArmorReductionPercent(40)).toBe(61);
+
+    // Even heavy Armor 40 still takes reduced chip damage instead of binary 0
+    expect(applyArmorMitigation(26, 40)).toBe(10);
+    expect(applyArmorMitigation(14, 30)).toBe(7);
+    expect(applyArmorMitigation(2, 40)).toBe(1);
+
+    // Deterministic variance stays strictly in [0.90, 1.10] and is repeatable
+    const v1 = getDeterministicVarianceFactor('sledge_kovac:1:physical');
+    const v2 = getDeterministicVarianceFactor('sledge_kovac:1:physical');
+    expect(v1).toBe(v2);
+    expect(v1).toBeGreaterThanOrEqual(0.9);
+    expect(v1).toBeLessThanOrEqual(1.1);
+
+    // In live combat: Armor 30 reduces Sledge's hit substantially while still taking >0 damage
+    const tank = createInitialGameState();
+    tank.powerOrigin = 'earth';
+    tank.heroPointsRemaining = 300;
+    purchasePower(tank, 'end_30');
+    purchasePower(tank, 'metallic_skin_30');
+    const hpBefore = tank.hp;
+    startCombatEncounter(tank, {
+      enemyId: 'sledge_kovac',
+      victorySceneId: 'win',
+      defeatSceneId: 'loss',
+    });
+    resolveCombatTurn(tank, 'attack_unarmed');
+    expect(tank.hp).toBeLessThan(hpBefore);
+    expect(hpBefore - tank.hp).toBeLessThan(20);
+  });
+
+  it('enforces Stun & Invisibility cooldowns (preventing infinite loops) and restores cooldowns on Time Rewind', () => {
+    const s = createInitialGameState();
+    s.allForOneUnlocked = true;
+    s.heroPointsRemaining = 1000;
+    s.attributes.endurance = 50;
+    s.maxHp = 200;
+    s.hp = 200;
+    s.skills.fighting = 40;
+    purchasePower(s, 'stun_tornado');
+    purchasePower(s, 'invisibility');
+    purchasePower(s, 'time_rewind');
+
+    startCombatEncounter(s, {
+      enemyId: 'serrano_sweeper',
+      victorySceneId: 'win',
+      defeatSceneId: 'loss',
+    });
+
+    // 1. Cast Stun (2r stun, sets 4r total cooldown -> ticks to 3r at end of round 1)
+    expect(resolveCombatTurn(s, 'use_stun').status).toBe('ongoing');
+    expect(s.activeCombat?.enemyStunnedRounds).toBe(1); // 2 set, 1 consumed on R1 enemy skip
+    expect(s.activeCombat?.stunCooldownRounds).toBe(3);
+
+    // Round 2: Enemy finishes stun; end-of-round ticks stunCooldownRounds -> 2
+    expect(resolveCombatTurn(s, 'attack_unarmed').status).toBe('ongoing');
+    expect(s.activeCombat?.enemyStunnedRounds).toBe(0);
+    expect(s.activeCombat?.stunCooldownRounds).toBe(2);
+
+    // Round 3: Trying to re-stun immediately is REJECTED by cooldown!
+    const stunOnCd = resolveCombatTurn(s, 'use_stun');
+    expect(stunOnCd.status).toBe('rejected');
+
+    // 2. Test Invisibility cooldown + Time Rewind rollback
+    expect(resolveCombatTurn(s, 'activate_invisibility').status).toBe('ongoing');
+    expect(s.activeCombat?.invisibleActive).toBe(true);
+
+    // Attack breaks invis -> sets invisibilityCooldownRounds = 2, end-of-round ticks -> 1
+    expect(resolveCombatTurn(s, 'attack_unarmed').status).toBe('ongoing');
+    expect(s.activeCombat?.invisibleActive).toBe(false);
+    expect(s.activeCombat?.invisibilityCooldownRounds).toBe(1);
+
+    // Immediate re-cloak is REJECTED by cooldown!
+    expect(resolveCombatTurn(s, 'activate_invisibility').status).toBe('rejected');
+
+    // Time Rewind restores invisibleActive = true and invisibilityCooldownRounds = 0!
+    expect(resolveCombatTurn(s, 'use_time_rewind').status).toBe('ongoing');
+    expect(s.activeCombat?.invisibleActive).toBe(true);
+    expect(s.activeCombat?.invisibilityCooldownRounds).toBe(0);
+  });
+
+  it('rebalances Speed Flurry (AGI-scaled), Supernova (180 Dmg, 15% recoil, 50% armor pen), Ray scaling, Vampiric 45% heal, and Normal 300-pt archetypes vs. Sledge', () => {
+    // 1. Speedster AGI-scaled Speed Flurry + Supernova 180 Dmg / 15% recoil
+    const speedster = createInitialGameState();
+    speedster.powerOrigin = 'air';
+    speedster.heroPointsRemaining = 300;
+    speedster.skills.fighting = 25;
+    purchasePower(speedster, 'agi_30'); // 60 pts -> AGI 38
+    purchasePower(speedster, 'speed_x4'); // 120 pts
+    purchasePower(speedster, 'end_20'); // 30 pts -> 112 HP
+    purchasePower(speedster, 'force_field_20'); // 30 pts
+    expect(getEffectiveSpeedFlurryDamage(speedster)).toBe(Math.round(38 * 0.85 + 4 * 10)); // 72!
+
+    startCombatEncounter(speedster, {
+      enemyId: 'sledge_kovac',
+      victorySceneId: 'win',
+      defeatSceneId: 'loss',
+    });
+    let speedRounds = 0;
+    let speedOutcome: ReturnType<typeof resolveCombatTurn> = { status: 'ongoing' };
+    while (speedOutcome.status === 'ongoing' && speedRounds < 10) {
+      speedOutcome = resolveCombatTurn(speedster, 'attack_speed_flurry');
+      speedRounds += 1;
+    }
+    expect(speedOutcome.status).toBe('victory');
+    expect(speedRounds).toBeGreaterThanOrEqual(2);
+    expect(speedRounds).toBeLessThanOrEqual(6);
+
+    // 2. Fire Blaster (300 pts) with Pyrokinesis scales cleanly without Marksmanship investment
+    const blaster = createInitialGameState();
+    blaster.powerOrigin = 'fire';
+    blaster.heroPointsRemaining = 300;
+    purchasePower(blaster, 'agi_20'); // 30 pts -> AGI 28
+    purchasePower(blaster, 'end_20'); // 30 pts -> 112 HP
+    purchasePower(blaster, 'pyrokinesis'); // 75 pts (50 base + AGI/PSY scaling)
+    purchasePower(blaster, 'psy_20'); // 30 pts -> PSY 28
+    expect(getEffectiveRayDamage(blaster)).toBeGreaterThan(50);
+
+    startCombatEncounter(blaster, {
+      enemyId: 'sledge_kovac',
+      victorySceneId: 'win',
+      defeatSceneId: 'loss',
+    });
+    let blastRounds = 0;
+    let blastOutcome: ReturnType<typeof resolveCombatTurn> = { status: 'ongoing' };
+    while (blastOutcome.status === 'ongoing' && blastRounds < 10) {
+      blastOutcome = resolveCombatTurn(blaster, 'attack_ray');
+      blastRounds += 1;
+    }
+    expect(blastOutcome.status).toBe('victory');
+    expect(blastRounds).toBeGreaterThanOrEqual(2);
+    expect(blastRounds).toBeLessThanOrEqual(6);
+
+    // 3. Supernova Blast: 180 base Dmg, 15% HP recoil (not 25%)
+    const nova = createInitialGameState();
+    nova.powerOrigin = 'fire';
+    nova.heroPointsRemaining = 400;
+    nova.attributes.endurance = 25;
+    nova.maxHp = 100;
+    nova.hp = 100;
+    nova.skills.marksmanship = 35;
+    purchasePower(nova, 'supernova_blast');
+    expect(nova.powers.superRayDamage).toBe(180);
+
+    startCombatEncounter(nova, {
+      enemyId: 'ines_arc_suit',
+      victorySceneId: 'win',
+      defeatSceneId: 'loss',
+    });
+    expect(resolveCombatTurn(nova, 'charge_super_ray').status).toBe('ongoing');
+    const hpBeforeDetonate = nova.hp;
+    const detRes = resolveCombatTurn(nova, 'attack_super_ray');
+    expect(detRes.status).toBe('victory'); // 180+ w/ 50% armor pen obliterates Ines!
+    expect(hpBeforeDetonate - nova.hp).toBe(Math.max(4, Math.floor(hpBeforeDetonate * 0.15)));
   });
 });

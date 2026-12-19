@@ -3,8 +3,10 @@ import { AnimatePresence, motion } from 'motion/react';
 import type { GameState } from '../types/gameState';
 import type { SceneNode } from '../types/scene';
 import {
+  getArmorReductionPercent,
   getAvailableCombatActions,
   getDifficultyCombatProfile,
+  getEffectiveEnemyArmor,
   type CombatActionId,
 } from '../engine/combat';
 import {
@@ -49,6 +51,9 @@ export const CombatView: React.FC<CombatViewProps> = ({
   const scaleLabel = `${diffProfile.statMultiplier.toFixed(2).replace(/\.00$/, '.0')}x`;
   const playerPct = Math.max(0, Math.min(100, Math.round((state.hp / state.maxHp) * 100)));
   const enemyPct = Math.max(0, Math.min(100, Math.round((combat.enemyHp / combat.enemyMaxHp) * 100)));
+  const playerArmorPct = getArmorReductionPercent(state.powers.armorStrength);
+  const effEnemyArmor = getEffectiveEnemyArmor(combat);
+  const enemyArmorPct = getArmorReductionPercent(effEnemyArmor);
   const heading =
     typeof scene.heading === 'function' ? scene.heading(state) : scene.heading;
 
@@ -66,7 +71,8 @@ export const CombatView: React.FC<CombatViewProps> = ({
         <div>
           <div className="combat-card-title">{state.civilian.alias} (You)</div>
           <div className="combat-card-meta">
-            HP: {state.hp}/{state.maxHp} · Armor: {state.powers.armorStrength}
+            HP: {state.hp}/{state.maxHp} · Armor: {state.powers.armorStrength} (-{playerArmorPct}%
+            Dmg)
           </div>
           <div className="hp-bar-track" aria-label={`Your health ${playerPct}%`}>
             <motion.div
@@ -80,6 +86,11 @@ export const CombatView: React.FC<CombatViewProps> = ({
             <AnimatePresence mode="popLayout" initial={false}>
               {combat.berserkActive && <StatusPill key="berserk">Berserk (2x STR)</StatusPill>}
               {combat.invisibleActive && <StatusPill key="invisible">Unseen (+Ambush)</StatusPill>}
+              {!combat.invisibleActive && (combat.invisibilityCooldownRounds ?? 0) > 0 && (
+                <StatusPill key="invis-cd">
+                  Stealth CD ({combat.invisibilityCooldownRounds}r)
+                </StatusPill>
+              )}
               {combat.superRayCharged && (
                 <StatusPill key="superray">Super Ray Charged!</StatusPill>
               )}
@@ -102,8 +113,8 @@ export const CombatView: React.FC<CombatViewProps> = ({
           <div className="combat-card-meta">
             HP: {combat.enemyHp}/{combat.enemyMaxHp} · Armor:{' '}
             {combat.enemyWeakPointFound
-              ? `${Math.floor(combat.enemyArmor / 2)} (Weak Point!)`
-              : combat.enemyArmor}{' '}
+              ? `${effEnemyArmor} (-${enemyArmorPct}% · Weak Point!)`
+              : `${effEnemyArmor} (-${enemyArmorPct}%)`}{' '}
             · STR: {combat.enemyStrength} · AGI: {combat.enemyAgility} · PSY: {combat.enemyPsyche}
           </div>
           <div className="hp-bar-track" aria-label={`${combat.enemyName} health ${enemyPct}%`}>
@@ -124,6 +135,9 @@ export const CombatView: React.FC<CombatViewProps> = ({
               )}
               {combat.enemyStunnedRounds > 0 && (
                 <StatusPill key="stunned">Stunned ({combat.enemyStunnedRounds}r)</StatusPill>
+              )}
+              {combat.enemyStunnedRounds === 0 && (combat.stunCooldownRounds ?? 0) > 0 && (
+                <StatusPill key="stun-cd">Stun Braced ({combat.stunCooldownRounds}r)</StatusPill>
               )}
               {combat.enemySlowedRounds > 0 && (
                 <StatusPill key="slowed">Slowed ({combat.enemySlowedRounds}r)</StatusPill>

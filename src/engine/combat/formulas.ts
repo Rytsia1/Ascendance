@@ -3,7 +3,10 @@ import { getPronouns } from '../stats';
 import type { HitQuality } from './types';
 
 export interface DifficultyCombatProfile {
+  /** Scales enemy maxHp, strength, and rangedDamage. */
   statMultiplier: number;
+  /** Gentler scaling for enemy armor, agility, fighting, and psyche so Hard+ stays fair and hittable. */
+  defenseMultiplier: number;
   parleyThreshold: number;
   stunHitFactor: number;
   debuffDurationPenalty: number;
@@ -18,6 +21,7 @@ export interface DifficultyCombatProfile {
 export const DIFFICULTY_COMBAT_PROFILES: Record<DifficultyId, DifficultyCombatProfile> = {
   ridiculously_easy: {
     statMultiplier: 0.8,
+    defenseMultiplier: 0.8,
     parleyThreshold: 80,
     stunHitFactor: 0.65,
     debuffDurationPenalty: 0,
@@ -30,6 +34,7 @@ export const DIFFICULTY_COMBAT_PROFILES: Record<DifficultyId, DifficultyCombatPr
   },
   very_easy: {
     statMultiplier: 0.85,
+    defenseMultiplier: 0.85,
     parleyThreshold: 85,
     stunHitFactor: 0.7,
     debuffDurationPenalty: 0,
@@ -42,6 +47,7 @@ export const DIFFICULTY_COMBAT_PROFILES: Record<DifficultyId, DifficultyCombatPr
   },
   easy: {
     statMultiplier: 0.92,
+    defenseMultiplier: 0.92,
     parleyThreshold: 90,
     stunHitFactor: 0.72,
     debuffDurationPenalty: 0,
@@ -54,6 +60,7 @@ export const DIFFICULTY_COMBAT_PROFILES: Record<DifficultyId, DifficultyCombatPr
   },
   normal: {
     statMultiplier: 1.0,
+    defenseMultiplier: 1.0,
     parleyThreshold: 95,
     stunHitFactor: 0.75,
     debuffDurationPenalty: 0,
@@ -65,7 +72,8 @@ export const DIFFICULTY_COMBAT_PROFILES: Record<DifficultyId, DifficultyCombatPr
     threatNote: 'Baseline 1.00x enemy stats and standard tactics.',
   },
   hard: {
-    statMultiplier: 1.35,
+    statMultiplier: 1.25,
+    defenseMultiplier: 1.15,
     parleyThreshold: 105,
     stunHitFactor: 0.85,
     debuffDurationPenalty: 0,
@@ -74,10 +82,11 @@ export const DIFFICULTY_COMBAT_PROFILES: Record<DifficultyId, DifficultyCombatPr
     heavyStrikeMultiplier: 1.15,
     dodgeFullFactor: 1.5,
     dodgeGlancingFactor: 1.0,
-    threatNote: 'Enemies at 1.35x stats, adaptive AI, heavy strikes every 3rd round, harder parley.',
+    threatNote: 'Enemies at 1.25x HP/Offense (1.15x Defense), adaptive AI, heavy strikes every 3rd round.',
   },
   very_hard: {
-    statMultiplier: 1.8,
+    statMultiplier: 1.5,
+    defenseMultiplier: 1.25,
     parleyThreshold: 115,
     stunHitFactor: 0.95,
     debuffDurationPenalty: 1,
@@ -86,10 +95,11 @@ export const DIFFICULTY_COMBAT_PROFILES: Record<DifficultyId, DifficultyCombatPr
     heavyStrikeMultiplier: 1.2,
     dodgeFullFactor: 1.55,
     dodgeGlancingFactor: 1.05,
-    threatNote: 'Enemies at 1.80x stats, adaptive AI, heavy strikes every 2nd round, -1r debuff duration.',
+    threatNote: 'Enemies at 1.50x HP/Offense (1.25x Defense), adaptive AI, heavy strikes every 2nd round, -1r debuffs.',
   },
   impossible: {
-    statMultiplier: 2.0,
+    statMultiplier: 1.7,
+    defenseMultiplier: 1.35,
     parleyThreshold: 125,
     stunHitFactor: 1.0,
     debuffDurationPenalty: 1,
@@ -98,7 +108,7 @@ export const DIFFICULTY_COMBAT_PROFILES: Record<DifficultyId, DifficultyCombatPr
     heavyStrikeMultiplier: 1.25,
     dodgeFullFactor: 1.6,
     dodgeGlancingFactor: 1.1,
-    threatNote: 'Enemies at 2.00x stats, ruthless AI, +25% heavy strikes every 2nd round, high debuff & parley resistance.',
+    threatNote: 'Enemies at 1.70x HP/Offense (1.35x Defense), ruthless AI, +25% heavy strikes every 2nd round.',
   },
 };
 
@@ -128,6 +138,38 @@ export function scaleEnemyStat(
 export function getScaledDebuffRounds(baseRounds: number, difficulty: DifficultyId): number {
   const penalty = getDifficultyCombatProfile(difficulty).debuffDurationPenalty;
   return Math.max(1, baseRounds - penalty);
+}
+
+/** Diminishing-returns percentage armor mitigation: armor / (armor + 26), capped at 70%. */
+export function getArmorReductionFraction(armor: number): number {
+  if (armor <= 0) return 0;
+  return Math.min(0.7, armor / (armor + 26));
+}
+
+/** Rounded integer percentage (0..70) for display in CombatView, Power Forge, and Stats. */
+export function getArmorReductionPercent(armor: number): number {
+  return Math.round(getArmorReductionFraction(armor) * 100);
+}
+
+/** Applies percentage armor reduction, guaranteeing at least 1 damage on any non-immune hit. */
+export function applyArmorMitigation(rawDamage: number, armor: number): number {
+  if (rawDamage <= 0) return 0;
+  const reduction = getArmorReductionFraction(armor);
+  return Math.max(1, Math.round(rawDamage * (1 - reduction)));
+}
+
+/**
+ * Deterministic ±10% combat variance multiplier in [0.90, 1.10].
+ * Keeps exchanges feeling organic across rounds while remaining 100% reproducible for Time Rewind and unit tests.
+ */
+export function getDeterministicVarianceFactor(seedKey: string): number {
+  let hash = 2166136261;
+  for (let i = 0; i < seedKey.length; i++) {
+    hash ^= seedKey.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  const bucket = (hash >>> 0) % 21; // 0..20
+  return 0.9 + bucket * 0.01; // 0.90 .. 1.10
 }
 
 export function getEffectiveEnemyAgility(combat: ActiveCombatState): number {
@@ -177,6 +219,55 @@ export function getPlayerAccuracyBonus(state: GameState, combat: ActiveCombatSta
   );
 }
 
+/** Shared helper for Speed Flurry base damage (scales with Agility + Speed Multiplier). */
+export function getEffectiveSpeedFlurryDamage(state: GameState): number {
+  return Math.round(state.attributes.agility * 0.85 + state.powers.speedMultiplier * 10);
+}
+
+/** Shared helper for Ranged Ray accuracy score (origin-appropriate attribute or Marksmanship). */
+export function getEffectiveRayAccuracy(
+  state: GameState,
+  accBonus: number,
+  extraBonus = 6,
+): number {
+  const rayType = state.powers.rayType;
+  const base =
+    rayType === 'mental'
+      ? Math.max(state.skills.marksmanship, state.attributes.psyche)
+      : state.powerOrigin === 'inventor' || rayType === 'kinetic' || rayType === 'explosive'
+        ? Math.max(
+            state.skills.marksmanship,
+            Math.round(state.attributes.intelligence * 0.7 + state.skills.marksmanship * 0.4),
+          )
+        : Math.max(
+            state.skills.marksmanship,
+            Math.round((state.attributes.psyche + state.attributes.agility) * 0.55),
+          );
+  return base + accBonus + extraBonus;
+}
+
+/** Shared helper for Ranged Ray base damage (light scaling with relevant origin attribute). */
+export function getEffectiveRayDamage(state: GameState): number {
+  const base = state.powers.rayDamage;
+  if (base <= 0) return 0;
+  const rayType = state.powers.rayType;
+  const attrBonus =
+    rayType === 'mental'
+      ? Math.round(state.attributes.psyche * 0.25)
+      : state.powerOrigin === 'inventor' || rayType === 'kinetic' || rayType === 'explosive'
+        ? Math.round(state.attributes.intelligence * 0.2)
+        : Math.round(Math.max(state.attributes.psyche, state.attributes.agility) * 0.15);
+  return base + attrBonus;
+}
+
+/** Shared helper for Super / AoE Ray base damage (light attribute scaling). */
+export function getEffectiveSuperRayDamage(state: GameState): number {
+  const base = state.powers.superRayDamage;
+  if (base <= 0) return 0;
+  const attrBonus = Math.round(Math.max(state.attributes.psyche, state.attributes.agility) * 0.15);
+  return base + attrBonus;
+}
+
 export function applyDamageToEnemy(
   combat: ActiveCombatState,
   rawDamage: number,
@@ -186,6 +277,7 @@ export function applyDamageToEnemy(
   hitText: string,
   partialText: string,
   missText: string,
+  options?: { armorPenetrationFraction?: number; varianceKey?: string },
 ): number {
   const ep = getPronouns(combat.enemyPronouns);
   if (hitQuality === 'miss') {
@@ -198,15 +290,15 @@ export function applyDamageToEnemy(
     );
     return 0;
   }
-  const effectiveArmor = getEffectiveEnemyArmor(combat);
-  const scaled = hitQuality === 'full' ? rawDamage : Math.floor(rawDamage / 2);
-  const net = Math.max(0, scaled - effectiveArmor);
-  if (net <= 0) {
-    log.push(
-      `${hitQuality === 'full' ? hitText : partialText} However, ${ep.poss} ${combat.enemyArmorDescription} completely absorbs the impact!`,
-    );
-    return 0;
-  }
+  const baseArmor = getEffectiveEnemyArmor(combat);
+  const pen = options?.armorPenetrationFraction ?? 0;
+  const effectiveArmor = pen > 0 ? Math.floor(baseArmor * (1 - pen)) : baseArmor;
+  const variance = getDeterministicVarianceFactor(
+    options?.varianceKey ?? `${combat.enemyId}:${combat.round}:${damageType}:${rawDamage}`,
+  );
+  const variedRaw = Math.max(1, Math.round(rawDamage * variance));
+  const scaled = hitQuality === 'full' ? variedRaw : Math.max(1, Math.floor(variedRaw / 2));
+  const net = applyArmorMitigation(scaled, effectiveArmor);
   combat.enemyHp = Math.max(0, combat.enemyHp - net);
   log.push(
     `${hitQuality === 'full' ? hitText : partialText} (${net} damage dealt; ${combat.enemyName} HP: ${combat.enemyHp}/${combat.enemyMaxHp}).`,

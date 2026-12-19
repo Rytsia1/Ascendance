@@ -1,7 +1,13 @@
 import type { GameState } from '../../types/gameState';
 import { getEffectiveRangedWeaponBonus, hasCraftedBowArrows } from '../../data/gear';
 import { getPronouns } from '../stats';
-import { getDifficultyCombatProfile, getScaledDebuffRounds } from './formulas';
+import {
+  getDifficultyCombatProfile,
+  getEffectiveRayDamage,
+  getEffectiveSpeedFlurryDamage,
+  getEffectiveSuperRayDamage,
+  getScaledDebuffRounds,
+} from './formulas';
 import {
   isCombatActionId,
   type CombatActionId,
@@ -60,7 +66,7 @@ export function getAvailableCombatActions(state: GameState): CombatActionOption[
     actions.push({
       id: 'attack_speed_flurry',
       label: `Blur around ${ep.obj} at x${p.speedMultiplier} speed and unleash a rapid punch barrage.`,
-      hint: `Speed · Dmg ${Math.round(state.attributes.strength * 0.75 + p.speedMultiplier * 8)}`,
+      hint: `Speed · Dmg ${getEffectiveSpeedFlurryDamage(state)} · AGI/Fighting vs AGI`,
     });
   }
 
@@ -86,26 +92,33 @@ export function getAvailableCombatActions(state: GameState): CombatActionOption[
 
   // 4. Energy / Elemental Ray
   if (p.rayName) {
+    const rayStatTag =
+      p.rayType === 'mental'
+        ? 'PSY / Marksmanship'
+        : state.powerOrigin === 'inventor' || p.rayType === 'kinetic' || p.rayType === 'explosive'
+          ? 'INT / Marksmanship'
+          : 'Elemental / Marksmanship';
     actions.push({
       id: 'attack_ray',
       label: `Unleash your ${p.rayName} toward ${c.enemyName}.`,
-      hint: `Ray · Dmg ${p.rayDamage} · Marksmanship vs AGI`,
+      hint: `Ray · Dmg ${getEffectiveRayDamage(state)} · ${rayStatTag} vs AGI`,
     });
   }
 
   // 5. Super / AoE Ray (with optional Charge turn)
   if (p.superRayName) {
+    const effSuperDmg = getEffectiveSuperRayDamage(state);
     if (p.superRayRequiresCharge && !c.superRayCharged) {
       actions.push({
         id: 'charge_super_ray',
         label: `Channel catastrophic energy to charge your ${p.superRayName}.`,
-        hint: `Prepare 1 turn (leaves opening, then Dmg ${p.superRayDamage})`,
+        hint: `Prepare 1 turn (then Dmg ${effSuperDmg}, 50% Armor Pen)`,
       });
     } else {
       actions.push({
         id: 'attack_super_ray',
         label: `Detonate your ${p.superRayName} at full intensity!`,
-        hint: `Super Ray · Dmg ${p.superRayDamage}${p.superRayRecoil ? ' (25% HP recoil)' : ''}`,
+        hint: `Super Ray · Dmg ${effSuperDmg}${p.superRayRequiresCharge ? ' · 50% Armor Pen' : ''}${p.superRayRecoil ? ' (15% HP recoil)' : ''}`,
       });
     }
   }
@@ -115,7 +128,7 @@ export function getAvailableCombatActions(state: GameState): CombatActionOption[
     actions.push({
       id: 'attack_tk_throw',
       label: `Rip nearby debris from the ground and hurl it telekinetically at ${ep.obj}.`,
-      hint: `Psychic · Dmg ${Math.round(state.attributes.psyche * 0.7 + 12)} · (Marksmanship+PSY)/2`,
+      hint: `Psychic · Dmg ${Math.round(state.attributes.psyche * 0.85 + 14)} · PSY vs AGI`,
     });
   }
 
@@ -124,14 +137,14 @@ export function getAvailableCombatActions(state: GameState): CombatActionOption[
     actions.push({
       id: 'attack_vampiric_touch',
       label: `Grab ${ep.obj} with your ${p.vampiricTouchName} to drain vitality.`,
-      hint: `Drain Melee · Dmg ${p.vampiricTouchDamage} + Heal`,
+      hint: `Drain Melee · Dmg ${p.vampiricTouchDamage} + 45% Heal`,
     });
   }
   if (p.vampiricRayName) {
     actions.push({
       id: 'attack_vampiric_ray',
       label: `Siphon ${ep.poss} life force with your ${p.vampiricRayName}.`,
-      hint: `Drain Ray · Dmg ${p.vampiricRayDamage} + Heal`,
+      hint: `Drain Ray · Dmg ${p.vampiricRayDamage} + 45% Heal`,
     });
   }
 
@@ -144,10 +157,19 @@ export function getAvailableCombatActions(state: GameState): CombatActionOption[
   const parleyTarget = getDifficultyCombatProfile(state.difficulty).parleyThreshold;
 
   if (p.stunName && c.enemyStunnedRounds === 0) {
+    const stunCd = c.stunCooldownRounds ?? 0;
     actions.push({
       id: 'use_stun',
       label: `Immobilize ${c.enemyName} using your ${p.stunName}.`,
-      hint: `Control · Stuns opponent for ${stunRounds} ${stunRounds === 1 ? 'round' : 'rounds'}`,
+      hint:
+        stunCd > 0
+          ? `Cooldown · ${stunCd} ${stunCd === 1 ? 'round' : 'rounds'} remaining`
+          : `Control · Stuns opponent for ${stunRounds} ${stunRounds === 1 ? 'round' : 'rounds'} (2r CD after recovery)`,
+      disabled: stunCd > 0,
+      disabledReason:
+        stunCd > 0
+          ? `${c.enemyName} is braced against another stun (${stunCd}r cooldown).`
+          : undefined,
     });
   }
   if (p.slowName && c.enemySlowedRounds === 0) {
@@ -223,10 +245,19 @@ export function getAvailableCombatActions(state: GameState): CombatActionOption[
     });
   }
   if (p.invisibilityName && !c.invisibleActive) {
+    const invisCd = c.invisibilityCooldownRounds ?? 0;
     actions.push({
       id: 'activate_invisibility',
       label: `Activate ${p.invisibilityName} to vanish from ${ep.poss} sight and set up an ambush.`,
-      hint: 'Stealth · Evade this round + bonus accuracy next strike',
+      hint:
+        invisCd > 0
+          ? `Cooldown · ${invisCd} ${invisCd === 1 ? 'round' : 'rounds'} remaining`
+          : 'Stealth · Evade this round + ambush accuracy (2r CD after strike)',
+      disabled: invisCd > 0,
+      disabledReason:
+        invisCd > 0
+          ? `${p.invisibilityName} is recharging (${invisCd}r cooldown).`
+          : undefined,
     });
   }
   if (p.hasWeakPoint && !c.enemyWeakPointFound) {
