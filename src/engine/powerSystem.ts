@@ -4,6 +4,7 @@ import type {
   DifficultyId,
   FamilyMemberId,
   GameState,
+  InventorMode,
   PowerCategory,
   Skills,
 } from '../types/gameState';
@@ -222,38 +223,74 @@ export function applyCheatCode(state: GameState, rawInput: string): { ok: boolea
     case 'strengthofgoliath':
       settings.attributes.strength += 20;
       break;
+    case 'stoneofstrength':
+      settings.attributes.strength += 50;
+      break;
     case 'agilityofaspider':
       settings.attributes.agility += 20;
+      break;
+    case 'stoneofagility':
+      settings.attributes.agility += 10;
       break;
     case 'enduranceofabear':
       settings.attributes.endurance += 20;
       break;
+    case 'stoneofendurance':
+      settings.attributes.endurance += 10;
+      break;
     case 'intelligenceofnewton':
       settings.attributes.intelligence += 20;
+      break;
+    case 'stoneofintelligence':
+      settings.attributes.intelligence += 10;
       break;
     case 'psycheofstubborness':
       settings.attributes.psyche += 20;
       break;
+    case 'stoneofpsyche':
+      settings.attributes.psyche += 10;
+      break;
     case 'ultimatefighter':
       settings.skills.fighting += 50;
+      break;
+    case 'greatfighter':
+      settings.skills.fighting += 40;
       break;
     case 'bullseye':
       settings.skills.marksmanship += 50;
       break;
+    case 'thehawk':
+      settings.skills.marksmanship += 40;
+      break;
     case 'greatengineer':
       settings.skills.engineering += 50;
+      break;
+    case 'brunel':
+      settings.skills.engineering += 40;
       break;
     case 'giftoflife':
       settings.skills.firstAid += 50;
       break;
+    case 'giftofaid':
+      settings.skills.firstAid += 40;
+      break;
     case 'pulishertitle':
       settings.skills.journalism += 50;
+      break;
+    case 'greatjournalist':
+      settings.skills.journalism += 40;
       break;
     case 'superlawyer':
       settings.skills.law += 50;
       break;
+    case 'lawyer':
+      settings.skills.law += 40;
+      break;
     case 'friendswithall':
       settings.relationshipBoost += 25;
+      break;
+    case 'likedbyall':
+      settings.relationshipBoost += 30;
       break;
     case 'lovedbyall':
       settings.relationshipBoost += 45;
@@ -273,7 +310,75 @@ export function isPowerAllowedByOrigin(state: GameState, power: PowerDefinition)
   if (!state.powerOrigin) return power.category === 'other';
   const originDef = ORIGIN_BY_ID[state.powerOrigin];
   if (!originDef) return false;
-  return originDef.allowedPowers.includes(power.id);
+  if (!originDef.allowedPowers.includes(power.id)) return false;
+  if (state.powerOrigin === 'inventor' && power.inventorModeRequired) {
+    const activeMode: InventorMode = state.powers.inventorMode ?? 'powered_suit';
+    if (activeMode !== power.inventorModeRequired) return false;
+  }
+  return true;
+}
+
+export function applyInventorMode(
+  state: GameState,
+  mode: InventorMode,
+  preForgeSnapshot?: GameState | null,
+): string {
+  const prevMode = state.powers.inventorMode ?? 'powered_suit';
+  const hasIncompatiblePurchases = state.powers.purchasedIds.some((id) => {
+    const p = POWER_BY_ID[id];
+    if (!p) return false;
+    if (
+      mode === 'costume_gadgets' &&
+      (p.inventorModeRequired === 'powered_suit' || p.requiresArmorSuit)
+    ) {
+      return true;
+    }
+    if (mode === 'powered_suit' && p.inventorModeRequired === 'costume_gadgets') {
+      return true;
+    }
+    return false;
+  });
+
+  if (hasIncompatiblePurchases && preForgeSnapshot) {
+    const restored = structuredClone(preForgeSnapshot);
+    Object.assign(state, restored);
+  }
+
+  state.powers.inventorMode = mode;
+  if (mode === 'powered_suit') {
+    state.powers.hasArmorSuit = true;
+    if (state.powers.armorStrength < 10) {
+      state.powers.armorStrength = 10;
+      state.powers.armorDescription = 'portable exo-frame Mk.I';
+    }
+    const labels = state.powers.craftedPowerLabels ?? [];
+    if (!labels.includes('Portable Exo-Frame Mk.I (Armor 10)')) {
+      state.powers.craftedPowerLabels = [...labels, 'Portable Exo-Frame Mk.I (Armor 10)'];
+    }
+    return prevMode === mode
+      ? 'Powered Armor Suit active: Portable Exo-Frame Mk.I (Armor 10) ready.'
+      : 'Switched to Powered Armor Suit: free Portable Exo-Frame Mk.I (Armor 10) online and suit/targeting upgrades unlocked.';
+  }
+
+  state.powers.hasArmorSuit = false;
+  if (state.powers.armorDescription === 'portable exo-frame Mk.I') {
+    state.powers.armorStrength = 0;
+    state.powers.armorDescription = '';
+  }
+  state.powers.craftedPowerLabels = (state.powers.craftedPowerLabels ?? []).filter(
+    (l) => l !== 'Portable Exo-Frame Mk.I (Armor 10)',
+  );
+  return prevMode === mode
+    ? 'Costume-Integrated Gadgets active: reinforced costume weave & force-field emitters unlocked.'
+    : 'Switched to Costume-Integrated Gadgets: reinforced costume weave & force-field emitters unlocked.';
+}
+
+export function applyAnimalForm(state: GameState, form: string | null): string {
+  const cleaned = form ? form.trim() : '';
+  state.powers.animalForm = cleaned || null;
+  return cleaned
+    ? `Animal transformation form set to ${cleaned}.`
+    : 'Animal appearance set to Human Only (primal powers remain active without shifting shape).';
 }
 
 export function getPowerEligibility(

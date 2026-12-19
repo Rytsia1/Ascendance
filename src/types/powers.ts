@@ -1,4 +1,4 @@
-import type { GameState, PowerCategory, PowerOriginId } from './gameState';
+import type { GameState, InventorMode, PowerCategory, PowerOriginId } from './gameState';
 
 export interface PowerOriginDefinition {
   id: PowerOriginId;
@@ -46,6 +46,7 @@ export interface PowerDefinition {
   minIntelligence?: number;
   requiresArmorSuit?: boolean;
   inventorOnly?: boolean;
+  inventorModeRequired?: InventorMode;
   nonInventorOnly?: boolean;
   summary: string;
   mechanicNote?: string;

@@ -9,8 +9,10 @@ import {
   EVERYDAY_CLOTHES_OPTIONS,
   EYE_COLOR_OPTIONS,
   FACE_OPTIONS,
+  FACIAL_HAIR_OPTIONS,
   HAIR_COLOR_OPTIONS,
   HAIR_STYLE_OPTIONS,
+  HEADWEAR_OPTIONS,
   HEIGHT_OPTIONS,
   formatAppearanceSummary,
   formatEthnicity,
@@ -104,6 +106,13 @@ export const CharacterCreatorView: React.FC<CharacterCreatorViewProps> = ({
     onSubmitCustomization((working) => {
       working.civilian.appearance = { ...effectiveAppearance };
       working.civilian.civilianLook = effectiveAppearance.everydayClothes;
+      if (
+        effectiveAppearance.headwear &&
+        effectiveAppearance.headwear !== 'None' &&
+        !working.inventory.includes(effectiveAppearance.headwear)
+      ) {
+        working.inventory.push(effectiveAppearance.headwear);
+      }
     }, cfg.nextSceneId);
   };
 
@@ -247,6 +256,20 @@ export const CharacterCreatorView: React.FC<CharacterCreatorViewProps> = ({
             options={EYE_COLOR_OPTIONS}
             selected={appearance.eyeColor}
             onSelect={(v) => setAppearance((p) => ({ ...p, eyeColor: v }))}
+          />
+
+          <PillGroup
+            label="Facial Hair (Optional)"
+            options={FACIAL_HAIR_OPTIONS}
+            selected={appearance.facialHair ?? 'Clean-shaven / none'}
+            onSelect={(v) => setAppearance((p) => ({ ...p, facialHair: v }))}
+          />
+
+          <PillGroup
+            label="Civilian Headwear / Eyewear (Adds to Inventory)"
+            options={HEADWEAR_OPTIONS}
+            selected={appearance.headwear ?? 'None'}
+            onSelect={(v) => setAppearance((p) => ({ ...p, headwear: v }))}
           />
 
           <PillGroup

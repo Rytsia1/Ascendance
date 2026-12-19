@@ -8,6 +8,7 @@ import { BookIndexView } from './components/BookIndexView';
 import { TextInputStep } from './components/TextInputStep';
 import { CheatChecklistView } from './components/CheatChecklistView';
 import { CharacterCreatorView } from './components/CharacterCreatorView';
+import { CostumeBuilderView } from './components/CostumeBuilderView';
 import { PowerForgeView } from './components/PowerForgeView';
 import { CombatView } from './components/CombatView';
 import { StatsView } from './components/StatsView';
@@ -34,6 +35,8 @@ const StoryStage: React.FC = () => {
     applyCheatConfiguration,
     navigateToScene,
     buyPower,
+    setInventorBuildMode,
+    setAnimalTransformation,
     resetPowers,
     finishForge,
     combatAction,
@@ -102,6 +105,18 @@ const StoryStage: React.FC = () => {
       />
     );
   }
+  if (activeScene.mode === 'costume_builder') {
+    return (
+      <CostumeBuilderView
+        key={activeScene.id}
+        scene={activeScene}
+        state={gameState}
+        onConfirmCostume={(updater, nextId) =>
+          void submitCharacterCustomization(updater, nextId)
+        }
+      />
+    );
+  }
   if (activeScene.mode === 'power_forge') {
     return (
       <PowerForgeView
@@ -109,6 +124,8 @@ const StoryStage: React.FC = () => {
         scene={activeScene}
         state={gameState}
         onBuyPower={buyPower}
+        onSetInventorMode={setInventorBuildMode}
+        onSetAnimalForm={setAnimalTransformation}
         onResetPowers={resetPowers}
         onFinishForge={() => void finishForge()}
       />

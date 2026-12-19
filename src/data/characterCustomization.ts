@@ -86,6 +86,24 @@ export const EVERYDAY_CLOTHES_OPTIONS: readonly string[] = [
   'Practical clinic pullover, cargo pants & trainers',
 ] as const;
 
+export const FACIAL_HAIR_OPTIONS: readonly string[] = [
+  'Clean-shaven / none',
+  'Light stubble',
+  'Neat goatee',
+  'Moustache',
+  'Trimmed beard',
+  'Full beard',
+] as const;
+
+export const HEADWEAR_OPTIONS: readonly string[] = [
+  'None',
+  'Knit beanie',
+  'Worn baseball cap',
+  'Sunglasses',
+  'Classic flat cap',
+  'Wide-brim hat',
+] as const;
+
 export function formatEthnicity(list: string[], custom?: string): string {
   const cleanedCustom = custom?.trim();
   if (cleanedCustom) {
@@ -113,7 +131,15 @@ export function formatAppearanceSummary(a: CharacterAppearance): string {
     a.distinguishingMark && a.distinguishingMark !== 'None'
       ? `, with ${a.distinguishingMark.toLowerCase()}`
       : '';
-  return `${a.height}, ${a.bodyBuild.toLowerCase()} build, ${a.face.toLowerCase()} face, ${hairPart}, and ${a.eyeColor.toLowerCase()} eyes${markPart}.`;
+  const facialPart =
+    a.facialHair && a.facialHair !== 'Clean-shaven / none'
+      ? `, ${a.facialHair.toLowerCase()}`
+      : '';
+  const headPart =
+    a.headwear && a.headwear !== 'None'
+      ? `, often wearing a ${a.headwear.toLowerCase()}`
+      : '';
+  return `${a.height}, ${a.bodyBuild.toLowerCase()} build, ${a.face.toLowerCase()} face, ${hairPart}, and ${a.eyeColor.toLowerCase()} eyes${facialPart}${markPart}${headPart}.`;
 }
 
 export function pickRandomAppearance(): CharacterAppearance {
@@ -127,5 +153,7 @@ export function pickRandomAppearance(): CharacterAppearance {
     eyeColor: pick(EYE_COLOR_OPTIONS),
     distinguishingMark: pick(DISTINGUISHING_MARK_OPTIONS),
     everydayClothes: pick(EVERYDAY_CLOTHES_OPTIONS),
+    facialHair: pick(FACIAL_HAIR_OPTIONS),
+    headwear: pick(HEADWEAR_OPTIONS),
   };
 }

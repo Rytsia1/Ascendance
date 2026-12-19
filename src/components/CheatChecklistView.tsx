@@ -10,7 +10,7 @@ import {
   summarizeCheatSettings,
 } from '../data/cheats';
 import { cloneGameState, createDefaultCheatSettings } from '../engine/initialState';
-import { applyCheatSettings, getDifficultyConfig } from '../engine/powerSystem';
+import { applyCheatCode, applyCheatSettings, getDifficultyConfig } from '../engine/powerSystem';
 import { MotionButton, SceneStage } from './motion/MotionPrimitives';
 
 interface CheatChecklistViewProps {
@@ -166,6 +166,8 @@ export const CheatChecklistView: React.FC<CheatChecklistViewProps> = ({
   const [draft, setDraft] = useState<CheatSettings>(() =>
     sanitizeCheatSettings(state.cheatSettings ?? createDefaultCheatSettings()),
   );
+  const [codeInput, setCodeInput] = useState<string>('');
+  const [codeFeedback, setCodeFeedback] = useState<string | null>(null);
 
   const activeSummary = useMemo(() => summarizeCheatSettings(draft), [draft]);
 
@@ -174,6 +176,17 @@ export const CheatChecklistView: React.FC<CheatChecklistViewProps> = ({
     applyCheatSettings(working, draft);
     return working;
   }, [state, draft]);
+
+  const handleApplySecretCode = () => {
+    const working = cloneGameState(state);
+    applyCheatSettings(working, draft);
+    const res = applyCheatCode(working, codeInput);
+    setCodeFeedback(res.message);
+    if (res.ok && working.cheatSettings) {
+      setDraft(sanitizeCheatSettings(working.cheatSettings));
+      setCodeInput('');
+    }
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -212,6 +225,50 @@ export const CheatChecklistView: React.FC<CheatChecklistViewProps> = ({
             Reset All
           </MotionButton>
         </div>
+
+        {/* 0. Secret Cheat Code Console */}
+        <section className="cheat-section" aria-labelledby="cheat-sec-console">
+          <h2 id="cheat-sec-console" className="cheat-section-title">
+            <span className="cheat-md-hash" aria-hidden="true">
+              ##
+            </span>{' '}
+            Secret Cheat Code Console
+          </h2>
+          <p className="topbar-subtitle" style={{ marginBottom: '0.5rem' }}>
+            Enter classic secret codes (e.g. <code>AllForOne</code>, <code>megabooster</code>,{' '}
+            <code>stoneofstrength</code>, <code>touchedbymidas</code>, <code>likedbyall</code>) or
+            adjust any slider below.
+          </p>
+          <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
+            <input
+              type="text"
+              className="text-input"
+              style={{ flex: '1 1 220px' }}
+              placeholder="Type a secret cheat code..."
+              value={codeInput}
+              onChange={(e) => setCodeInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  handleApplySecretCode();
+                }
+              }}
+            />
+            <MotionButton
+              type="button"
+              className="btn"
+              disabled={codeInput.trim().length === 0}
+              onClick={handleApplySecretCode}
+            >
+              Redeem Code
+            </MotionButton>
+          </div>
+          {codeFeedback && (
+            <p className="topbar-subtitle" style={{ marginTop: '0.4rem' }}>
+              {codeFeedback}
+            </p>
+          )}
+        </section>
 
         {/* 1. Markdown-style Boolean Toggles */}
         <section className="cheat-section" aria-labelledby="cheat-sec-toggles">
@@ -389,12 +446,13 @@ export const CheatChecklistView: React.FC<CheatChecklistViewProps> = ({
           </div>
           {activeSummary.length > 0 ? (
             <div className="cheat-preview-note">
-              Active cheats: {activeSummary.join(' · ')}. Note: difficulty-prestige achievements
-              (such as Hard-Knocks Survivor) require starting without cheats.
+              Active cheats: {activeSummary.join(' · ')}. Cheats are 100% penalty-free — every
+              difficulty tier and achievement remains unlocked.
             </div>
           ) : (
             <div className="cheat-preview-note">
-              Clean run: all achievements—including Hard-Knocks Survivor—remain eligible.
+              No cheats active. You can enable any cheat freely at any time with zero difficulty or
+              achievement penalties.
             </div>
           )}
         </div>

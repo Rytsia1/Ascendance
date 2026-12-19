@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import type { GameState, PowerCategory } from '../types/gameState';
+import type { GameState, InventorMode, PowerCategory } from '../types/gameState';
 import type { SceneNode } from '../types/scene';
 import { ORIGIN_BY_ID } from '../data/origins';
 import { getPowersForCategory } from '../engine/powerSystem';
@@ -24,10 +24,22 @@ const CATEGORY_TABS: Array<{ id: PowerCategory; label: string }> = [
   { id: 'other', label: 'Background & Wealth' },
 ];
 
+const ANIMAL_FORM_PRESETS: Array<{ id: string | null; label: string }> = [
+  { id: null, label: 'Human Only' },
+  { id: 'human-wolf', label: 'Human-Wolf' },
+  { id: 'human-cat', label: 'Human-Cat' },
+  { id: 'human-snake', label: 'Human-Snake' },
+  { id: 'human-bird', label: 'Human-Bird' },
+  { id: 'human-shark', label: 'Human-Shark' },
+  { id: 'human-ferret', label: 'Human-Ferret' },
+];
+
 interface PowerForgeViewProps {
   scene: SceneNode;
   state: GameState;
   onBuyPower: (powerId: string) => void;
+  onSetInventorMode?: (mode: InventorMode) => void;
+  onSetAnimalForm?: (form: string | null) => void;
   onResetPowers: () => void;
   onFinishForge: () => void;
 }
@@ -36,15 +48,19 @@ export const PowerForgeView: React.FC<PowerForgeViewProps> = ({
   scene,
   state,
   onBuyPower,
+  onSetInventorMode,
+  onSetAnimalForm,
   onResetPowers,
   onFinishForge,
 }) => {
   const [activeCat, setActiveCat] = useState<PowerCategory>(
     state.powerOrigin === 'inventor' ? 'attributes' : 'movement',
   );
+  const [customAnimalInput, setCustomAnimalInput] = useState<string>('');
 
   const originName = state.powerOrigin ? ORIGIN_BY_ID[state.powerOrigin]?.name : 'Unassigned';
   const items = getPowersForCategory(state, activeCat);
+  const inventorMode: InventorMode = state.powers.inventorMode ?? 'powered_suit';
 
   return (
     <SceneStage>
@@ -92,6 +108,79 @@ export const PowerForgeView: React.FC<PowerForgeViewProps> = ({
           </MotionButton>
         </div>
       </div>
+
+      {state.powerOrigin === 'inventor' && onSetInventorMode && (
+        <div className="stats-section" style={{ marginBottom: '0.9rem' }}>
+          <h3 style={{ marginBottom: '0.4rem' }}>Inventor Build Architecture</h3>
+          <p className="topbar-subtitle" style={{ marginBottom: '0.6rem' }}>
+            Choose whether to fight inside a wearable Powered Exo-Armor Suit (includes free Portable
+            Exo-Frame Mk.I · Armor 10 &amp; unlocks Targeting HUDs) or weave compact Gadgets &amp;
+            Force-Field emitters into a lighter street costume.
+          </p>
+          <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+            <MotionButton
+              className={`btn ${inventorMode === 'powered_suit' ? 'btn-primary' : ''}`}
+              onClick={() => onSetInventorMode('powered_suit')}
+            >
+              Powered Armor Suit {inventorMode === 'powered_suit' ? '(Active)' : ''}
+            </MotionButton>
+            <MotionButton
+              className={`btn ${inventorMode === 'costume_gadgets' ? 'btn-primary' : ''}`}
+              onClick={() => onSetInventorMode('costume_gadgets')}
+            >
+              Costume-Integrated Gadgets {inventorMode === 'costume_gadgets' ? '(Active)' : ''}
+            </MotionButton>
+          </div>
+        </div>
+      )}
+
+      {state.powerOrigin === 'animal' && onSetAnimalForm && (
+        <div className="stats-section" style={{ marginBottom: '0.9rem' }}>
+          <h3 style={{ marginBottom: '0.4rem' }}>
+            Primal Transformation Form:{' '}
+            <span style={{ fontWeight: 500 }}>{state.powers.animalForm ?? 'Human Only'}</span>
+          </h3>
+          <p className="topbar-subtitle" style={{ marginBottom: '0.6rem' }}>
+            Decide whether your Magliblirium awakening lets you shift into a humanoid animal form in
+            action, or keep a fully human silhouette.
+          </p>
+          <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap', marginBottom: '0.55rem' }}>
+            {ANIMAL_FORM_PRESETS.map((preset) => {
+              const active = (state.powers.animalForm ?? null) === preset.id;
+              return (
+                <MotionButton
+                  key={preset.label}
+                  className={`btn ${active ? 'btn-primary' : ''}`}
+                  onClick={() => onSetAnimalForm(preset.id)}
+                >
+                  {preset.label}
+                </MotionButton>
+              );
+            })}
+          </div>
+          <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap', alignItems: 'center' }}>
+            <input
+              type="text"
+              className="text-input"
+              style={{ flex: '1 1 200px', padding: '0.4rem 0.65rem' }}
+              placeholder="Or type a custom form (e.g. human-panther, human-owl)..."
+              maxLength={40}
+              value={customAnimalInput}
+              onChange={(e) => setCustomAnimalInput(e.target.value)}
+            />
+            <MotionButton
+              className="btn"
+              disabled={customAnimalInput.trim().length === 0}
+              onClick={() => {
+                onSetAnimalForm(customAnimalInput.trim());
+                setCustomAnimalInput('');
+              }}
+            >
+              Set Custom Form
+            </MotionButton>
+          </div>
+        </div>
+      )}
 
       <div className="tab-strip" role="tablist" aria-label="Power categories">
         {CATEGORY_TABS.map((tab) => (

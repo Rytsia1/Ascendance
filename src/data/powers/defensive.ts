@@ -173,6 +173,7 @@ export const DEFENSIVE_POWERS: PowerDefinition[] = [
     cost: 10,
     exclusiveGroup: 'armor_slot',
     inventorOnly: true,
+    inventorModeRequired: 'powered_suit',
     minIntelligence: 20,
     summary: 'Custom ballistic exo-suit rated against small-caliber rounds.',
     mechanicNote: 'Requires INT 20+. Enables Inventor Armor Targeting & Resistances.',
@@ -189,6 +190,7 @@ export const DEFENSIVE_POWERS: PowerDefinition[] = [
     cost: 30,
     exclusiveGroup: 'armor_slot',
     inventorOnly: true,
+    inventorModeRequired: 'powered_suit',
     minIntelligence: 40,
     summary: 'Reinforced alloy battle suit rated against rifle fire.',
     mechanicNote: 'Requires INT 40+. Enables Inventor Armor Targeting & Resistances.',
@@ -205,6 +207,7 @@ export const DEFENSIVE_POWERS: PowerDefinition[] = [
     cost: 60,
     exclusiveGroup: 'armor_slot',
     inventorOnly: true,
+    inventorModeRequired: 'powered_suit',
     minIntelligence: 50,
     summary: 'Composite titanium-graphene suit rated against machine-gun fire.',
     mechanicNote: 'Requires INT 50+.',
@@ -221,6 +224,7 @@ export const DEFENSIVE_POWERS: PowerDefinition[] = [
     cost: 100,
     exclusiveGroup: 'armor_slot',
     inventorOnly: true,
+    inventorModeRequired: 'powered_suit',
     minIntelligence: 60,
     summary: 'Experimental alloy battle armor rated against heavy artillery.',
     mechanicNote: 'Requires INT 60+.',
@@ -228,6 +232,102 @@ export const DEFENSIVE_POWERS: PowerDefinition[] = [
       s.powers.armorStrength = Math.max(s.powers.armorStrength, 40);
       s.powers.armorDescription = 'Apex Siege power armor';
       s.powers.hasArmorSuit = true;
+    },
+  },
+  {
+    id: 'reinforced_costume_5',
+    name: 'Slash-Weave Costume Lining (Armor 5)',
+    category: 'defensive',
+    cost: 5,
+    exclusiveGroup: 'armor_slot',
+    inventorOnly: true,
+    inventorModeRequired: 'costume_gadgets',
+    minIntelligence: 10,
+    summary: 'Micro-filament lining woven directly into your street costume to turn blades.',
+    mechanicNote: 'Requires INT 10+ · Costume-Integrated Gadgets mode.',
+    apply: (s) => {
+      s.powers.armorStrength = Math.max(s.powers.armorStrength, 5);
+      s.powers.armorDescription = 'slash-weave reinforced costume';
+    },
+  },
+  {
+    id: 'reinforced_costume_10',
+    name: 'Kevlar-Weave Costume (Armor 10)',
+    category: 'defensive',
+    cost: 10,
+    exclusiveGroup: 'armor_slot',
+    inventorOnly: true,
+    inventorModeRequired: 'costume_gadgets',
+    minIntelligence: 20,
+    summary: 'Concealed ballistic fibers stitched throughout your costume to stop small-caliber rounds.',
+    mechanicNote: 'Requires INT 20+ · Costume-Integrated Gadgets mode.',
+    apply: (s) => {
+      s.powers.armorStrength = Math.max(s.powers.armorStrength, 10);
+      s.powers.armorDescription = 'Kevlar-weave costume';
+    },
+  },
+  {
+    id: 'reinforced_costume_20',
+    name: 'Ballistic Nanoweave Costume (Armor 20)',
+    category: 'defensive',
+    cost: 30,
+    exclusiveGroup: 'armor_slot',
+    inventorOnly: true,
+    inventorModeRequired: 'costume_gadgets',
+    minIntelligence: 40,
+    summary: 'Shear-thickening polymer costume armor that stiffens instantly under rifle impact.',
+    mechanicNote: 'Requires INT 40+ · Costume-Integrated Gadgets mode.',
+    apply: (s) => {
+      s.powers.armorStrength = Math.max(s.powers.armorStrength, 20);
+      s.powers.armorDescription = 'ballistic nanoweave costume';
+    },
+  },
+  {
+    id: 'gadget_force_field_10',
+    name: 'Micro Force-Field Emitter (Armor 10)',
+    category: 'defensive',
+    cost: 10,
+    exclusiveGroup: 'armor_slot',
+    inventorOnly: true,
+    inventorModeRequired: 'costume_gadgets',
+    minIntelligence: 40,
+    summary: 'Belt-mounted kinetic emitter projecting a compact defensive shimmer.',
+    mechanicNote: 'Requires INT 40+ · Costume-Integrated Gadgets mode.',
+    apply: (s) => {
+      s.powers.armorStrength = Math.max(s.powers.armorStrength, 10);
+      s.powers.armorDescription = 'micro force-field emitter';
+    },
+  },
+  {
+    id: 'gadget_force_field_20',
+    name: 'Tactical Force-Field Belt (Armor 20)',
+    category: 'defensive',
+    cost: 30,
+    exclusiveGroup: 'armor_slot',
+    inventorOnly: true,
+    inventorModeRequired: 'costume_gadgets',
+    minIntelligence: 50,
+    summary: 'High-draw magnetic field belt that deflects sustained gunfire and energy bolts.',
+    mechanicNote: 'Requires INT 50+ · Costume-Integrated Gadgets mode.',
+    apply: (s) => {
+      s.powers.armorStrength = Math.max(s.powers.armorStrength, 20);
+      s.powers.armorDescription = 'tactical force-field belt';
+    },
+  },
+  {
+    id: 'gadget_force_field_30',
+    name: 'Aegis Field Projector (Armor 30)',
+    category: 'defensive',
+    cost: 60,
+    exclusiveGroup: 'armor_slot',
+    inventorOnly: true,
+    inventorModeRequired: 'costume_gadgets',
+    minIntelligence: 70,
+    summary: 'Miniaturized military-grade barrier harness capable of absorbing heavy ordnance.',
+    mechanicNote: 'Requires INT 70+ · Costume-Integrated Gadgets mode.',
+    apply: (s) => {
+      s.powers.armorStrength = Math.max(s.powers.armorStrength, 30);
+      s.powers.armorDescription = 'Aegis field projector';
     },
   },
   {

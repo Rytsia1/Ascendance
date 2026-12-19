@@ -21,6 +21,7 @@ import {
 import { commitInitialMotivation } from '../engine/alignment';
 import { buyArmoryItem, craftRecipe } from '../engine/hubEngine';
 import { PROLOGUE_SCENES } from '../data/scenes/act1/prologue';
+import { applyCostumeDesign } from '../data/costumeBuilder';
 import { formatEthnicity } from '../data/characterCustomization';
 import type { PowerOriginId } from '../types/gameState';
 
@@ -115,7 +116,6 @@ describe('Ascendance 4-Act Book Integrity, Dynamic Lazy Loading & End-to-End Flo
       'prologue_starting_ranged',
       'prologue_fire_escape',
       'prologue_home',
-      'prologue_costume',
     ];
     for (const sceneId of mechanicalPrologueScenes) {
       const scene = PROLOGUE_SCENES[sceneId];
@@ -418,31 +418,40 @@ describe('Ascendance 4-Act Book Integrity, Dynamic Lazy Loading & End-to-End Flo
     expect(state.civilian.homeType).toBe('cutler_loft');
     expect(state.civilian.monthlyRent).toBe(2200);
     expect(state.money).toBe(moneyBeforeLease - 2200);
+    expect(state.currentSceneId).toBe('prologue_keepsake');
+
+    // Keepsake Box -> Alias -> Modular Costume Builder -> Hollis Street Coda -> Ch.1
+    const watchKeepsake = registry.prologue_keepsake.choices!.find(
+      (c) => c.id === 'keepsake_grandparent_watch',
+    )!;
+    state = await executeChoiceAsync(state, watchKeepsake, false);
+    expect(state.civilian.keepsake).toBe('grandparent_watch');
+    expect(state.inventory).toContain('Mechanical Heirloom Watch');
     expect(state.currentSceneId).toBe('prologue_alias');
 
-    // Alias -> Costume (verify 5 choices including custom costume, then pick no_mask) -> Hollis Street Coda -> Ch.1
     state.civilian.alias = 'Arcforge';
     state = await transitionToSceneAsync(state, 'prologue_costume', false);
-    expect(registry.prologue_costume.choices).toHaveLength(5);
-    const customCostumeOpt = registry.prologue_costume.choices!.find(
-      (c) => c.id === 'costume_custom',
-    )!;
-    expect(customCostumeOpt.nextSceneId).toBe('prologue_costume_custom');
-    const customProbe = createInitialGameState();
-    const customNext = registry.prologue_costume_custom.input!.onSubmit(
-      customProbe,
-      'Matte charcoal trench coat and crimson domino mask',
+    expect(registry.prologue_costume.mode).toBe('costume_builder');
+    applyCostumeDesign(
+      state,
+      {
+        primaryColor: 'Leather Brown',
+        secondaryColor: 'Black',
+        top: 'Reinforced leather jacket',
+        bottom: 'Loose reinforced cargo trousers',
+        footwear: 'Worn leather boots',
+        accessories: ['No Mask (Bare Face)', 'Short Tactical Gloves'],
+        hasGloves: true,
+        hasMask: false,
+        hasCape: false,
+        hasScarf: false,
+      },
+      undefined,
+      'unmasked',
     );
-    expect(customNext).toBe('prologue_coda');
-    expect(customProbe.civilian.costumeSummary).toBe(
-      'Matte charcoal trench coat and crimson domino mask',
-    );
-
-    const noMaskChoice = registry.prologue_costume.choices!.find(
-      (c) => c.id === 'costume_no_mask',
-    )!;
-    state = await executeChoiceAsync(state, noMaskChoice, false);
     expect(state.civilian.unmaskedIdentity).toBe(true);
+    expect(state.civilian.costume?.hasGloves).toBe(true);
+    state = await transitionToSceneAsync(state, 'prologue_coda', false);
     expect(state.currentSceneId).toBe('prologue_coda');
     expect(state.completedChapters).toContain('act1_prologue');
 

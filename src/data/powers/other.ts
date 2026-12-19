@@ -109,6 +109,17 @@ export const OTHER_POWERS: PowerDefinition[] = [
     apply: (s) => addSkill(s, 'marksmanship', 10, false),
   },
   {
+    id: 'bg_wealth_500',
+    name: 'Rainy-Day Stash (+$500)',
+    category: 'other',
+    cost: 5,
+    exclusiveGroup: 'wealth_bg',
+    summary: 'Start with an extra $500 tucked away for rent or street gear.',
+    apply: (s) => {
+      s.money += 500;
+    },
+  },
+  {
     id: 'bg_wealth_1000',
     name: 'Emergency Savings (+$1,000)',
     category: 'other',
@@ -139,6 +150,28 @@ export const OTHER_POWERS: PowerDefinition[] = [
     summary: 'Start with an extra $10,000—enough to fund a workshop or early syndicate.',
     apply: (s) => {
       s.money += 10000;
+    },
+  },
+  {
+    id: 'bg_wealth_25000',
+    name: 'Private Investor Reserve (+$25,000)',
+    category: 'other',
+    cost: 250,
+    exclusiveGroup: 'wealth_bg',
+    summary: 'Start with an extra $25,000 in liquid Fairfield accounts for elite armor and ops.',
+    apply: (s) => {
+      s.money += 25000;
+    },
+  },
+  {
+    id: 'bg_wealth_60000',
+    name: 'Quiet Fortune (+$60,000)',
+    category: 'other',
+    cost: 600,
+    exclusiveGroup: 'wealth_bg',
+    summary: 'Start with an extra $60,000—independent wealth worthy of a masked billionaire.',
+    apply: (s) => {
+      s.money += 60000;
     },
   },
 ];

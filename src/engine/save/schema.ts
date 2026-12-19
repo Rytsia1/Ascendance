@@ -234,8 +234,44 @@ export const WeaponEquipSchema = z.object({
   ammoLabel: z.string().optional(),
 });
 
+export const InventorModeSchema = z.enum(['powered_suit', 'costume_gadgets']);
+
+export const KeepsakeIdSchema = z.enum([
+  'none',
+  'snowboard',
+  'heirloom_blade',
+  'old_revolver',
+  'recurve_bow',
+  'story_notebook',
+  'family_album',
+  'grandparent_watch',
+  'holy_book',
+  'pocket_constitution',
+]);
+
+export const CostumeDesignSchema = z.object({
+  primaryColor: z.string(),
+  secondaryColor: z.string(),
+  top: z.string(),
+  bottom: z.string(),
+  footwear: z.string(),
+  accessories: z.array(z.string()).default([]),
+  hasGloves: z.boolean().default(false),
+  hasMask: z.boolean().default(false),
+  hasCape: z.boolean().default(false),
+  hasScarf: z.boolean().default(false),
+  isCustom: z.boolean().optional(),
+});
+
 export const PowerLoadoutSchema = z.object({
   purchasedIds: z.array(z.string()),
+  inventorMode: InventorModeSchema.optional(),
+  animalForm: z.string().nullable().optional(),
+  targetingComputerTier: z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3)]).optional(),
+  targetingComputerName: z.string().nullable().optional(),
+  sixthSenseKind: z.enum(['water', 'physical', 'mental', 'psychologist']).nullable().optional(),
+  channelRangedSilenced: z.boolean().optional(),
+  craftedPowerLabels: z.array(z.string()).default([]),
   propulsionVerb: z.string(),
   hasFlight: z.boolean(),
   hasWebSling: z.boolean(),
@@ -304,6 +340,8 @@ export const CharacterAppearanceSchema = z.object({
   eyeColor: z.string().default('Dark brown'),
   distinguishingMark: z.string().default('None'),
   everydayClothes: z.string().default('Faded flannel, jeans & scuffed work boots'),
+  facialHair: z.string().optional(),
+  headwear: z.string().optional(),
 });
 
 const DEFAULT_APPEARANCE = {
@@ -333,10 +371,16 @@ export const CivilianSchema = z.object({
   monthlySalary: finiteNumber,
   monthlyRent: finiteNumber,
   rentPaid: z.boolean(),
+  rentArrears: finiteNumber.default(0),
+  baitoJob: z.string().nullable().optional(),
+  clinicVisits: z.number().int().min(0).default(0),
   workProjectName: z.string(),
   workProgress: finiteNumber,
+  costume: CostumeDesignSchema.optional(),
   costumeSummary: z.string(),
   civilianLook: z.string(),
+  keepsake: KeepsakeIdSchema.optional(),
+  keepsakeLabel: z.string().optional(),
   unmaskedIdentity: z.boolean().optional(),
   workStatus: z.enum(['active', 'on_leave']).optional(),
 });
@@ -561,6 +605,7 @@ export const GameStateSchema = z.object({
   flags: z.record(z.string(), z.union([z.boolean(), z.number(), z.string()])).default({}),
   memories: z.array(ChoiceMemoryRecordSchema).default([]),
   unlockedAchievements: z.array(z.string()).default([]),
+  bossVictories: z.record(z.string(), z.array(DifficultySchema)).default({}),
   activeCombat: ActiveCombatSchema.nullable(),
   narrativeFeed: z.array(z.string()).default([]),
 });

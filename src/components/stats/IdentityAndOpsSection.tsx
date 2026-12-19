@@ -133,17 +133,51 @@ export const IdentityAndOpsSection: React.FC<IdentityAndOpsSectionProps> = ({ st
           )}
           <span className="stat-k">Classification</span>
           <span className="stat-v">
-            {state.powerTierLabel} ({originName})
+            {state.powerTierLabel} ({originName}
+            {state.powerOrigin === 'inventor' && state.powers.inventorMode
+              ? ` · ${state.powers.inventorMode === 'powered_suit' ? 'Powered Suit' : 'Costume Gadgets'}`
+              : ''}
+            {state.powerOrigin === 'animal' && state.powers.animalForm
+              ? ` · ${state.powers.animalForm}`
+              : ''}
+            )
           </span>
           <span className="stat-k">Occupation</span>
           <span className="stat-v">
             {state.civilian.occupationLabel} (${state.civilian.monthlySalary}/mo)
+            {state.civilian.workStatus === 'on_leave' ? ' · On Leave' : ''}
           </span>
+          {state.civilian.baitoJob && (
+            <>
+              <span className="stat-k">Part-Time Side Job</span>
+              <span className="stat-v">{state.civilian.baitoJob}</span>
+            </>
+          )}
           <span className="stat-k">Apartment</span>
           <span className="stat-v">
             {state.civilian.apartment} (Rent ${state.civilian.monthlyRent} —{' '}
-            {state.civilian.rentPaid ? 'Paid' : 'Due'})
+            {state.civilian.rentPaid ? 'Paid' : 'Due'}
+            {(state.civilian.rentArrears ?? 0) > 0
+              ? ` · Arrears: $${(state.civilian.rentArrears ?? 0).toLocaleString()}`
+              : ''}
+            )
           </span>
+          {state.civilian.keepsakeLabel && state.civilian.keepsake !== 'none' && (
+            <>
+              <span className="stat-k">Personal Keepsake</span>
+              <span className="stat-v">{state.civilian.keepsakeLabel}</span>
+            </>
+          )}
+          {(state.civilian.clinicVisits ?? 0) > 0 && (
+            <>
+              <span className="stat-k">Night Clinic Record</span>
+              <span className="stat-v">
+                {state.civilian.clinicVisits}{' '}
+                {state.civilian.clinicVisits === 1 ? 'visit' : 'visits'}
+                {state.flags['clinic_police_suspicion'] ? ' (Precinct One scrutiny)' : ''}
+              </span>
+            </>
+          )}
           <span className="stat-k">Work Project</span>
           <span className="stat-v">
             {state.civilian.workProjectName} ({state.civilian.workProgress}%)

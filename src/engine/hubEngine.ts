@@ -86,6 +86,17 @@ export function craftRecipe(state: GameState, recipeId: string): { ok: boolean; 
   state.flags['crafted_item'] = true;
   addSkill(state, 'engineering', 5);
   const detail = recipe.apply(state);
+  const craftedLabels = state.powers.craftedPowerLabels ?? [];
+  const labelMap: Record<string, string> = {
+    craft_ray_amplifier: 'Workshop Focusing Capacitor / Prototype Arc Blaster',
+    craft_flash_disruptor: 'Workshop Arc-Flash Stun Disruptor (Stun)',
+    upgrade_armor_plating: 'Workshop Composite Armor Reinforcement (+8 Armor)',
+    craft_targeting_visor: 'Workshop Ballistic HUD Visor (+15 Marksmanship)',
+  };
+  const label = labelMap[recipe.id];
+  if (label && !craftedLabels.includes(label)) {
+    state.powers.craftedPowerLabels = [...craftedLabels, label];
+  }
   return { ok: true, message: detail };
 }
 

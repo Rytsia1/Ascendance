@@ -1,5 +1,5 @@
 import type { GameState } from '../../../types/gameState';
-import { applyDailyRegen } from '../../../engine/stats';
+import { applyNightlyRecovery } from '../../../engine/stats';
 import { advanceHubEvening } from '../../../engine/hubTime';
 
 export function spendHubSlot(state: GameState, activityKey: string): void {
@@ -7,9 +7,24 @@ export function spendHubSlot(state: GameState, activityKey: string): void {
   if (!state.hubCompletedActivities.includes(activityKey)) {
     state.hubCompletedActivities.push(activityKey);
   }
-  const regened = applyDailyRegen(state);
-  if (regened > 0) {
-    state.narrativeFeed.push(`Passive regeneration mended +${regened} HP.`);
+  const recovery = applyNightlyRecovery(state);
+  if (recovery.note) {
+    state.narrativeFeed.push(recovery.note);
   }
   advanceHubEvening(state, activityKey);
+
+  // If the Hub cycle ends with unpaid rent, roll the missed rent into tracked rent arrears
+  const arrearsKey = `hub_rent_arrears_billed_cycle_${state.hubCycle}`;
+  if (
+    state.hubSlotsRemaining === 0 &&
+    !state.civilian.rentPaid &&
+    !state.flags[arrearsKey] &&
+    !state.flags['hub_freeplay_active']
+  ) {
+    state.flags[arrearsKey] = true;
+    state.civilian.rentArrears = (state.civilian.rentArrears ?? 0) + state.civilian.monthlyRent;
+    state.narrativeFeed.push(
+      `Notice from your landlord: Unpaid rent ($${state.civilian.monthlyRent.toLocaleString()}) rolled into arrears (total owed: $${state.civilian.rentArrears.toLocaleString()}).`,
+    );
+  }
 }

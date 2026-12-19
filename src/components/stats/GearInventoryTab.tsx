@@ -45,6 +45,12 @@ export const GearInventoryTab: React.FC<GearInventoryTabProps> = ({ state }) => 
               </span>
             </>
           )}
+          {state.powers.targetingComputerName && (
+            <>
+              <span className="stat-k">Targeting Computer</span>
+              <span className="stat-v">{state.powers.targetingComputerName}</span>
+            </>
+          )}
           <span className="stat-k">Armor</span>
           <span className="stat-v">
             {state.powers.armorStrength}{' '}
@@ -54,6 +60,29 @@ export const GearInventoryTab: React.FC<GearInventoryTabProps> = ({ state }) => 
           <span className="stat-v">
             {state.powers.immunities.length > 0 ? state.powers.immunities.join(', ') : 'None'}
           </span>
+          <span className="stat-k">Field Costume</span>
+          <span className="stat-v">
+            {state.civilian.costumeSummary}
+            {state.civilian.costume
+              ? ` [${
+                  [
+                    state.civilian.costume.hasGloves ? 'Gloves' : null,
+                    state.civilian.costume.hasMask ? 'Masked' : null,
+                    state.civilian.unmaskedIdentity ? 'Unmasked' : null,
+                    state.civilian.costume.hasCape ? 'Cape' : null,
+                    state.civilian.costume.hasScarf ? 'Scarf' : null,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ') || 'Standard'
+                }]`
+              : ''}
+          </span>
+          {state.civilian.keepsakeLabel && state.civilian.keepsake !== 'none' && (
+            <>
+              <span className="stat-k">Personal Keepsake</span>
+              <span className="stat-v">{state.civilian.keepsakeLabel}</span>
+            </>
+          )}
         </div>
       </section>
 

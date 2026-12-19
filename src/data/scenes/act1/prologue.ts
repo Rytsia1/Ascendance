@@ -21,6 +21,8 @@ import {
   recordAlignmentAction,
 } from '../../../engine/stats';
 import { STARTING_MELEE_WEAPONS, STARTING_RANGED_WEAPONS } from '../../gear';
+import { KEEPSAKE_OPTIONS } from '../../costumeBuilder';
+import { applyInventorMode } from '../../../engine/powerSystem';
 import { recordHiddenMemory } from '../../../engine/memory';
 import {
   getUtilityPowerBeat,
@@ -2145,11 +2147,20 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
       'When you look down, the stone is going. It doesn’t break. It sinks into your skin the way water sinks into dry ground. The honey-colored seam goes first, then the gray. For a second there’s a fine dust caught in the lines of your palm, and then there’s nothing at all. Your hand looks exactly like your hand.',
       `Spend your Hero Points across Movement, Attributes, Defensive, Offensive, Miscellaneous, and Background Abilities to shape ${s.civilian.firstName}’s awakened kit.`,
       s.powerOrigin === 'inventor'
-        ? 'Inventor Tip: High Intelligence (INT 20–60) unlocks stronger exo-armor suits, targeting computers, and arm-mounted weaponry. Invest in INT first.'
+        ? 'Inventor Tip: Choose between Powered Exo-Armor (includes a free Portable Exo-Frame Mk.I) or Costume-Integrated Gadgets below, and invest in Intelligence (INT 20–60) to unlock elite upgrades.'
         : s.allForOneUnlocked
           ? 'AllForOne Active: Powers from all 10 Power Origins are unlocked for your build.'
           : 'You can reset your selections at any time before confirming.',
     ],
+    onEnter: (s) => {
+      if (
+        s.powerOrigin === 'inventor' &&
+        !s.powers.hasArmorSuit &&
+        s.powers.inventorMode !== 'costume_gadgets'
+      ) {
+        applyInventorMode(s, 'powered_suit');
+      }
+    },
     powerForgeNextSceneId: 'prologue_starting_melee',
   },
 
@@ -2805,9 +2816,44 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
           s.money = Math.max(0, s.money - opt.rent);
           s.flags['prologue_home_type'] = homeType;
         },
-        nextSceneId: 'prologue_alias',
+        nextSceneId: 'prologue_keepsake',
       };
     }),
+  },
+
+  prologue_keepsake: {
+    id: 'prologue_keepsake',
+    actNumber: 1,
+    chapterNumber: 0,
+    chapterTitle: 'Prologue: Three Months Later',
+    heading: 'The Box in the Closet',
+    paragraphs: (s) => [
+      `Once the keys to ${s.civilian.apartment} are in your pocket, you unpack the last cardboard box from your old place. At the bottom sits one personal keepsake you refused to leave behind—something from before September, before the shard, before Fairfield started looking at the sky differently.`,
+      'What did you make sure to bring with you?',
+    ],
+    choices: [
+      ...KEEPSAKE_OPTIONS.map((opt) => ({
+        id: `keepsake_${opt.id}`,
+        label: opt.label,
+        effect: (s: GameState) => {
+          s.civilian.keepsake = opt.id;
+          s.civilian.keepsakeLabel = opt.itemLabel;
+          opt.apply(s);
+          s.narrativeFeed.push(opt.storyNote);
+        },
+        nextSceneId: 'prologue_alias',
+      })),
+      {
+        id: 'keepsake_none',
+        label: 'Nothing sentimental—just clean clothes, spare cash, and room to move fast if you ever have to disappear.',
+        effect: (s: GameState) => {
+          s.civilian.keepsake = 'none';
+          s.civilian.keepsakeLabel = 'None (Travel Light)';
+          s.personality.cautious = fairAdd(s.personality.cautious, 4);
+        },
+        nextSceneId: 'prologue_alias',
+      },
+    ],
   },
 
   prologue_alias: {
@@ -2837,89 +2883,16 @@ export const PROLOGUE_SCENES: Record<string, SceneNode> = {
 
   prologue_costume: {
     id: 'prologue_costume',
+    mode: 'costume_builder',
     actNumber: 1,
     chapterNumber: 0,
     chapterTitle: 'Prologue: Three Months Later',
     heading: 'What You Wear Out There',
     paragraphs: (s) => [
-      `${s.civilian.alias}. And when you go out, what do you wear?`,
+      `${s.civilian.alias}. And when you go out into Fairfield’s winter rain, what do you wear?`,
       getCostumeReflectionParagraph(s),
     ],
-    choices: [
-      {
-        id: 'costume_recognizable',
-        label:
-          'Something people will remember. A fitted suit in colors you chose yourself, with a mark on the chest that you drew forty times before you got it right. If you’re going to be seen, you want to be seen clearly.',
-        hint: { kind: 'stat', label: 'Charismatic +10 · Bold +8 · Open +6' },
-        effect: (s) => {
-          s.civilian.costumeSummary =
-            'Fitted suit in chosen colors with a hand-drawn chest mark and clean mask';
-          s.civilian.unmaskedIdentity = false;
-          s.personality.charismatic = fairAdd(s.personality.charismatic, 10);
-          s.personality.arrogant = fairAdd(s.personality.arrogant, 8);
-          s.personality.openness = fairAdd(s.personality.openness, 6);
-        },
-        nextSceneId: 'prologue_coda',
-      },
-      {
-        id: 'costume_anonymous',
-        label:
-          'Something people will forget. Thrift-store layers, a dark hood, and a scarf pulled up to the eyes. If anyone describes you afterward, they’ll be describing half the Old Ward.',
-        hint: { kind: 'stat', label: 'Calculating +10 · Humble +10 · Guarded +10' },
-        effect: (s) => {
-          s.civilian.costumeSummary =
-            'Thrift-store dark layers, pulled hood, and scarf over the lower face';
-          s.civilian.unmaskedIdentity = false;
-          s.personality.cautious = fairAdd(s.personality.cautious, 10);
-          s.personality.arrogant = fairAdd(s.personality.arrogant, -10);
-          s.personality.openness = fairAdd(s.personality.openness, -10);
-        },
-        nextSceneId: 'prologue_coda',
-      },
-      {
-        id: 'costume_intimidating',
-        label:
-          'Something that ends arguments. Dark, armored, with a face that isn’t a face. You want anyone who sees you coming to have already decided not to try.',
-        hint: { kind: 'stat', label: 'Aggressive +12 · Harsh +10 · Guarded +8' },
-        effect: (s) => {
-          s.civilian.costumeSummary = 'Dark armored plating with a featureless visor helm';
-          s.civilian.unmaskedIdentity = false;
-          s.personality.aggressive = fairAdd(s.personality.aggressive, 12);
-          s.personality.kind = fairAdd(s.personality.kind, -10);
-          s.personality.openness = fairAdd(s.personality.openness, -8);
-        },
-        nextSceneId: 'prologue_coda',
-      },
-      {
-        id: 'costume_no_mask',
-        label:
-          'Nothing. No mask. Just your own coat and your own face. If someone wants to know who you are, let them try to do something about it.',
-        hint: { kind: 'stat', label: 'Unmasked Identity · Bold +10 · Impulsive +12 · Open +12' },
-        effect: (s) => {
-          s.civilian.costumeSummary = 'No mask—your own winter coat and your own bare face';
-          s.civilian.unmaskedIdentity = true;
-          s.personality.arrogant = fairAdd(s.personality.arrogant, 10);
-          s.personality.cautious = fairAdd(s.personality.cautious, -12);
-          s.personality.openness = fairAdd(s.personality.openness, 12);
-          recordHiddenMemory(s, {
-            id: 'prologue_costume_no_mask',
-            subject: 'fairfield_streets',
-            category: 'vow',
-            visibility: 'witnessed',
-            sentiment: 'uneasy',
-            sceneId: 'prologue_costume',
-          });
-        },
-        nextSceneId: 'prologue_coda',
-      },
-      {
-        id: 'costume_custom',
-        label:
-          'Something of your own design. You put together your own suit, colors, mask, or coat from scratch.',
-        hint: { kind: 'stat', label: 'Custom Costume · Write Your Own Description' },
-        nextSceneId: 'prologue_costume_custom',
-      },
-    ],
+    costumeBuilderNextSceneId: 'prologue_coda',
   },
 
   prologue_costume_custom: {

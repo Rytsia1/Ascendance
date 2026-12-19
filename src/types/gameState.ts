@@ -233,8 +233,43 @@ export interface WeaponEquip {
   ammoLabel?: string;
 }
 
+export type InventorMode = 'powered_suit' | 'costume_gadgets';
+
+export type KeepsakeId =
+  | 'none'
+  | 'snowboard'
+  | 'heirloom_blade'
+  | 'old_revolver'
+  | 'recurve_bow'
+  | 'story_notebook'
+  | 'family_album'
+  | 'grandparent_watch'
+  | 'holy_book'
+  | 'pocket_constitution';
+
+export interface CostumeDesign {
+  primaryColor: string;
+  secondaryColor: string;
+  top: string;
+  bottom: string;
+  footwear: string;
+  accessories: string[];
+  hasGloves: boolean;
+  hasMask: boolean;
+  hasCape: boolean;
+  hasScarf: boolean;
+  isCustom?: boolean;
+}
+
 export interface PowerLoadout {
   purchasedIds: string[];
+  inventorMode?: InventorMode;
+  animalForm?: string | null;
+  targetingComputerTier?: 0 | 1 | 2 | 3;
+  targetingComputerName?: string | null;
+  sixthSenseKind?: 'water' | 'physical' | 'mental' | 'psychologist' | null;
+  channelRangedSilenced?: boolean;
+  craftedPowerLabels?: string[];
   // Movement
   propulsionVerb: string;
   hasFlight: boolean;
@@ -307,6 +342,8 @@ export interface CharacterAppearance {
   eyeColor: string;
   distinguishingMark: string;
   everydayClothes: string;
+  facialHair?: string;
+  headwear?: string;
 }
 
 export interface CivilianState {
@@ -325,10 +362,16 @@ export interface CivilianState {
   monthlySalary: number;
   monthlyRent: number;
   rentPaid: boolean;
+  rentArrears: number;
+  baitoJob?: string | null;
+  clinicVisits: number;
   workProjectName: string;
   workProgress: number; // 0..100
+  costume?: CostumeDesign;
   costumeSummary: string;
   civilianLook: string;
+  keepsake?: KeepsakeId;
+  keepsakeLabel?: string;
   unmaskedIdentity?: boolean;
   workStatus?: 'active' | 'on_leave';
 }
@@ -553,6 +596,7 @@ export interface GameState {
   flags: Record<string, boolean | number | string>;
   memories: ChoiceMemoryRecord[];
   unlockedAchievements: string[];
+  bossVictories?: Record<string, DifficultyId[]>;
   activeCombat: ActiveCombatState | null;
   narrativeFeed: string[];
 }

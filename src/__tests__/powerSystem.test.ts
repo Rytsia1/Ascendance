@@ -145,7 +145,7 @@ describe('Power System, Origins & Cheat Codes', () => {
     expect(state.skills.fighting).toBe(10);
   });
 
-  it('keeps legacy applyCheatCode working and gates Hard-Knocks Survivor to cheat-free runs', () => {
+  it('keeps legacy applyCheatCode working with zero difficulty or achievement penalties', () => {
     const state = createInitialGameState();
     expect(applyDifficulty(state, 'hard')).toBe(true);
     state.flags['sledge_defeated'] = true;
@@ -153,12 +153,12 @@ describe('Power System, Origins & Cheat Codes', () => {
     const hardAch = ACHIEVEMENTS.find((a) => a.id === 'sledge_hard_victor')!;
     expect(hardAch.check(state)).toBe(true);
 
-    // Activating a cheat keeps Hard difficulty unlocked, but makes Hard-Knocks Survivor ineligible
+    // Activating cheats keeps Hard difficulty AND Hard-Knocks Survivor 100% penalty-free
     const boost = applyCheatCode(state, 'megabooster');
     expect(boost.ok).toBe(true);
     expect(state.difficulty).toBe('hard');
     expect(state.startingHeroPoints).toBe(400);
-    expect(hardAch.check(state)).toBe(false);
+    expect(hardAch.check(state)).toBe(true);
   });
 
   it('enforces single-slot exclusivity for Inventor melee weapons, natural/elemental melee powers, and Inventor mounted ranged systems', () => {

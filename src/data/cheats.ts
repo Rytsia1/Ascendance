@@ -191,12 +191,31 @@ export const CHEAT_CODES: CheatCodeDefinition[] = [
     },
   },
   {
+    code: 'stoneofstrength',
+    description: 'Grants +50 Starting STR.',
+    cheatWeight: 3,
+    apply: (s) => {
+      addAttribute(s, 'strength', 50);
+      return `Titan Shard: STR +50 (now ${s.attributes.strength}).`;
+    },
+  },
+  {
     code: 'agilityofaspider',
     description: 'Grants +20 Starting AGI.',
     cheatWeight: 2,
     apply: (s) => {
       addAttribute(s, 'agility', 20);
       return `Magliblirium Surge: AGI +20 (now ${s.attributes.agility}).`;
+    },
+  },
+  {
+    code: 'stoneofagility',
+    aliases: ['stoneofsgility'],
+    description: 'Grants +10 Starting AGI.',
+    cheatWeight: 1,
+    apply: (s) => {
+      addAttribute(s, 'agility', 10);
+      return `Shard of Reflexes: AGI +10 (now ${s.attributes.agility}).`;
     },
   },
   {
@@ -209,12 +228,30 @@ export const CHEAT_CODES: CheatCodeDefinition[] = [
     },
   },
   {
+    code: 'stoneofendurance',
+    description: 'Grants +10 Starting END (+40 Max HP).',
+    cheatWeight: 1,
+    apply: (s) => {
+      addAttribute(s, 'endurance', 10);
+      return `Shard of Resilience: END +10 (Max HP is now ${s.maxHp}).`;
+    },
+  },
+  {
     code: 'intelligenceofnewton',
     description: 'Grants +20 Starting INT.',
     cheatWeight: 2,
     apply: (s) => {
       addAttribute(s, 'intelligence', 20);
       return `Magliblirium Surge: INT +20 (now ${s.attributes.intelligence}).`;
+    },
+  },
+  {
+    code: 'stoneofintelligence',
+    description: 'Grants +10 Starting INT.',
+    cheatWeight: 1,
+    apply: (s) => {
+      addAttribute(s, 'intelligence', 10);
+      return `Shard of Clarity: INT +10 (now ${s.attributes.intelligence}).`;
     },
   },
   {
@@ -228,12 +265,30 @@ export const CHEAT_CODES: CheatCodeDefinition[] = [
     },
   },
   {
+    code: 'stoneofpsyche',
+    description: 'Grants +10 Starting PSY.',
+    cheatWeight: 1,
+    apply: (s) => {
+      addAttribute(s, 'psyche', 10);
+      return `Shard of Will: PSY +10 (now ${s.attributes.psyche}).`;
+    },
+  },
+  {
     code: 'ultimatefighter',
     description: 'Grants +50 Fighting.',
     cheatWeight: 1,
     apply: (s) => {
       addSkill(s, 'fighting', 50, false);
       return `Combat Mastery: Fighting is now ${s.skills.fighting}.`;
+    },
+  },
+  {
+    code: 'greatfighter',
+    description: 'Grants +40 Fighting.',
+    cheatWeight: 1,
+    apply: (s) => {
+      addSkill(s, 'fighting', 40, false);
+      return `Ring Veteran: Fighting is now ${s.skills.fighting}.`;
     },
   },
   {
@@ -246,6 +301,15 @@ export const CHEAT_CODES: CheatCodeDefinition[] = [
     },
   },
   {
+    code: 'thehawk',
+    description: 'Grants +40 Marksmanship.',
+    cheatWeight: 1,
+    apply: (s) => {
+      addSkill(s, 'marksmanship', 40, false);
+      return `Sharpshooter: Marksmanship is now ${s.skills.marksmanship}.`;
+    },
+  },
+  {
     code: 'greatengineer',
     description: 'Grants +50 Engineering.',
     cheatWeight: 1,
@@ -255,12 +319,30 @@ export const CHEAT_CODES: CheatCodeDefinition[] = [
     },
   },
   {
+    code: 'brunel',
+    description: 'Grants +40 Engineering.',
+    cheatWeight: 1,
+    apply: (s) => {
+      addSkill(s, 'engineering', 40, false);
+      return `Chief Designer: Engineering is now ${s.skills.engineering}.`;
+    },
+  },
+  {
     code: 'giftoflife',
     description: 'Grants +50 First Aid.',
     cheatWeight: 1,
     apply: (s) => {
       addSkill(s, 'firstAid', 50, false);
       return `Field Surgeon: First Aid is now ${s.skills.firstAid}.`;
+    },
+  },
+  {
+    code: 'giftofaid',
+    description: 'Grants +40 First Aid.',
+    cheatWeight: 1,
+    apply: (s) => {
+      addSkill(s, 'firstAid', 40, false);
+      return `Trauma Medic: First Aid is now ${s.skills.firstAid}.`;
     },
   },
   {
@@ -274,6 +356,15 @@ export const CHEAT_CODES: CheatCodeDefinition[] = [
     },
   },
   {
+    code: 'greatjournalist',
+    description: 'Grants +40 Journalism.',
+    cheatWeight: 1,
+    apply: (s) => {
+      addSkill(s, 'journalism', 40, false);
+      return `Front-Page Reporter: Journalism is now ${s.skills.journalism}.`;
+    },
+  },
+  {
     code: 'superlawyer',
     description: 'Grants +50 Law.',
     cheatWeight: 1,
@@ -283,12 +374,30 @@ export const CHEAT_CODES: CheatCodeDefinition[] = [
     },
   },
   {
+    code: 'lawyer',
+    description: 'Grants +40 Law.',
+    cheatWeight: 1,
+    apply: (s) => {
+      addSkill(s, 'law', 40, false);
+      return `Trial Counsel: Law is now ${s.skills.law}.`;
+    },
+  },
+  {
     code: 'friendswithall',
     description: 'Boosts all starting family & Fairfield City relationships (+25%).',
     cheatWeight: 1,
     apply: (s) => {
       boostAllRelationships(s, 25);
       return 'Warm Presence: your family and contacts across Fairfield City start closer to you.';
+    },
+  },
+  {
+    code: 'likedbyall',
+    description: 'Boosts all starting family & Fairfield City relationships (+30%).',
+    cheatWeight: 1,
+    apply: (s) => {
+      boostAllRelationships(s, 30);
+      return 'Popular Figure: your family and Fairfield contacts start notably warmer toward you.';
     },
   },
   {

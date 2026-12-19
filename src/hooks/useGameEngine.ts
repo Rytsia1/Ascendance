@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { CheatSettings, GameState } from '../types/gameState';
+import type { CheatSettings, GameState, InventorMode } from '../types/gameState';
 import type { ChoiceOption } from '../types/scene';
 import { KNOWN_SCENE_IDS, ensureSceneLoaded, getLoadedScene } from '../data/scenes';
 import { cloneGameState, createInitialGameState } from '../engine/initialState';
@@ -9,7 +9,12 @@ import {
   isSceneUndoLocked,
   transitionToSceneAsync,
 } from '../engine/storyEngine';
-import { applyCheatSettings, purchasePower } from '../engine/powerSystem';
+import {
+  applyAnimalForm,
+  applyCheatSettings,
+  applyInventorMode,
+  purchasePower,
+} from '../engine/powerSystem';
 import { resolveCombatTurn, type CombatActionId } from '../engine/combat';
 import { clearAutoSave, loadAutoSaveResult, saveAutoSave } from '../engine/saveManager';
 
@@ -180,6 +185,28 @@ export function useGameEngine(onResetUiPanel?: () => void) {
     [gameState, isTransitioning, commitTransitionHistory],
   );
 
+  const setInventorBuildMode = useCallback(
+    (mode: InventorMode) => {
+      const working = cloneGameState(gameState);
+      const msg = applyInventorMode(working, mode, preForgeSnapshotRef.current);
+      working.narrativeFeed = [msg];
+      saveAutoSave(working);
+      setGameState(working);
+    },
+    [gameState],
+  );
+
+  const setAnimalTransformation = useCallback(
+    (form: string | null) => {
+      const working = cloneGameState(gameState);
+      const msg = applyAnimalForm(working, form);
+      working.narrativeFeed = [msg];
+      saveAutoSave(working);
+      setGameState(working);
+    },
+    [gameState],
+  );
+
   const buyPower = useCallback(
     (powerId: string) => {
       const working = cloneGameState(gameState);
@@ -309,6 +336,8 @@ export function useGameEngine(onResetUiPanel?: () => void) {
     applyCheatConfiguration,
     navigateToScene,
     buyPower,
+    setInventorBuildMode,
+    setAnimalTransformation,
     resetPowers,
     finishForge,
     combatAction,

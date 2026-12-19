@@ -113,6 +113,20 @@ export const OFFENSIVE_RANGED_POWERS: PowerDefinition[] = [
     },
   },
   {
+    id: 'dark_light_bolt',
+    name: 'Dark Light Bolt (Dmg: 50)',
+    category: 'offensive',
+    cost: 75,
+    isDlcVariant: true,
+    exclusiveGroup: 'ray_slot',
+    summary: 'Discharge inverted photonic spears that sear flesh while extinguishing ambient glare.',
+    apply: (s) => {
+      s.powers.rayName = 'dark light bolt';
+      s.powers.rayType = 'darkness';
+      s.powers.rayDamage = 50;
+    },
+  },
+  {
     id: 'light_bolt',
     name: 'Pure Light Bolt (Dmg: 50)',
     category: 'offensive',
@@ -219,6 +233,51 @@ export const OFFENSIVE_RANGED_POWERS: PowerDefinition[] = [
       s.powers.rayName = 'arm-mounted Gauss rifle';
       s.powers.rayType = 'kinetic';
       s.powers.rayDamage = 30;
+    },
+  },
+  {
+    id: 'inventor_light_laser',
+    name: 'Light Laser Carbine (Dmg: 30)',
+    category: 'offensive',
+    cost: 30,
+    exclusiveGroup: 'ray_slot',
+    inventorOnly: true,
+    minIntelligence: 30,
+    summary: 'Compact coherent-beam emitter calibrated for pinpoint mid-range fire.',
+    apply: (s) => {
+      s.powers.rayName = 'light laser gun';
+      s.powers.rayType = 'light';
+      s.powers.rayDamage = 30;
+    },
+  },
+  {
+    id: 'inventor_plasma_rifle',
+    name: 'Plasma Rifle (Dmg: 40)',
+    category: 'offensive',
+    cost: 60,
+    exclusiveGroup: 'ray_slot',
+    inventorOnly: true,
+    minIntelligence: 40,
+    summary: 'Superheated magnetic-bottle rifle firing searing bolts of ionized plasma.',
+    apply: (s) => {
+      s.powers.rayName = 'plasma rifle';
+      s.powers.rayType = 'plasma';
+      s.powers.rayDamage = 40;
+    },
+  },
+  {
+    id: 'inventor_heavy_plasma',
+    name: 'Heavy Plasma Rifle (Dmg: 50)',
+    category: 'offensive',
+    cost: 75,
+    exclusiveGroup: 'ray_slot',
+    inventorOnly: true,
+    minIntelligence: 50,
+    summary: 'Overcharged dual-coil plasma rifle built to punch through armored barricades.',
+    apply: (s) => {
+      s.powers.rayName = 'heavy plasma rifle';
+      s.powers.rayType = 'plasma';
+      s.powers.rayDamage = 50;
     },
   },
   {
@@ -516,6 +575,19 @@ export const OFFENSIVE_RANGED_POWERS: PowerDefinition[] = [
       s.powers.stunName = 'stun grenades';
     },
   },
+  {
+    id: 'inventor_blinding_spray',
+    name: 'Optical Flash & Blinding Spray (Stun)',
+    category: 'offensive',
+    cost: 50,
+    exclusiveGroup: 'stun_slot',
+    inventorOnly: true,
+    minIntelligence: 40,
+    summary: 'Wrist-mounted aerosol & strobe unit that blinds and disorients targets in close quarters.',
+    apply: (s) => {
+      s.powers.stunName = 'blinding spray';
+    },
+  },
   // Inventor Targeting Computers
   {
     id: 'targeting_1',
@@ -529,6 +601,8 @@ export const OFFENSIVE_RANGED_POWERS: PowerDefinition[] = [
     summary: 'Ballistic telemetry overlay integrated into your armor visor.',
     apply: (s) => {
       addSkill(s, 'marksmanship', 20, false);
+      s.powers.targetingComputerTier = 1;
+      s.powers.targetingComputerName = 'Rudimentary Targeting HUD (+20 Mksm)';
     },
   },
   {
@@ -543,6 +617,8 @@ export const OFFENSIVE_RANGED_POWERS: PowerDefinition[] = [
     summary: 'Tracks fast-moving metahumans and auto-compensates for recoil.',
     apply: (s) => {
       addSkill(s, 'marksmanship', 40, false);
+      s.powers.targetingComputerTier = 2;
+      s.powers.targetingComputerName = 'Predictive Targeting Computer (+40 Mksm)';
     },
   },
   {
@@ -557,6 +633,8 @@ export const OFFENSIVE_RANGED_POWERS: PowerDefinition[] = [
     summary: 'Near-infallible targeting AI wired directly to your suit weapons.',
     apply: (s) => {
       addSkill(s, 'marksmanship', 60, false);
+      s.powers.targetingComputerTier = 3;
+      s.powers.targetingComputerName = 'Quantum Lock-On Suite (+60 Mksm)';
     },
   },
 ];

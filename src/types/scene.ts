@@ -78,6 +78,7 @@ export type SceneMode =
   | 'input'
   | 'cheat_checklist'
   | 'character_creator'
+  | 'costume_builder'
   | 'power_forge'
   | 'combat'
   | 'checkpoint'
@@ -104,6 +105,7 @@ export interface SceneNode {
   cheatChecklistNextSceneId?: string;
   characterCreator?: CharacterCreatorConfig;
   powerForgeNextSceneId?: string;
+  costumeBuilderNextSceneId?: string;
   combat?: CombatSceneConfig;
   onEnter?: (state: GameState) => void;
 }

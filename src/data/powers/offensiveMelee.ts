@@ -126,19 +126,30 @@ export const OFFENSIVE_MELEE_POWERS: PowerDefinition[] = [
     name: 'Energy-Channeled Melee (+20 Weapon Dmg)',
     category: 'offensive',
     cost: 30,
-    summary: 'Infuse any equipped melee weapon with raw Magliblirium energy (+20 damage).',
+    summary:
+      'Infuse any equipped melee weapon with raw Magliblirium energy (+20 damage). Includes a tuned combat blade if unarmed.',
     apply: (s) => {
       s.powers.channelMelee = true;
+      if (!s.meleeWeapon) {
+        s.meleeWeapon = {
+          id: 'channeled_blade',
+          name: 'tuned alloy combat blade',
+          damageBonus: 10,
+          kind: 'melee',
+        };
+      }
     },
   },
   {
     id: 'channel_ranged',
-    name: 'Energy-Channeled Projectiles (+20 Ranged Dmg)',
+    name: 'Energy-Channeled Projectiles (+20 Ranged Dmg & Silenced)',
     category: 'offensive',
     cost: 30,
-    summary: 'Charge bullets or thrown projectiles with superhuman force (+20 damage).',
+    summary:
+      'Charge bullets or arrows with superhuman force (+20 damage) and muffle the acoustic crack of your shots.',
     apply: (s) => {
       s.powers.channelRanged = true;
+      s.powers.channelRangedSilenced = true;
     },
   },
   {
@@ -205,6 +216,32 @@ export const OFFENSIVE_MELEE_POWERS: PowerDefinition[] = [
     apply: (s) => {
       s.powers.vampiricRayName = 'essence siphon ray';
       s.powers.vampiricRayDamage = 30;
+    },
+  },
+  {
+    id: 'light_vampiric_touch',
+    name: 'Inner Light Absorption (Dmg 30 + Heal)',
+    category: 'offensive',
+    cost: 60,
+    isDlcVariant: true,
+    exclusiveGroup: 'vampiric_touch_slot',
+    summary: 'Draw bio-photonic vitality straight out of an opponent through direct touch to mend your wounds.',
+    apply: (s) => {
+      s.powers.vampiricTouchName = 'inner light absorption';
+      s.powers.vampiricTouchDamage = 30;
+    },
+  },
+  {
+    id: 'light_vampiric_ray',
+    name: 'Radiant Siphon Ray (Dmg 20 + Heal)',
+    category: 'offensive',
+    cost: 40,
+    isDlcVariant: true,
+    exclusiveGroup: 'vampiric_ray_slot',
+    summary: 'A lighter, lower-cost photonic tether that drains enemy vitality from across the room.',
+    apply: (s) => {
+      s.powers.vampiricRayName = 'radiant siphon ray';
+      s.powers.vampiricRayDamage = 20;
     },
   },
   {

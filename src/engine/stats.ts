@@ -186,6 +186,61 @@ export function applyDailyRegen(state: GameState): number {
   return healed;
 }
 
+export interface NightlyRecoveryResult {
+  total: number;
+  regen: number;
+  enduranceHeal: number;
+  firstAidHeal: number;
+  note: string | null;
+}
+
+/**
+ * Automatic overnight recovery whenever a Hub slot advances:
+ * 1) Superhuman regeneration (if owned)
+ * 2) Baseline Endurance sleep healing (+1 to +10 HP)
+ * 3) Nightly First Aid self-bandaging (+2 / +6 / +10 HP when First Aid > 10)
+ */
+export function applyNightlyRecovery(state: GameState): NightlyRecoveryResult {
+  if (state.hp >= state.maxHp) {
+    return { total: 0, regen: 0, enduranceHeal: 0, firstAidHeal: 0, note: null };
+  }
+
+  const regen = applyDailyRegen(state);
+
+  let enduranceHeal = 0;
+  if (state.hp < state.maxHp) {
+    const end = state.attributes.endurance;
+    const rawEnd =
+      end > 90 ? 10 : end > 70 ? 8 : end > 50 ? 6 : end > 30 ? 4 : end > 20 ? 3 : end > 10 ? 2 : 1;
+    enduranceHeal = healHp(state, rawEnd);
+  }
+
+  let firstAidHeal = 0;
+  if (state.hp < state.maxHp && state.skills.firstAid > 10) {
+    const fa = state.skills.firstAid;
+    const rawFa = fa > 50 ? 10 : fa > 20 ? 6 : 2;
+    firstAidHeal = healHp(state, rawFa);
+  }
+
+  const total = regen + enduranceHeal + firstAidHeal;
+  if (total <= 0) {
+    return { total: 0, regen: 0, enduranceHeal: 0, firstAidHeal: 0, note: null };
+  }
+
+  const parts: string[] = [];
+  if (regen > 0) parts.push(`+${regen} regeneration`);
+  if (enduranceHeal > 0) parts.push(`+${enduranceHeal} overnight rest`);
+  if (firstAidHeal > 0) parts.push(`+${firstAidHeal} self-bandaging`);
+
+  return {
+    total,
+    regen,
+    enduranceHeal,
+    firstAidHeal,
+    note: `Overnight recovery mended +${total} HP (${parts.join(', ')}; now ${state.hp}/${state.maxHp}).`,
+  };
+}
+
 export function getAttributeTier(attr: keyof Attributes, value: number): string {
   const tables: Record<keyof Attributes, Array<[number, string]>> = {
     strength: [

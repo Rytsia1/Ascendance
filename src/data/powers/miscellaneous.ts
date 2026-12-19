@@ -20,9 +20,18 @@ export const MISCELLANEOUS_POWERS: PowerDefinition[] = [
         animal: 'primal animal instinct',
         time: 'future reverberations',
         mental: 'psychic danger sense',
+        inventor: 'natural psychologist intuition',
       };
       s.powers.sixthSenseName =
         (s.powerOrigin && originLabelMap[s.powerOrigin]) || 'danger sixth sense';
+      s.powers.sixthSenseKind =
+        s.powerOrigin === 'water'
+          ? 'water'
+          : s.powerOrigin === 'inventor'
+            ? 'psychologist'
+            : s.powerOrigin === 'mental' || s.powerOrigin === 'time'
+              ? 'mental'
+              : 'physical';
     },
   },
   {
@@ -120,10 +129,21 @@ export const MISCELLANEOUS_POWERS: PowerDefinition[] = [
   },
   {
     id: 'super_eyesight',
-    name: 'Superhuman Eyesight / Aim (Marksmanship +30)',
+    name: 'Superhuman Eyesight (Marksmanship +30)',
     category: 'miscellaneous',
     cost: 30,
-    summary: 'Lock onto targets across city blocks with uncanny precision.',
+    summary: 'Spot micro-details and lock onto targets across city blocks with hawk-like clarity.',
+    apply: (s) => {
+      addSkill(s, 'marksmanship', 30, false);
+    },
+  },
+  {
+    id: 'incredible_aim',
+    name: 'Incredible Aim (Marksmanship +30)',
+    category: 'miscellaneous',
+    cost: 30,
+    summary:
+      'Uncanny hand-eye trajectory calibration that stacks with Superhuman Eyesight (+60 combined).',
     apply: (s) => {
       addSkill(s, 'marksmanship', 30, false);
     },

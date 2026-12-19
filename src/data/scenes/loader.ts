@@ -67,6 +67,7 @@ export const CHAPTER_CHUNKS: Record<SceneChunkId, SceneChunkManifestEntry> = {
       'prologue_night_test_win',
       'prologue_night_test_loss',
       'prologue_home',
+      'prologue_keepsake',
       'prologue_alias',
       'prologue_costume',
       'prologue_costume_custom',

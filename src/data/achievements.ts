@@ -1,4 +1,133 @@
 import type { AchievementDefinition } from '../types/save';
+import type { Attributes, DifficultyId, GameState, Skills } from '../types/gameState';
+
+const HARD_PLUS_DIFFS: DifficultyId[] = ['hard', 'very_hard', 'impossible'];
+const VERY_HARD_PLUS_DIFFS: DifficultyId[] = ['very_hard', 'impossible'];
+const NORMAL_PLUS_DIFFS: DifficultyId[] = ['normal', 'hard', 'very_hard', 'impossible'];
+
+function beatBossAtOrAbove(
+  state: GameState,
+  enemyId: string,
+  allowedDiffs: DifficultyId[],
+  fallbackFlag?: string,
+): boolean {
+  const recorded = state.bossVictories?.[enemyId] ?? [];
+  if (recorded.some((d) => allowedDiffs.includes(d))) return true;
+  if (fallbackFlag && state.flags[fallbackFlag] && allowedDiffs.includes(state.difficulty)) {
+    return true;
+  }
+  return false;
+}
+
+const ATTRIBUTE_MASTERY_SPECS: Array<{
+  key: keyof Attributes;
+  idPrefix: string;
+  tier70Title: string;
+  tier90Title: string;
+  label: string;
+}> = [
+  { key: 'strength', idPrefix: 'str', tier70Title: 'Titan of Strength', tier90Title: 'Unbelievable Might', label: 'Strength' },
+  { key: 'agility', idPrefix: 'agi', tier70Title: 'Blur of Motion', tier90Title: 'Untouchable Reflex', label: 'Agility' },
+  { key: 'endurance', idPrefix: 'end', tier70Title: 'Unbreakable Frame', tier90Title: 'Immortal Stamina', label: 'Endurance' },
+  { key: 'intelligence', idPrefix: 'int', tier70Title: 'Generational Mind', tier90Title: 'Transcendent Intellect', label: 'Intelligence' },
+  { key: 'psyche', idPrefix: 'psy', tier70Title: 'Fortress Mind', tier90Title: 'Sovereign Will', label: 'Psyche' },
+];
+
+const SKILL_MASTERY_SPECS: Array<{
+  key: keyof Skills;
+  idPrefix: string;
+  tier70Title: string;
+  tier90Title: string;
+  label: string;
+}> = [
+  { key: 'fighting', idPrefix: 'fighting', tier70Title: 'Master Combatant', tier90Title: 'Grandmaster of War', label: 'Fighting' },
+  { key: 'marksmanship', idPrefix: 'marksmanship', tier70Title: 'Fairfield Deadeye', tier90Title: 'Never Misses', label: 'Marksmanship' },
+  { key: 'engineering', idPrefix: 'engineering', tier70Title: 'Chief Architect', tier90Title: 'Miracle Artificer', label: 'Engineering' },
+  { key: 'firstAid', idPrefix: 'firstaid', tier70Title: 'Miracle Medic', tier90Title: 'Hands of Life', label: 'First Aid' },
+  { key: 'journalism', idPrefix: 'journalism', tier70Title: 'Front-Page Voice', tier90Title: 'Pulitzer Contender', label: 'Journalism' },
+  { key: 'law', idPrefix: 'law', tier70Title: 'Razor Counsel', tier90Title: 'Supreme Jurist', label: 'Law' },
+];
+
+const STAT_AND_SKILL_MASTERY_ACHIEVEMENTS: AchievementDefinition[] = [
+  ...ATTRIBUTE_MASTERY_SPECS.flatMap((spec): AchievementDefinition[] => [
+    {
+      id: `mastery_${spec.idPrefix}_70`,
+      title: spec.tier70Title,
+      description: `Reach 70 or higher in ${spec.label}.`,
+      points: 10,
+      check: (s) => s.attributes[spec.key] >= 70,
+    },
+    {
+      id: `mastery_${spec.idPrefix}_90`,
+      title: spec.tier90Title,
+      description: `Reach 90 or higher in ${spec.label}.`,
+      points: 20,
+      check: (s) => s.attributes[spec.key] >= 90,
+    },
+  ]),
+  ...SKILL_MASTERY_SPECS.flatMap((spec): AchievementDefinition[] => [
+    {
+      id: `mastery_${spec.idPrefix}_70`,
+      title: spec.tier70Title,
+      description: `Reach 70 or higher in ${spec.label}.`,
+      points: 10,
+      check: (s) => s.skills[spec.key] >= 70,
+    },
+    {
+      id: `mastery_${spec.idPrefix}_90`,
+      title: spec.tier90Title,
+      description: `Reach 90 or higher in ${spec.label}.`,
+      points: 20,
+      check: (s) => s.skills[spec.key] >= 90,
+    },
+  ]),
+];
+
+const BOSS_DIFFICULTY_SPECS: Array<{
+  enemyId: string;
+  slug: string;
+  bossName: string;
+  fallbackFlag?: string;
+}> = [
+  { enemyId: 'sledge_kovac', slug: 'sledge', bossName: 'Rusk "Sledge" Kovac', fallbackFlag: 'sledge_defeated' },
+  { enemyId: 'pit_champion', slug: 'ironjaw', bossName: 'Darius "Ironjaw" Bell' },
+  { enemyId: 'ines_arc_suit', slug: 'ines', bossName: 'Ines’s Gunmetal Arc-Suit', fallbackFlag: 'ch3_ines_beaten' },
+  { enemyId: 'fairweather_courier', slug: 'fairweather', bossName: 'Fairweather' },
+  { enemyId: 'serrano_sweeper', slug: 'cleaner', bossName: 'The Gray-Suit Cleaner' },
+];
+
+const BOSS_TIERED_ACHIEVEMENTS: AchievementDefinition[] = BOSS_DIFFICULTY_SPECS.flatMap(
+  (boss): AchievementDefinition[] => [
+    {
+      id: `boss_${boss.slug}_normal`,
+      title: `${boss.bossName} — Tested`,
+      description: `Defeat ${boss.bossName} on Normal difficulty or higher.`,
+      points: 5,
+      check: (s) => beatBossAtOrAbove(s, boss.enemyId, NORMAL_PLUS_DIFFS, boss.fallbackFlag),
+    },
+    {
+      id: `boss_${boss.slug}_hard`,
+      title: `${boss.bossName} — Outmatched`,
+      description: `Defeat ${boss.bossName} on Hard difficulty or higher.`,
+      points: 10,
+      check: (s) => beatBossAtOrAbove(s, boss.enemyId, HARD_PLUS_DIFFS, boss.fallbackFlag),
+    },
+    {
+      id: `boss_${boss.slug}_very_hard`,
+      title: `${boss.bossName} — Broken`,
+      description: `Defeat ${boss.bossName} on Very Hard or Impossible difficulty.`,
+      points: 15,
+      check: (s) => beatBossAtOrAbove(s, boss.enemyId, VERY_HARD_PLUS_DIFFS, boss.fallbackFlag),
+    },
+    {
+      id: `boss_${boss.slug}_impossible`,
+      title: `${boss.bossName} — Impossible Legend`,
+      description: `Defeat ${boss.bossName} on Impossible difficulty.`,
+      points: 25,
+      check: (s) => beatBossAtOrAbove(s, boss.enemyId, ['impossible'], boss.fallbackFlag),
+    },
+  ],
+);
 
 export const ACHIEVEMENTS: AchievementDefinition[] = [
   {
@@ -18,14 +147,10 @@ export const ACHIEVEMENTS: AchievementDefinition[] = [
   {
     id: 'sledge_hard_victor',
     title: 'Hard-Knocks Survivor',
-    description:
-      'Defeat Rusk "Sledge" Kovac on Hard, Very Hard, or Impossible difficulty without cheats.',
+    description: 'Defeat Rusk "Sledge" Kovac on Hard, Very Hard, or Impossible difficulty.',
     points: 20,
     hidden: true,
-    check: (s) =>
-      Boolean(s.flags['sledge_defeated']) &&
-      ['hard', 'very_hard', 'impossible'].includes(s.difficulty) &&
-      s.cheatsUsed.length === 0,
+    check: (s) => beatBossAtOrAbove(s, 'sledge_kovac', HARD_PLUS_DIFFS, 'sledge_defeated'),
   },
   {
     id: 'smooth_operator',
@@ -238,4 +363,20 @@ export const ACHIEVEMENTS: AchievementDefinition[] = [
     hidden: true,
     check: (s) => s.allForOneUnlocked && s.powers.purchasedIds.length >= 4,
   },
+  {
+    id: 'tailored_silhouette',
+    title: 'Tailored Silhouette',
+    description: 'Design your field costume in the Modular Costume Builder.',
+    points: 5,
+    check: (s) => Boolean(s.flags['completed_costume_builder']),
+  },
+  {
+    id: 'fairfield_baito',
+    title: 'Moonlighting in Fairfield',
+    description: 'Work a late-night part-time shift to keep rent and bills afloat.',
+    points: 5,
+    check: (s) => Boolean(s.flags['worked_baito_shift']),
+  },
+  ...STAT_AND_SKILL_MASTERY_ACHIEVEMENTS,
+  ...BOSS_TIERED_ACHIEVEMENTS,
 ];

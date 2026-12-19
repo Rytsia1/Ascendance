@@ -102,6 +102,14 @@ export function resolveCombatTurn(
 
   if (c.enemyHp <= 0) {
     const victoryId = c.victorySceneId;
+    const bossId = c.enemyId;
+    if (!state.bossVictories) {
+      state.bossVictories = {};
+    }
+    const existingDiffs = state.bossVictories[bossId] ?? [];
+    if (!existingDiffs.includes(state.difficulty)) {
+      state.bossVictories[bossId] = [...existingDiffs, state.difficulty];
+    }
     state.activeCombat = null;
     return { status: 'victory', nextSceneId: victoryId };
   }

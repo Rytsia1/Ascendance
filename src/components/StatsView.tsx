@@ -88,13 +88,17 @@ export const StatsView: React.FC<StatsViewProps> = ({ state, onReturn }) => {
               <IdentityAndOpsSection state={state} />
               <AttributesAndSkillsSection attributes={state.attributes} skills={state.skills} />
               <PersonalityAndSocialSection state={state} />
-              <PowersListSection purchasedIds={state.powers.purchasedIds} />
+              <PowersListSection
+                purchasedIds={state.powers.purchasedIds}
+                powers={state.powers}
+                powerOrigin={state.powerOrigin}
+              />
             </>
           )}
 
           {tab === 'gear' && <GearInventoryTab state={state} />}
 
-          {tab === 'guide' && <AttributeGuideTab />}
+          {tab === 'guide' && <AttributeGuideTab attributes={state.attributes} />}
         </motion.div>
       </AnimatePresence>
     </SceneStage>
