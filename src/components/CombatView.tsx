@@ -157,6 +157,11 @@ export const CombatView: React.FC<CombatViewProps> = ({
                   Emotion Rattled ({combat.enemyEmotionDisruptedRounds}r)
                 </StatusPill>
               )}
+              {(combat.enemyEnragedRounds ?? 0) > 0 && (
+                <StatusPill key="enraged">
+                  Enraged ({combat.enemyEnragedRounds}r · +35% Dmg / -25% Def)
+                </StatusPill>
+              )}
               {combat.enemyDrowsyRounds > 0 && (
                 <StatusPill key="drowsy">Waking Haze ({combat.enemyDrowsyRounds}r)</StatusPill>
               )}

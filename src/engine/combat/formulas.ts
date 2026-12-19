@@ -177,6 +177,9 @@ export function getEffectiveEnemyAgility(combat: ActiveCombatState): number {
   if (combat.enemyStunnedRounds > 0) agi = Math.floor(agi * 0.25);
   else if (combat.enemySlowedRounds > 0) agi = Math.floor(agi * 0.5);
   else if (combat.enemyDrowsyRounds > 0) agi = Math.floor(agi * 0.65);
+  if ((combat.enemyEnragedRounds ?? 0) > 0) {
+    agi = Math.floor(agi * 0.75);
+  }
   return Math.max(2, agi);
 }
 
@@ -197,8 +200,10 @@ export function evaluateHitQuality(
 
 export function getPlayerDodgeScore(state: GameState, combat: ActiveCombatState): number {
   const p = state.powers;
+  const penalties =
+    (combat.berserkActive ? 8 : 0) + (combat.playerAllOutDodgePenalty ? 20 : 0);
   return (
-    Math.max(5, state.attributes.agility - (combat.berserkActive ? 8 : 0)) +
+    Math.max(4, state.attributes.agility - penalties) +
     (p.speedMultiplier > 1 ? p.speedMultiplier * 3 : 0) +
     (p.hasPrecognition ? 12 : 0) +
     (p.sixthSenseName ? 6 : 0) +

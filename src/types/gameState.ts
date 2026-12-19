@@ -224,6 +224,19 @@ export interface Factions {
 
 export type RangedWeaponClass = 'firearm' | 'bow';
 
+export type SpecialtyArrowType = 'stun' | 'perforating' | 'incendiary' | 'cryo' | 'exploding';
+
+export type ArmorVestTier = 'none' | 'kevlar' | 'heavy_kevlar' | 'interceptor';
+
+export interface WorkshopRdState {
+  armorLevel: number;
+  rayLevel: number;
+  targetingLevel: number;
+  armorPenalty: number;
+  rayPenalty: number;
+  targetingPenalty: number;
+}
+
 export interface WeaponEquip {
   id: string;
   name: string;
@@ -380,12 +393,17 @@ export interface CombatRoundSnapshot {
   playerHp: number;
   playerInventory?: string[];
   enemyHp: number;
+  enemyStrength?: number;
+  enemyAgility?: number;
+  enemyFighting?: number;
+  enemyPsyche?: number;
   round: number;
   enemyWeakPointFound: boolean;
   enemyStunnedRounds: number;
   stunCooldownRounds: number;
   enemySlowedRounds: number;
   enemyEmotionDisruptedRounds: number;
+  enemyEnragedRounds?: number;
   enemyDrowsyRounds: number;
   enemyGearJammedRounds: number;
   enemyExposed: boolean;
@@ -398,6 +416,7 @@ export interface CombatRoundSnapshot {
   invisibleActive: boolean;
   invisibilityCooldownRounds: number;
   superRayCharged: boolean;
+  maneuverCooldowns?: Record<string, number>;
 }
 
 export interface ActiveCombatState {
@@ -417,11 +436,13 @@ export interface ActiveCombatState {
   enemyDamageType: 'physical' | 'electricity' | 'plasma' | 'acid' | 'fire';
   enemyImmunities: string[];
   isDarkEncounter: boolean;
+  isSealedOrMechanical?: boolean;
   enemyWeakPointFound: boolean;
   enemyStunnedRounds: number;
   stunCooldownRounds: number;
   enemySlowedRounds: number;
   enemyEmotionDisruptedRounds: number;
+  enemyEnragedRounds?: number;
   enemyDrowsyRounds: number;
   enemyGearJammedRounds: number;
   enemyExposed: boolean;
@@ -436,6 +457,8 @@ export interface ActiveCombatState {
   invisibilityCooldownRounds: number;
   superRayCharged: boolean;
   timeRewindUsed: boolean;
+  maneuverCooldowns?: Record<string, number>;
+  playerAllOutDodgePenalty?: boolean;
   canSurrenderOrParley: boolean;
   combatLog: string[];
   victorySceneId: string;
@@ -585,6 +608,12 @@ export interface GameState {
   powers: PowerLoadout;
   meleeWeapon: WeaponEquip | null;
   rangedWeapon: WeaponEquip | null;
+  ownedMeleeWeapons?: WeaponEquip[];
+  ownedRangedWeapons?: WeaponEquip[];
+  craftedArrowTypes?: SpecialtyArrowType[];
+  wearingHelmet?: boolean;
+  ownedArmorTier?: ArmorVestTier;
+  workshopRd?: WorkshopRdState;
   inventory: string[];
   hasWeaponPermit: boolean;
   dealerName: string;

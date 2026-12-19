@@ -1,8 +1,17 @@
-import type { GameState } from '../../types/gameState';
-import { getEffectiveRangedWeaponBonus, hasCraftedBowArrows } from '../../data/gear';
+import type { GameState, SpecialtyArrowType } from '../../types/gameState';
+import {
+  SPECIALTY_ARROW_SPECS,
+  getBestOwnedBow,
+  getEffectiveRangedWeaponBonus,
+  getOwnedMeleeWeapons,
+  getOwnedRangedWeapons,
+  hasCraftedBowArrows,
+  hasOwnedBow,
+} from '../../data/gear';
 import { getPronouns } from '../stats';
 import {
   getDifficultyCombatProfile,
+  getEffectiveEnemyArmor,
   getEffectiveRayDamage,
   getEffectiveSpeedFlurryDamage,
   getEffectiveSuperRayDamage,
@@ -14,6 +23,10 @@ import {
   type CombatActionOption,
   type CombatActionValidationResult,
 } from './types';
+
+function getManeuverCd(state: GameState, key: string): number {
+  return state.activeCombat?.maneuverCooldowns?.[key] ?? 0;
+}
 
 function hasCombatStim(state: GameState): boolean {
   return (
@@ -46,14 +59,19 @@ export function getAvailableCombatActions(state: GameState): CombatActionOption[
     });
   }
 
-  if (state.meleeWeapon) {
-    const bonus = state.meleeWeapon.damageBonus + (p.channelMelee ? 20 : 0);
+  const ownedMelee = getOwnedMeleeWeapons(state);
+  ownedMelee.forEach((weapon, idx) => {
+    const bonus = weapon.damageBonus + (p.channelMelee ? 20 : 0);
+    const id: CombatActionId =
+      idx === 0 && state.meleeWeapon?.id === weapon.id
+        ? 'attack_melee_weapon'
+        : `attack_melee_weapon:${weapon.id}`;
     actions.push({
-      id: 'attack_melee_weapon',
-      label: `Attack ${ep.obj} with your ${state.meleeWeapon.name}${p.channelMelee ? ' (energy-channeled)' : ''}.`,
+      id,
+      label: `Attack ${ep.obj} with your ${weapon.name}${p.channelMelee ? ' (energy-channeled)' : ''}.`,
       hint: `Melee · Dmg ${state.attributes.strength * strMult + bonus} · Fighting vs AGI`,
     });
-  }
+  });
 
   actions.push({
     id: 'attack_unarmed',
@@ -61,7 +79,134 @@ export function getAvailableCombatActions(state: GameState): CombatActionOption[
     hint: `Unarmed · Dmg ${state.attributes.strength * strMult} · Fighting vs AGI`,
   });
 
-  // 2. Super Speed Flurry
+  // 1b. Advanced Martial & Physical Maneuvers
+  const bestMeleeBonus = ownedMelee.reduce(
+    (best, w) => Math.max(best, w.damageBonus + (p.channelMelee ? 20 : 0)),
+    0,
+  );
+  actions.push({
+    id: 'maneuver_all_out_melee',
+    label: `Commit to an all-out melee assault against ${ep.obj} (leaving your guard open).`,
+    hint: `All-Out Melee · Dmg ${state.attributes.strength * strMult + bestMeleeBonus + (p.channelMelee ? 40 : 20)} · -20 Dodge this round`,
+  });
+
+  const kickCd = getManeuverCd(state, 'maneuver_kick');
+  actions.push({
+    id: 'maneuver_kick',
+    label: `Snap a high-impact spinning kick at ${ep.poss} torso.`,
+    hint:
+      kickCd > 0
+        ? `Cooldown · ${kickCd} ${kickCd === 1 ? 'round' : 'rounds'} remaining`
+        : `Maneuver · Dmg ${Math.round(state.attributes.strength * strMult * 1.5)} · Harder hit (2r CD)`,
+    disabled: kickCd > 0,
+    disabledReason: kickCd > 0 ? `Spinning Kick is on cooldown (${kickCd}r).` : undefined,
+  });
+
+  const grappleCd = getManeuverCd(state, 'maneuver_grapple');
+  actions.push({
+    id: 'maneuver_grapple',
+    label: `Shoot inside ${ep.poss} reach for a wrestling grapple or chokehold.`,
+    hint:
+      grappleCd > 0
+        ? `Cooldown · ${grappleCd} ${grappleCd === 1 ? 'round' : 'rounds'} remaining`
+        : `5-Tier Grapple · Fighting (${state.skills.fighting}) vs Enemy Fighting (${c.enemyFighting}) (2r CD)`,
+    disabled: grappleCd > 0,
+    disabledReason: grappleCd > 0 ? `Grapple maneuver is on cooldown (${grappleCd}r).` : undefined,
+  });
+
+  if (state.attributes.strength > 30) {
+    actions.push({
+      id: 'maneuver_light_slap',
+      label: `Hold back your superhuman strength and deliver a controlled non-lethal slap.`,
+      hint: `Restraint Strike · Dmg ${Math.round(state.attributes.strength * 0.45)} · Non-lethal Heroic restraint`,
+    });
+  }
+
+  if (state.attributes.strength > 60 && c.round >= 2) {
+    const clapCd = getManeuverCd(state, 'maneuver_thunderclap');
+    actions.push({
+      id: 'maneuver_thunderclap',
+      label: `Slam your palms together in a sonic Thunderclap!`,
+      hint:
+        clapCd > 0
+          ? `Cooldown · ${clapCd} ${clapCd === 1 ? 'round' : 'rounds'} remaining`
+          : `STR > 60 · Dmg ${Math.round(state.attributes.strength * 0.5)} · Halves Enemy Stats + Free Turn (3r CD)`,
+      disabled: clapCd > 0,
+      disabledReason: clapCd > 0 ? `Thunderclap is on cooldown (${clapCd}r).` : undefined,
+    });
+  }
+
+  if (p.armorStrength >= 10) {
+    const headbuttCd = getManeuverCd(state, 'maneuver_headbutt');
+    actions.push({
+      id: 'maneuver_headbutt',
+      label: `Drive an armored headbutt straight into ${c.enemyName}’s guard!`,
+      hint:
+        headbuttCd > 0
+          ? `Cooldown · ${headbuttCd} ${headbuttCd === 1 ? 'round' : 'rounds'} remaining`
+          : `Armor 10+ · Dmg ${state.attributes.strength * strMult * 3} · High-risk strike (2r CD)`,
+      disabled: headbuttCd > 0,
+      disabledReason: headbuttCd > 0 ? `Armored Headbutt is on cooldown (${headbuttCd}r).` : undefined,
+    });
+  }
+
+  if (p.hasWallClimb) {
+    const wallCd = getManeuverCd(state, 'maneuver_wall_drop_smash');
+    actions.push({
+      id: 'maneuver_wall_drop_smash',
+      label: `Scramble up the nearest wall and drop-smash straight down onto ${ep.obj}!`,
+      hint:
+        wallCd > 0
+          ? `Cooldown · ${wallCd} ${wallCd === 1 ? 'round' : 'rounds'} remaining`
+          : `Wall-Climb · Dmg ${state.attributes.strength * strMult * 3} · Aerial drop (2r CD)`,
+      disabled: wallCd > 0,
+      disabledReason: wallCd > 0 ? `Wall-Climb Drop Smash is on cooldown (${wallCd}r).` : undefined,
+    });
+  }
+
+  if (p.hasFlight) {
+    const flightCd = getManeuverCd(state, 'maneuver_flight_dive');
+    actions.push({
+      id: 'maneuver_flight_dive',
+      label: `Soar overhead and crash down in a high-velocity flight dive strike!`,
+      hint:
+        flightCd > 0
+          ? `Cooldown · ${flightCd} ${flightCd === 1 ? 'round' : 'rounds'} remaining`
+          : `Flight · Dmg ${Math.round(state.attributes.strength * strMult + state.attributes.agility * 0.75 + 15)} · +12 Acc (2r CD)`,
+      disabled: flightCd > 0,
+      disabledReason: flightCd > 0 ? `Flight Tactical Dive is on cooldown (${flightCd}r).` : undefined,
+    });
+  }
+
+  if (p.hasTeleport) {
+    const tpCd = getManeuverCd(state, 'maneuver_teleport_ambush');
+    actions.push({
+      id: 'maneuver_teleport_ambush',
+      label: `Teleport directly behind ${c.enemyName} for a blind-side ambush strike!`,
+      hint:
+        tpCd > 0
+          ? `Cooldown · ${tpCd} ${tpCd === 1 ? 'round' : 'rounds'} remaining`
+          : `Teleport · Dmg ${state.attributes.strength * strMult + bestMeleeBonus + 20} + Free Turn (3r CD)`,
+      disabled: tpCd > 0,
+      disabledReason: tpCd > 0 ? `Teleport Ambush is on cooldown (${tpCd}r).` : undefined,
+    });
+  }
+
+  if (state.attributes.strength >= 20) {
+    const throwCd = getManeuverCd(state, 'maneuver_env_throw');
+    actions.push({
+      id: 'maneuver_env_throw',
+      label: `Rip up heavy street debris and hurl it physically at ${ep.obj}.`,
+      hint:
+        throwCd > 0
+          ? `Cooldown · ${throwCd} ${throwCd === 1 ? 'round' : 'rounds'} remaining`
+          : `STR 20+ · Dmg ${Math.round(state.attributes.strength * 0.8 + state.skills.marksmanship * 0.5)} · STR/Mksm vs AGI (2r CD)`,
+      disabled: throwCd > 0,
+      disabledReason: throwCd > 0 ? `Environmental Throw is on cooldown (${throwCd}r).` : undefined,
+    });
+  }
+
+  // 2. Super Speed Flurry & Speed Ranged Combo
   if (p.speedMultiplier > 1) {
     actions.push({
       id: 'attack_speed_flurry',
@@ -70,24 +215,86 @@ export function getAvailableCombatActions(state: GameState): CombatActionOption[
     });
   }
 
-  // 3. Ranged Weapon
-  if (state.rangedWeapon) {
-    const bonus = getEffectiveRangedWeaponBonus(state);
-    const isBow = state.rangedWeapon.rangedClass === 'bow';
-    const craftedTips = hasCraftedBowArrows(state);
-    const projectile = state.rangedWeapon.ammoLabel ?? (isBow ? 'arrow' : 'round');
+  // 3. Owned Ranged Arsenal (Flat ChoiceScript list) + Speed Multi-Shot + Specialty Arrows
+  const ownedRanged = getOwnedRangedWeapons(state);
+  ownedRanged.forEach((weapon, idx) => {
+    const bonus = getEffectiveRangedWeaponBonus(state, weapon);
+    const isBow = weapon.rangedClass === 'bow';
+    const craftedTips = hasCraftedBowArrows(state, weapon);
+    const projectile = weapon.ammoLabel ?? (isBow ? 'arrow' : 'round');
     const modifiers: string[] = [];
     if (craftedTips) modifiers.push('shock-tipped');
     if (p.channelRanged) modifiers.push(isBow ? 'energy-charged' : 'charged rounds');
     const modTag = modifiers.length > 0 ? ` (${modifiers.join(', ')})` : '';
     const article = /^[aeiou]/i.test(projectile) ? 'an' : 'a';
+    const id: CombatActionId =
+      idx === 0 && state.rangedWeapon?.id === weapon.id
+        ? 'attack_ranged_weapon'
+        : `attack_ranged_weapon:${weapon.id}`;
     actions.push({
-      id: 'attack_ranged_weapon',
+      id,
       label: isBow
-        ? `Loose ${article} ${projectile} from your ${state.rangedWeapon.name} at ${ep.obj}${modTag}.`
-        : `Fire your ${state.rangedWeapon.name} at ${ep.obj}${modTag}.`,
+        ? `Loose ${article} ${projectile} from your ${weapon.name} at ${ep.obj}${modTag}.`
+        : `Fire your ${weapon.name} at ${ep.obj}${modTag}.`,
       hint: `${isBow ? 'Bow / Crossbow' : 'Firearm'} · Dmg ${state.attributes.agility + bonus} · Marksmanship vs AGI`,
     });
+  });
+
+  if (p.speedMultiplier > 1 && ownedRanged.length > 0) {
+    const speedRangedCd = getManeuverCd(state, 'maneuver_speed_ranged');
+    const bestRanged = ownedRanged.reduce(
+      (best, w) =>
+        getEffectiveRangedWeaponBonus(state, w) > getEffectiveRangedWeaponBonus(state, best)
+          ? w
+          : best,
+      ownedRanged[0],
+    );
+    const speedMultFactor = p.speedMultiplier >= 8 ? 2.25 : p.speedMultiplier >= 4 ? 1.85 : 1.5;
+    const volleyDmg = Math.round(
+      (state.attributes.agility + getEffectiveRangedWeaponBonus(state, bestRanged)) *
+        speedMultFactor,
+    );
+    actions.push({
+      id: 'maneuver_speed_ranged',
+      label: `Sprint at x${p.speedMultiplier} speed while loosing a multi-angle volley from your ${bestRanged.name}!`,
+      hint:
+        speedRangedCd > 0
+          ? `Cooldown · ${speedRangedCd} ${speedRangedCd === 1 ? 'round' : 'rounds'} remaining`
+          : `Speed + Ranged · Dmg ${volleyDmg} · Marksmanship vs AGI (2r CD)`,
+      disabled: speedRangedCd > 0,
+      disabledReason:
+        speedRangedCd > 0 ? `Super-Speed Multi-Shot is on cooldown (${speedRangedCd}r).` : undefined,
+    });
+  }
+
+  if (hasOwnedBow(state) && (state.craftedArrowTypes?.length ?? 0) > 0) {
+    const bow = getBestOwnedBow(state);
+    if (bow) {
+      for (const arrowType of state.craftedArrowTypes ?? []) {
+        const spec = SPECIALTY_ARROW_SPECS[arrowType as SpecialtyArrowType];
+        if (!spec) continue;
+        const baseArrowDmg =
+          state.attributes.agility +
+          bow.damageBonus +
+          spec.damageBonus +
+          (p.channelRanged ? 20 : 0);
+        const stunCd = c.stunCooldownRounds ?? 0;
+        const isStunBlocked = Boolean(spec.appliesStun && (c.enemyStunnedRounds > 0 || stunCd > 0));
+        actions.push({
+          id: `attack_bow_arrow:${spec.id}`,
+          label: `Nock and fire a ${spec.shortLabel} from your ${bow.name} at ${ep.obj}.`,
+          hint: isStunBlocked
+            ? `Cooldown · Target braced against stun (${Math.max(stunCd, c.enemyStunnedRounds)}r)`
+            : spec.appliesStun
+              ? `Specialty Arrow · Dmg ${baseArrowDmg} + Stun · Marksmanship vs AGI`
+              : `Specialty Arrow · Dmg ${baseArrowDmg} (${spec.damageType}${spec.armorPenetrationFraction > 0 ? `, ${Math.round(spec.armorPenetrationFraction * 100)}% Armor Pen` : ''}${spec.appliesSlow ? ', Slow 1r' : ''})`,
+          disabled: isStunBlocked,
+          disabledReason: isStunBlocked
+            ? `${c.enemyName} is already stunned or braced against stun.`
+            : undefined,
+        });
+      }
+    }
   }
 
   // 4. Energy / Elemental Ray
@@ -123,13 +330,21 @@ export function getAvailableCombatActions(state: GameState): CombatActionOption[
     }
   }
 
-  // 6. Telekinesis Throw
+  // 6. Telekinesis Throw & Instant Finisher
   if (p.hasTelekinesis) {
     actions.push({
       id: 'attack_tk_throw',
       label: `Rip nearby debris from the ground and hurl it telekinetically at ${ep.obj}.`,
       hint: `Psychic · Dmg ${Math.round(state.attributes.psyche * 0.85 + 14)} · PSY vs AGI`,
     });
+    const effArmor = getEffectiveEnemyArmor(c);
+    if (Math.floor(state.attributes.psyche / 3) > c.enemyHp + effArmor) {
+      actions.push({
+        id: 'maneuver_tk_finisher',
+        label: `Lift ${c.enemyName} cleanly off ${ep.poss} feet with overwhelming Telekinesis and end the fight!`,
+        hint: `Telekinetic Finisher · PSY/3 > Enemy HP + Armor · Instant Victory`,
+      });
+    }
   }
 
   // 7. Vampiric Touch / Ray
@@ -188,11 +403,38 @@ export function getAvailableCombatActions(state: GameState): CombatActionOption[
       hint: `Telepathy · PSY vs ${c.enemyPsyche} · Halves Armor, +Dodge/Acc & Unlocks Intel`,
     });
   }
+  if (p.hasTelepathy) {
+    const overloadCd = getManeuverCd(state, 'maneuver_telepathy_overload');
+    actions.push({
+      id: 'maneuver_telepathy_overload',
+      label: `Slam a telepathic Brain Overload spike directly into ${c.enemyName}’s cortex!`,
+      hint:
+        overloadCd > 0
+          ? `Cooldown · ${overloadCd} ${overloadCd === 1 ? 'round' : 'rounds'} remaining`
+          : `Telepathy · Dmg ${Math.round(state.attributes.psyche * 0.75)} (Ignores Armor) · -12% AGI/Fighting + Free Turn (3r CD)`,
+      disabled: overloadCd > 0,
+      disabledReason:
+        overloadCd > 0 ? `Brain Overload is on cooldown (${overloadCd}r).` : undefined,
+    });
+  }
   if (p.hasEmotionManipulation && c.enemyEmotionDisruptedRounds === 0) {
     actions.push({
       id: 'use_emotion_disrupt',
       label: `Flood ${c.enemyName}’s nerves with dread and hesitation using Emotion Manipulation.`,
       hint: `Mental · ${emotionRounds} ${emotionRounds === 1 ? 'round' : 'rounds'} (-12 enemy Acc, -25% enemy Dmg, +Parley/Mind Control)`,
+    });
+  }
+  if (p.hasEmotionManipulation && (c.enemyEnragedRounds ?? 0) === 0) {
+    const enrageCd = getManeuverCd(state, 'maneuver_emotion_enrage');
+    actions.push({
+      id: 'maneuver_emotion_enrage',
+      label: `Stoke blinding, reckless rage in ${c.enemyName}’s mind with Emotion Manipulation!`,
+      hint:
+        enrageCd > 0
+          ? `Cooldown · ${enrageCd} ${enrageCd === 1 ? 'round' : 'rounds'} remaining`
+          : `Mental · 3r Enrage (-25% Enemy AGI & Fighting, +35% Enemy Dmg) (3r CD)`,
+      disabled: enrageCd > 0,
+      disabledReason: enrageCd > 0 ? `Emotion Enrage is on cooldown (${enrageCd}r).` : undefined,
     });
   }
   if (p.hasMindControl && !c.mindControlUsed) {
@@ -305,6 +547,16 @@ function getUnavailableReason(state: GameState, actionId: CombatActionId): strin
   const c = state.activeCombat!;
   const p = state.powers;
 
+  if (actionId.startsWith('attack_melee_weapon:')) {
+    return 'You do not own that melee weapon in your arsenal.';
+  }
+  if (actionId.startsWith('attack_ranged_weapon:')) {
+    return 'You do not own that ranged weapon in your arsenal.';
+  }
+  if (actionId.startsWith('attack_bow_arrow:')) {
+    return 'Requires an owned bow/crossbow and that crafted specialty arrow type.';
+  }
+
   switch (actionId) {
     case 'attack_elemental_weapon':
       return 'You do not possess an elemental weapon power.';
@@ -390,6 +642,38 @@ function getUnavailableReason(state: GameState, actionId: CombatActionId): strin
       return 'Requires a Med-Stim/Nano-Stim or First Aid 25+.';
     case 'attempt_parley':
       return `${c.enemyName} is not open to parley in this encounter.`;
+    case 'maneuver_thunderclap':
+      return state.attributes.strength <= 60
+        ? 'Requires STR > 60.'
+        : 'Thunderclap can be unleashed from Round 2 onward.';
+    case 'maneuver_light_slap':
+      return 'Requires STR > 30.';
+    case 'maneuver_headbutt':
+      return 'Requires Armor 10 or higher.';
+    case 'maneuver_wall_drop_smash':
+      return 'Requires Wall-Climbing power or system.';
+    case 'maneuver_flight_dive':
+      return 'Requires Flight power or system.';
+    case 'maneuver_teleport_ambush':
+      return 'Requires Teleportation power.';
+    case 'maneuver_speed_ranged':
+      return 'Requires Super Speed and an owned ranged weapon.';
+    case 'maneuver_env_throw':
+      return 'Requires STR 20+.';
+    case 'maneuver_tk_finisher':
+      return 'Requires Telekinesis and enemy weakened below PSY/3 threshold.';
+    case 'maneuver_emotion_enrage':
+      return !p.hasEmotionManipulation
+        ? 'Requires Emotion Manipulation power.'
+        : `${c.enemyName} is already enraged.`;
+    case 'maneuver_telepathy_overload':
+      return 'Requires Telepathy power.';
+    case 'maneuver_kick':
+    case 'maneuver_grapple':
+    case 'maneuver_all_out_melee':
+      return 'This maneuver is currently unavailable.';
+    default:
+      return 'This combat action is currently unavailable.';
   }
 }
 

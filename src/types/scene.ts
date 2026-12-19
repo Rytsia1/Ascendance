@@ -57,6 +57,7 @@ export interface EnemyDefinition {
   damageType: 'physical' | 'electricity' | 'plasma' | 'acid' | 'fire';
   immunities: string[];
   isDarkEncounter?: boolean;
+  isSealedOrMechanical?: boolean;
   telepathyIntel?: EnemyTelepathyIntel;
   openingLine: string;
   attackDescriptions: string[];

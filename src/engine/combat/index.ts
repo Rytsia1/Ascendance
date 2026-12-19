@@ -114,7 +114,9 @@ export function resolveCombatTurn(
     return { status: 'victory', nextSceneId: victoryId };
   }
 
-  resolveEnemyTurn(state, enemy, playerOutcome.skipEnemyAttackForInvis, log);
+  if (!playerOutcome.skipEnemyTurn) {
+    resolveEnemyTurn(state, enemy, playerOutcome.skipEnemyAttackForInvis, log);
+  }
   applyCombatEndOfRoundTicks(state, log);
 
   if (state.hp <= 0) {

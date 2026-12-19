@@ -225,6 +225,25 @@ export const FactionsSchema = z.object({
   underworldInfamy: finiteNumber,
 });
 
+export const SpecialtyArrowTypeSchema = z.enum([
+  'stun',
+  'perforating',
+  'incendiary',
+  'cryo',
+  'exploding',
+]);
+
+export const ArmorVestTierSchema = z.enum(['none', 'kevlar', 'heavy_kevlar', 'interceptor']);
+
+export const WorkshopRdSchema = z.object({
+  armorLevel: z.number().int().min(0).default(0),
+  rayLevel: z.number().int().min(0).default(0),
+  targetingLevel: z.number().int().min(0).default(0),
+  armorPenalty: z.number().min(0).default(0),
+  rayPenalty: z.number().min(0).default(0),
+  targetingPenalty: z.number().min(0).default(0),
+});
+
 export const WeaponEquipSchema = z.object({
   id: z.string().min(1),
   name: z.string().min(1),
@@ -389,12 +408,17 @@ export const ActiveCombatSnapshotSchema = z.object({
   playerHp: finiteNumber,
   playerInventory: z.array(z.string()).optional(),
   enemyHp: finiteNumber,
+  enemyStrength: finiteNumber.optional(),
+  enemyAgility: finiteNumber.optional(),
+  enemyFighting: finiteNumber.optional(),
+  enemyPsyche: finiteNumber.optional(),
   round: z.number().int().min(1),
   enemyWeakPointFound: z.boolean().default(false),
   enemyStunnedRounds: z.number().int().min(0),
   stunCooldownRounds: z.number().int().min(0).default(0),
   enemySlowedRounds: z.number().int().min(0),
   enemyEmotionDisruptedRounds: z.number().int().min(0).default(0),
+  enemyEnragedRounds: z.number().int().min(0).optional(),
   enemyDrowsyRounds: z.number().int().min(0).default(0),
   enemyGearJammedRounds: z.number().int().min(0).default(0),
   enemyExposed: z.boolean().default(false),
@@ -407,6 +431,7 @@ export const ActiveCombatSnapshotSchema = z.object({
   invisibleActive: z.boolean().default(false),
   invisibilityCooldownRounds: z.number().int().min(0).default(0),
   superRayCharged: z.boolean(),
+  maneuverCooldowns: z.record(z.string(), z.number().int().min(0)).optional(),
 });
 
 export const ActiveCombatSchema = z.object({
@@ -426,11 +451,13 @@ export const ActiveCombatSchema = z.object({
   enemyDamageType: z.enum(['physical', 'electricity', 'plasma', 'acid', 'fire']),
   enemyImmunities: z.array(z.string()),
   isDarkEncounter: z.boolean().default(false),
+  isSealedOrMechanical: z.boolean().optional(),
   enemyWeakPointFound: z.boolean(),
   enemyStunnedRounds: z.number().int().min(0),
   stunCooldownRounds: z.number().int().min(0).default(0),
   enemySlowedRounds: z.number().int().min(0),
   enemyEmotionDisruptedRounds: z.number().int().min(0).default(0),
+  enemyEnragedRounds: z.number().int().min(0).optional(),
   enemyDrowsyRounds: z.number().int().min(0).default(0),
   enemyGearJammedRounds: z.number().int().min(0).default(0),
   enemyExposed: z.boolean().default(false),
@@ -445,6 +472,8 @@ export const ActiveCombatSchema = z.object({
   invisibilityCooldownRounds: z.number().int().min(0).default(0),
   superRayCharged: z.boolean(),
   timeRewindUsed: z.boolean(),
+  maneuverCooldowns: z.record(z.string(), z.number().int().min(0)).optional(),
+  playerAllOutDodgePenalty: z.boolean().optional(),
   canSurrenderOrParley: z.boolean(),
   combatLog: z.array(z.string()),
   victorySceneId: z.string().min(1),
@@ -594,6 +623,12 @@ export const GameStateSchema = z.object({
   powers: PowerLoadoutSchema,
   meleeWeapon: WeaponEquipSchema.nullable(),
   rangedWeapon: WeaponEquipSchema.nullable(),
+  ownedMeleeWeapons: z.array(WeaponEquipSchema).default([]),
+  ownedRangedWeapons: z.array(WeaponEquipSchema).default([]),
+  craftedArrowTypes: z.array(SpecialtyArrowTypeSchema).default([]),
+  wearingHelmet: z.boolean().default(false),
+  ownedArmorTier: ArmorVestTierSchema.default('none'),
+  workshopRd: WorkshopRdSchema.optional(),
   inventory: z.array(z.string()),
   hasWeaponPermit: z.boolean(),
   dealerName: z.string(),

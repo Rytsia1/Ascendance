@@ -114,6 +114,7 @@ export const ENEMIES: Record<string, EnemyDefinition> = {
     damageType: 'electricity',
     immunities: ['electricity'],
     isDarkEncounter: false,
+    isSealedOrMechanical: true,
     telepathyIntel: {
       flag: 'ines_vents_known',
       revealLog:

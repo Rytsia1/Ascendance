@@ -1,8 +1,16 @@
-import type { GameState } from '../../types/gameState';
+import type { GameState, SpecialtyArrowType, WeaponEquip } from '../../types/gameState';
 import { ENEMIES } from '../../data/enemies';
-import { getEffectiveRangedWeaponBonus, hasCraftedBowArrows } from '../../data/gear';
+import {
+  SPECIALTY_ARROW_SPECS,
+  getBestOwnedBow,
+  getEffectiveRangedWeaponBonus,
+  getOwnedMeleeWeapons,
+  getOwnedRangedWeapons,
+  hasCraftedBowArrows,
+} from '../../data/gear';
 import { damageHp, getPronouns, healHp, recordAlignmentAction } from '../stats';
 import {
+  applyArmorMitigation,
   applyDamageToEnemy,
   evaluateHitQuality,
   getDifficultyCombatProfile,
@@ -14,7 +22,14 @@ import {
   getPlayerAccuracyBonus,
   getScaledDebuffRounds,
 } from './formulas';
-import type { CombatActionId, PlayerActionResult } from './types';
+import type { CombatActionId, PlayerActionResult, StaticCombatActionId } from './types';
+
+function setManeuverCooldown(state: GameState, key: string, rounds: number): void {
+  const c = state.activeCombat!;
+  if (!c.maneuverCooldowns) c.maneuverCooldowns = {};
+  // +1 because applyCombatEndOfRoundTicks decrements by 1 at the end of this round
+  c.maneuverCooldowns[key] = rounds + 1;
+}
 
 function assertNeverAction(action: never): never {
   throw new Error(`Unhandled combat action: ${String(action)}`);
@@ -35,9 +50,111 @@ export function resolvePlayerAction(
   const strMult = c.berserkActive ? 2 : 1;
 
   let skipEnemyAttackForInvis = false;
+  let skipEnemyTurn = false;
   let playerBrokeInvis = true;
 
-  switch (actionId) {
+  // Handle dynamic owned melee weapon IDs (`attack_melee_weapon:<weaponId>`)
+  if (actionId.startsWith('attack_melee_weapon:')) {
+    const weaponId = actionId.slice('attack_melee_weapon:'.length);
+    const weapon = getOwnedMeleeWeapons(state).find((w) => w.id === weaponId);
+    if (weapon) {
+      const attackScore = state.skills.fighting + accBonus + (p.hasPrecognition ? 10 : 0);
+      const quality = evaluateHitQuality(attackScore, effEnemyAgi, 1, 0.6);
+      const rawDmg = Math.round(
+        (state.attributes.strength * strMult + weapon.damageBonus + (p.channelMelee ? 20 : 0)) *
+          exposedMult,
+      );
+      c.enemyExposed = false;
+      applyDamageToEnemy(
+        c,
+        rawDmg,
+        'physical',
+        quality,
+        log,
+        `You surge forward and drive your ${weapon.name} cleanly through ${c.enemyName}’s guard.`,
+        `${c.enemyName} twists half-aside, but your ${weapon.name} still carves a glancing blow.`,
+        `${c.enemyName} reads your lunge and slips past your ${weapon.name}.`,
+      );
+    }
+    return { skipEnemyAttackForInvis, skipEnemyTurn, playerBrokeInvis };
+  }
+
+  // Handle dynamic owned ranged weapon IDs (`attack_ranged_weapon:<weaponId>`)
+  if (actionId.startsWith('attack_ranged_weapon:')) {
+    const weaponId = actionId.slice('attack_ranged_weapon:'.length);
+    const weapon = getOwnedRangedWeapons(state).find((w) => w.id === weaponId);
+    if (weapon) {
+      const score = state.skills.marksmanship + accBonus;
+      const quality = evaluateHitQuality(score, effEnemyAgi, 1, 0.6);
+      const rawDmg = Math.round(
+        (state.attributes.agility + getEffectiveRangedWeaponBonus(state, weapon)) * exposedMult,
+      );
+      const isBow = weapon.rangedClass === 'bow';
+      const projectile = weapon.ammoLabel ?? (isBow ? 'arrow' : 'round');
+      c.enemyExposed = false;
+      applyDamageToEnemy(
+        c,
+        rawDmg,
+        'physical',
+        quality,
+        log,
+        isBow
+          ? `You loose a clean ${projectile} from your ${weapon.name}, driving it straight into ${c.enemyName}.`
+          : `You sight down your ${weapon.name} and put a tight ${projectile} right into ${c.enemyName}.`,
+        `${c.enemyName} twists half-aside, catching a stinging graze from your ${weapon.name}.`,
+        `${c.enemyName} weaves cleanly out of your firing line.`,
+      );
+    }
+    return { skipEnemyAttackForInvis, skipEnemyTurn, playerBrokeInvis };
+  }
+
+  // Handle crafted specialty arrows (`attack_bow_arrow:<arrowType>`)
+  if (actionId.startsWith('attack_bow_arrow:')) {
+    const arrowType = actionId.slice('attack_bow_arrow:'.length) as SpecialtyArrowType;
+    const spec = SPECIALTY_ARROW_SPECS[arrowType];
+    const bow = getBestOwnedBow(state);
+    if (spec && bow) {
+      const score = state.skills.marksmanship + accBonus + 4;
+      const quality = evaluateHitQuality(score, effEnemyAgi, 1, 0.55);
+      const rawDmg = Math.round(
+        (state.attributes.agility +
+          bow.damageBonus +
+          spec.damageBonus +
+          (p.channelRanged ? 20 : 0)) *
+          exposedMult,
+      );
+      c.enemyExposed = false;
+      const dealt = applyDamageToEnemy(
+        c,
+        rawDmg,
+        spec.damageType,
+        quality,
+        log,
+        `You loose a ${spec.shortLabel} from your ${bow.name}—it slams squarely into ${c.enemyName}!`,
+        `${c.enemyName} twists half-clear, catching a glancing hit from your ${spec.shortLabel}.`,
+        `${c.enemyName} ducks aside as your ${spec.shortLabel} whistles past ${ep.obj}.`,
+        {
+          armorPenetrationFraction: spec.armorPenetrationFraction,
+          varianceKey: `${c.enemyId}:${c.round}:arrow:${spec.id}`,
+        },
+      );
+      if (dealt > 0 && spec.appliesStun && quality !== 'miss') {
+        const stunRounds = getScaledDebuffRounds(2, state.difficulty);
+        c.enemyStunnedRounds = stunRounds;
+        c.stunCooldownRounds = stunRounds + 2;
+        log.push(
+          `Arc-discharge jolts through ${c.enemyName}’s nerves—${ep.subj} ${ep.isAre} stunned for ${stunRounds} ${stunRounds === 1 ? 'round' : 'rounds'}!`,
+        );
+      } else if (dealt > 0 && spec.appliesSlow && quality === 'full') {
+        c.enemySlowedRounds = Math.max(c.enemySlowedRounds, 1);
+        log.push(`Frost rimes ${c.enemyName}’s joints—slowing ${ep.poss} reflexes for 1 round!`);
+      }
+    }
+    return { skipEnemyAttackForInvis, skipEnemyTurn, playerBrokeInvis };
+  }
+
+  const staticActionId = actionId as Exclude<StaticCombatActionId, 'use_time_rewind'>;
+  switch (staticActionId) {
     case 'attack_elemental_weapon':
     case 'attack_claws':
     case 'attack_melee_weapon':
@@ -244,19 +361,23 @@ export function resolvePlayerAction(
       const isTouch = actionId === 'attack_vampiric_touch';
       const score = (isTouch ? state.skills.fighting : state.skills.marksmanship) + accBonus + 5;
       const quality = evaluateHitQuality(score, effEnemyAgi, 1, 0.55);
+      const sealedMult = c.isSealedOrMechanical ? 0.5 : 1;
       const rawDmg = Math.round(
-        (isTouch ? p.vampiricTouchDamage : p.vampiricRayDamage) * exposedMult,
+        (isTouch ? p.vampiricTouchDamage : p.vampiricRayDamage) * exposedMult * sealedMult,
       );
       c.enemyExposed = false;
       const name = isTouch ? p.vampiricTouchName : p.vampiricRayName;
+      const sealedNote = c.isSealedOrMechanical
+        ? ' (sealed plating dampens the siphon by 50%)'
+        : '';
       const dealt = applyDamageToEnemy(
         c,
         rawDmg,
         'drain',
         quality,
         log,
-        `Your ${name} locks onto ${c.enemyName}, siphoning raw life force out of ${ep.obj}!`,
-        `${c.enemyName} wrenches free partway, though your ${name} still steals a pulse of energy.`,
+        `Your ${name} locks onto ${c.enemyName}, siphoning raw life force out of ${ep.obj}${sealedNote}!`,
+        `${c.enemyName} wrenches free partway, though your ${name} still steals a pulse of energy${sealedNote}.`,
         `${c.enemyName} breaks contact before your ${name} can take hold.`,
       );
       if (dealt > 0) {
@@ -264,7 +385,377 @@ export function resolvePlayerAction(
         if (healed > 0) {
           log.push(`Stolen vitality knits your wounds (+${healed} HP; now ${state.hp}/${state.maxHp}).`);
         }
+      } else if (isTouch && quality === 'miss') {
+        const counterRaw = Math.max(2, Math.round((c.enemyStrength + 4) * 0.5));
+        const counterNet = applyArmorMitigation(counterRaw, p.armorStrength);
+        damageHp(state, counterNet);
+        log.push(
+          `Reaching in point-blank leaves you open—${c.enemyName} punishes the missed grab with a sharp counter-strike for ${counterNet} damage! (Your HP: ${state.hp}/${state.maxHp})`,
+        );
       }
+      break;
+    }
+
+    // --- PHASE 2: 14 ADVANCED COMBAT MANEUVERS ---
+    case 'maneuver_thunderclap': {
+      setManeuverCooldown(state, 'maneuver_thunderclap', 3);
+      const rawDmg = Math.round(state.attributes.strength * 0.5 * exposedMult);
+      c.enemyExposed = false;
+      applyDamageToEnemy(
+        c,
+        rawDmg,
+        'physical',
+        'full',
+        log,
+        `BOOM! You slam your palms together—a deafening shockwave blasts ${c.enemyName} backward, rattling ${ep.poss} inner ear and halving ${ep.poss} combat stats!`,
+        '',
+        '',
+        { varianceKey: `${c.enemyId}:${c.round}:thunderclap` },
+      );
+      c.enemyStrength = Math.max(4, Math.floor(c.enemyStrength * 0.5));
+      c.enemyAgility = Math.max(4, Math.floor(c.enemyAgility * 0.5));
+      c.enemyFighting = Math.max(4, Math.floor(c.enemyFighting * 0.5));
+      c.enemyPsyche = Math.max(4, Math.floor(c.enemyPsyche * 0.5));
+      skipEnemyTurn = true;
+      log.push(`Reeling from the sonic blast, ${c.enemyName} loses ${ep.poss} turn—you press the opening!`);
+      break;
+    }
+
+    case 'maneuver_light_slap': {
+      const attackScore = state.skills.fighting + accBonus + 10;
+      const quality = evaluateHitQuality(attackScore, effEnemyAgi, 0.9, 0.5);
+      const rawDmg = Math.round(state.attributes.strength * 0.45 * exposedMult);
+      c.enemyExposed = false;
+      applyDamageToEnemy(
+        c,
+        rawDmg,
+        'physical',
+        quality,
+        log,
+        `Holding back your lethal force, you crack ${c.enemyName} cleanly across the jaw with a controlled open-palm slap.`,
+        `${c.enemyName} jerks back, catching only the sting of your restrained slap.`,
+        `${c.enemyName} ducks beneath your open hand.`,
+      );
+      if (!state.flags[`light_slap_hero_${c.enemyId}`]) {
+        state.flags[`light_slap_hero_${c.enemyId}`] = true;
+        recordAlignmentAction(state, {
+          axis: 'hero',
+          amount: 1,
+          visibility: 'witnessed_public',
+          sceneId: `combat_light_slap_${c.enemyId}`,
+        });
+      }
+      break;
+    }
+
+    case 'maneuver_kick': {
+      setManeuverCooldown(state, 'maneuver_kick', 2);
+      const attackScore = state.skills.fighting + accBonus;
+      const quality = evaluateHitQuality(attackScore, effEnemyAgi, 1.25, 0.8);
+      const rawDmg = Math.round(state.attributes.strength * strMult * 1.5 * exposedMult);
+      c.enemyExposed = false;
+      applyDamageToEnemy(
+        c,
+        rawDmg,
+        'physical',
+        quality,
+        log,
+        `You pivot hard and drive a thunderous spinning kick straight into ${c.enemyName}’s ribs!`,
+        `${c.enemyName} gets a forearm up just in time, absorbing half the momentum of your kick.`,
+        `${c.enemyName} steps inside your arc and slips past the kick cleanly.`,
+        { varianceKey: `${c.enemyId}:${c.round}:kick` },
+      );
+      break;
+    }
+
+    case 'maneuver_headbutt': {
+      setManeuverCooldown(state, 'maneuver_headbutt', 2);
+      const attackScore = state.skills.fighting + accBonus;
+      const quality = evaluateHitQuality(attackScore, effEnemyAgi, 1.55, 1.0);
+      const rawDmg = Math.round(state.attributes.strength * strMult * 3 * exposedMult);
+      c.enemyExposed = false;
+      applyDamageToEnemy(
+        c,
+        rawDmg,
+        'physical',
+        quality,
+        log,
+        `Trusting your armor, you smash your forehead straight into ${c.enemyName}’s face with bone-rattling force!`,
+        `${c.enemyName} jolts back at the last millisecond, taking a bruising glancing clash.`,
+        `${c.enemyName} sidesteps your headbutt—leaving you lunging through empty air!`,
+        { varianceKey: `${c.enemyId}:${c.round}:headbutt` },
+      );
+      break;
+    }
+
+    case 'maneuver_wall_drop_smash': {
+      setManeuverCooldown(state, 'maneuver_wall_drop_smash', 2);
+      const attackScore =
+        Math.max(state.skills.fighting, state.attributes.agility) + accBonus + 6;
+      const quality = evaluateHitQuality(attackScore, effEnemyAgi, 1.2, 0.75);
+      const rawDmg = Math.round(state.attributes.strength * strMult * 3 * exposedMult);
+      c.enemyExposed = false;
+      applyDamageToEnemy(
+        c,
+        rawDmg,
+        'physical',
+        quality,
+        log,
+        `You race straight up the wall and launch downward like a meteor, crushing ${c.enemyName} beneath a devastating drop smash!`,
+        `${c.enemyName} rolls half-clear as your impact cracks the concrete beside ${ep.obj}.`,
+        `${c.enemyName} dives clear before your drop smash hits the floor.`,
+        { varianceKey: `${c.enemyId}:${c.round}:wall_drop` },
+      );
+      break;
+    }
+
+    case 'maneuver_flight_dive': {
+      setManeuverCooldown(state, 'maneuver_flight_dive', 2);
+      const attackScore =
+        Math.max(state.skills.fighting, state.attributes.agility) + accBonus + 12;
+      const quality = evaluateHitQuality(attackScore, effEnemyAgi, 1.0, 0.55);
+      const rawDmg = Math.round(
+        (state.attributes.strength * strMult + state.attributes.agility * 0.75 + 15) * exposedMult,
+      );
+      c.enemyExposed = false;
+      applyDamageToEnemy(
+        c,
+        rawDmg,
+        'physical',
+        quality,
+        log,
+        `You rocket upward and dive back down at breakneck speed, slamming into ${c.enemyName} before ${ep.subj} can track the angle!`,
+        `${c.enemyName} braces against your slipstream, taking a heavy glancing blow.`,
+        `${c.enemyName} drops flat as you streak inches over ${ep.poss} head.`,
+        { varianceKey: `${c.enemyId}:${c.round}:flight_dive` },
+      );
+      break;
+    }
+
+    case 'maneuver_teleport_ambush': {
+      setManeuverCooldown(state, 'maneuver_teleport_ambush', 3);
+      const bestMelee = getOwnedMeleeWeapons(state).reduce<WeaponEquip | null>(
+        (best, w) => (!best || w.damageBonus > best.damageBonus ? w : best),
+        null,
+      );
+      const weaponBonus = bestMelee ? bestMelee.damageBonus + (p.channelMelee ? 20 : 0) : 0;
+      const rawDmg = Math.round(
+        (state.attributes.strength * strMult + weaponBonus + 20) * exposedMult,
+      );
+      c.enemyExposed = false;
+      const hitLabel = bestMelee ? bestMelee.name : 'fists';
+      applyDamageToEnemy(
+        c,
+        rawDmg,
+        'physical',
+        'full',
+        log,
+        `With a crack of displaced air, you vanish and reappear directly behind ${c.enemyName}—blindsiding ${ep.obj} with your ${hitLabel}!`,
+        '',
+        '',
+        { varianceKey: `${c.enemyId}:${c.round}:tp_ambush` },
+      );
+      skipEnemyTurn = true;
+      log.push(`${c.enemyName} spins around too late to counter—you keep the initiative for a free follow-up turn!`);
+      break;
+    }
+
+    case 'maneuver_grapple': {
+      setManeuverCooldown(state, 'maneuver_grapple', 2);
+      const myFight = state.skills.fighting + accBonus * 0.5;
+      const ratio = myFight / Math.max(1, c.enemyFighting);
+      c.enemyExposed = false;
+
+      if (ratio >= 2.0) {
+        if (c.enemyHp <= c.enemyMaxHp * 0.65) {
+          c.enemyHp = 0;
+          log.push(
+            `You slip effortlessly behind ${c.enemyName} and lock in a textbook rear-naked chokehold—cutting off ${ep.poss} air until ${ep.subj} slumps unconscious to the floor!`,
+          );
+        } else {
+          const dmg = Math.round(state.attributes.strength * strMult * 1.4);
+          applyDamageToEnemy(
+            c,
+            dmg,
+            'physical',
+            'full',
+            log,
+            `You dominate the clinch and slam ${c.enemyName} onto the concrete in a brutal chokehold throw!`,
+            '',
+            '',
+          );
+          c.enemyStunnedRounds = Math.max(c.enemyStunnedRounds, 1);
+          c.enemyFighting = Math.max(4, Math.floor(c.enemyFighting * 0.7));
+          log.push(`${c.enemyName} gasps for air (Stunned 1r, Fighting -30%)!`);
+        }
+      } else if (ratio >= 1.5) {
+        const dmg = Math.round(state.attributes.strength * strMult * 1.1);
+        applyDamageToEnemy(
+          c,
+          dmg,
+          'physical',
+          'full',
+          log,
+          `You sweep ${c.enemyName} off ${ep.poss} feet and wrench ${ep.poss} knee in a punishing leg-lock!`,
+          '',
+          '',
+        );
+        c.enemyAgility = Math.max(4, Math.floor(c.enemyAgility * 0.65));
+        c.enemyFighting = Math.max(4, Math.floor(c.enemyFighting * 0.65));
+        c.enemyStrength = Math.max(4, Math.floor(c.enemyStrength * 0.9));
+        log.push(`${c.enemyName} limps free badly compromised (-35% AGI/Fighting, -10% STR)!`);
+      } else if (ratio >= 1.0) {
+        const dmg = Math.round(state.attributes.strength * strMult * 0.8);
+        applyDamageToEnemy(
+          c,
+          dmg,
+          'physical',
+          'full',
+          log,
+          `You trap ${c.enemyName}’s lead wrist and torque ${ep.obj} into a tight arm-lock before ${ep.subj} breaks free!`,
+          '',
+          '',
+        );
+        c.enemyFighting = Math.max(4, Math.floor(c.enemyFighting * 0.8));
+        c.enemyStrength = Math.max(4, Math.floor(c.enemyStrength * 0.8));
+        log.push(`${c.enemyName} shakes out a strained shoulder (-20% Fighting/STR).`);
+      } else if (ratio >= 0.75) {
+        const dmg = Math.max(4, Math.round(state.attributes.strength * 0.5));
+        applyDamageToEnemy(
+          c,
+          dmg,
+          'physical',
+          'partial',
+          log,
+          '',
+          `You catch ${c.enemyName}’s ankle in a sharp leg-trip, spoiling ${ep.poss} balance (-10% AGI).`,
+          '',
+        );
+        c.enemyAgility = Math.max(4, Math.floor(c.enemyAgility * 0.9));
+      } else {
+        log.push(
+          `You shoot in for a grapple, but ${c.enemyName}’s superior stance shrugs your hold off cleanly.`,
+        );
+      }
+      break;
+    }
+
+    case 'maneuver_all_out_melee': {
+      c.playerAllOutDodgePenalty = true;
+      const bestMelee = getOwnedMeleeWeapons(state).reduce<WeaponEquip | null>(
+        (best, w) => (!best || w.damageBonus > best.damageBonus ? w : best),
+        null,
+      );
+      const weaponBonus = bestMelee ? bestMelee.damageBonus + (p.channelMelee ? 20 : 0) : 0;
+      const allOutExtra = p.channelMelee ? 40 : 20;
+      const attackScore = state.skills.fighting + accBonus + 6;
+      const quality = evaluateHitQuality(attackScore, effEnemyAgi, 1, 0.55);
+      const rawDmg = Math.round(
+        (state.attributes.strength * strMult + weaponBonus + allOutExtra) * exposedMult,
+      );
+      c.enemyExposed = false;
+      const label = bestMelee ? bestMelee.name : 'bare fists';
+      applyDamageToEnemy(
+        c,
+        rawDmg,
+        'physical',
+        quality,
+        log,
+        `Throwing defense to the wind, you pour everything behind an all-out ${label} strike that crashes through ${c.enemyName}’s guard! (-20 Dodge this round)`,
+        `You swing all-out with your ${label}, carving a heavy glancing blow while leaving your flanks exposed!`,
+        `Your reckless all-out swing misses ${c.enemyName}—leaving you wide open!`,
+        { varianceKey: `${c.enemyId}:${c.round}:all_out` },
+      );
+      break;
+    }
+
+    case 'maneuver_speed_ranged': {
+      setManeuverCooldown(state, 'maneuver_speed_ranged', 2);
+      const ownedRanged = getOwnedRangedWeapons(state);
+      const bestRanged = ownedRanged.reduce(
+        (best, w) =>
+          getEffectiveRangedWeaponBonus(state, w) > getEffectiveRangedWeaponBonus(state, best)
+            ? w
+            : best,
+        ownedRanged[0],
+      );
+      if (bestRanged) {
+        const speedMultFactor = p.speedMultiplier >= 8 ? 2.25 : p.speedMultiplier >= 4 ? 1.85 : 1.5;
+        const score = state.skills.marksmanship + accBonus + p.speedMultiplier * 3;
+        const quality = evaluateHitQuality(score, effEnemyAgi, 1, 0.55);
+        const rawDmg = Math.round(
+          (state.attributes.agility + getEffectiveRangedWeaponBonus(state, bestRanged)) *
+            speedMultFactor *
+            exposedMult,
+        );
+        c.enemyExposed = false;
+        applyDamageToEnemy(
+          c,
+          rawDmg,
+          'physical',
+          quality,
+          log,
+          `Blurring at x${p.speedMultiplier} speed, you circle ${c.enemyName} and hammer ${ep.obj} with a relentless volley from your ${bestRanged.name}!`,
+          `${c.enemyName} throws up cover against your super-speed volley, still catching multiple rounds.`,
+          `Somehow ${c.enemyName} anticipates your sprint line and dodges the volley!`,
+          { varianceKey: `${c.enemyId}:${c.round}:speed_ranged` },
+        );
+      }
+      break;
+    }
+
+    case 'maneuver_env_throw': {
+      setManeuverCooldown(state, 'maneuver_env_throw', 2);
+      const score =
+        Math.round((state.skills.marksmanship + state.attributes.strength) / 2) + accBonus;
+      const quality = evaluateHitQuality(score, effEnemyAgi, 1.0, 0.6);
+      const rawDmg = Math.round(
+        (state.attributes.strength * 0.8 + state.skills.marksmanship * 0.5) * exposedMult,
+      );
+      c.enemyExposed = false;
+      applyDamageToEnemy(
+        c,
+        rawDmg,
+        'physical',
+        quality,
+        log,
+        `You wrench loose a chunk of concrete and steel hardware and hurl it squarely into ${c.enemyName}!`,
+        `${c.enemyName} deflects the flying debris at the last second, taking a heavy bruise.`,
+        `${c.enemyName} ducks cleanly beneath the hurled wreckage.`,
+        { varianceKey: `${c.enemyId}:${c.round}:env_throw` },
+      );
+      break;
+    }
+
+    case 'maneuver_tk_finisher': {
+      c.enemyHp = 0;
+      c.enemyExposed = false;
+      log.push(
+        `Your telekinetic grip locks completely around ${c.enemyName}, hoisting ${ep.obj} helplessly off the floor and slamming ${ep.poss} resistance shut in one decisive motion!`,
+      );
+      break;
+    }
+
+    case 'maneuver_emotion_enrage': {
+      setManeuverCooldown(state, 'maneuver_emotion_enrage', 3);
+      c.enemyEnragedRounds = 3;
+      log.push(
+        `You twist ${c.enemyName}’s adrenaline into blinding fury! ${ep.subjCap} roars and swings wild—stronger (+35% Dmg) but hopelessly sloppy (-25% AGI & Fighting) for 3 rounds!`,
+      );
+      break;
+    }
+
+    case 'maneuver_telepathy_overload': {
+      setManeuverCooldown(state, 'maneuver_telepathy_overload', 3);
+      const dmg = Math.round(state.attributes.psyche * 0.75 * exposedMult);
+      c.enemyExposed = false;
+      c.enemyHp = Math.max(0, c.enemyHp - dmg);
+      c.enemyAgility = Math.max(4, Math.floor(c.enemyAgility * 0.88));
+      c.enemyFighting = Math.max(4, Math.floor(c.enemyFighting * 0.88));
+      skipEnemyTurn = true;
+      log.push(
+        `You drive a white-hot telepathic Brain Overload straight through ${c.enemyName}’s defenses—bypassing armor for ${dmg} psychic damage, permanently rattling ${ep.poss} reflexes (-12% AGI/Fighting), and seizing an extra free turn! (${c.enemyName} HP: ${c.enemyHp}/${c.enemyMaxHp})`,
+      );
       break;
     }
 
@@ -512,8 +1003,8 @@ export function resolvePlayerAction(
     }
 
     default:
-      assertNeverAction(actionId);
+      assertNeverAction(staticActionId);
   }
 
-  return { skipEnemyAttackForInvis, playerBrokeInvis };
+  return { skipEnemyAttackForInvis, skipEnemyTurn, playerBrokeInvis };
 }

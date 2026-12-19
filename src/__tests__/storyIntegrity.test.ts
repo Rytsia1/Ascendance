@@ -727,7 +727,7 @@ describe('Ascendance 4-Act Book Integrity, Dynamic Lazy Loading & End-to-End Flo
     expect(patrolChoices.map((c) => c.id)).toContain('post_defeat_ironjack_raider_kill');
   });
 
-  it('enforces Armory 1-slot replacement, permit-free bows, duplicate-buy blocking, and bow-only Workshop arrow crafting', () => {
+  it('enforces Armory multi-weapon arsenal, permit-free bows, duplicate-buy blocking, and bow-only Workshop arrow crafting', () => {
     const state = createInitialGameState();
     state.money = 2000;
     state.resourcePoints = 20;
@@ -741,7 +741,7 @@ describe('Ascendance 4-Act Book Integrity, Dynamic Lazy Loading & End-to-End Flo
     expect(state.rangedWeapon?.id).toBe('compound_bow');
     expect(state.rangedWeapon?.rangedClass).toBe('bow');
 
-    // Cannot repurchase currently equipped weapon
+    // Cannot repurchase an already-owned weapon
     expect(buyArmoryItem(state, 'compound_bow').ok).toBe(false);
 
     // Bow-only Workshop recipe is available and succeeds
@@ -749,19 +749,21 @@ describe('Ascendance 4-Act Book Integrity, Dynamic Lazy Loading & End-to-End Flo
     expect(craftArrows.ok).toBe(true);
     expect(state.flags['crafted_tactical_arrows']).toBe(true);
 
-    // Swapping ranged weapon replaces old weapon cleanly (1 active slot)
+    // Buying a second ranged weapon expands the owned ranged arsenal without losing the bow
     const buyCrossbow = buyArmoryItem(state, 'combat_crossbow');
     expect(buyCrossbow.ok).toBe(true);
-    expect(buyCrossbow.message).toContain('replaced tactical compound bow');
+    expect(buyCrossbow.message).toContain('2 owned');
     expect(state.rangedWeapon?.id).toBe('combat_crossbow');
+    expect(state.ownedRangedWeapons?.map((w) => w.id)).toEqual(['compound_bow', 'combat_crossbow']);
 
-    // Melee slot replacement & duplicate blocking
+    // Melee multi-weapon arsenal & duplicate blocking
     expect(buyArmoryItem(state, 'blackjack').ok).toBe(true);
     expect(buyArmoryItem(state, 'blackjack').ok).toBe(false);
-    const swapKatana = buyArmoryItem(state, 'monofilament_sword');
-    expect(swapKatana.ok).toBe(true);
-    expect(swapKatana.message).toContain('replaced weighted blackjack');
+    const addKatana = buyArmoryItem(state, 'monofilament_sword');
+    expect(addKatana.ok).toBe(true);
+    expect(addKatana.message).toContain('2 owned');
     expect(state.meleeWeapon?.id).toBe('monofilament_sword');
+    expect(state.ownedMeleeWeapons?.map((w) => w.id)).toEqual(['blackjack', 'monofilament_sword']);
   });
 
   it('surfaces Photographic Memory & cognitive/sensory utility reactivity in Prologue and Chapter 1', async () => {

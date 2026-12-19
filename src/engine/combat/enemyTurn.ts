@@ -76,13 +76,20 @@ export function resolveEnemyTurn(
   if (c.enemyEmotionDisruptedRounds > 0) {
     rawEnemyDmg = Math.max(2, Math.round(rawEnemyDmg * 0.75));
   }
+  if ((c.enemyEnragedRounds ?? 0) > 0) {
+    rawEnemyDmg = Math.round(rawEnemyDmg * 1.35);
+  }
   if (useRanged && c.enemyGearJammedRounds > 0) {
     rawEnemyDmg = Math.max(2, Math.round(rawEnemyDmg * 0.6));
   }
 
   const playerDodge = getPlayerDodgeScore(state, c);
+  const baseEnemyAccuracy =
+    (c.enemyEnragedRounds ?? 0) > 0
+      ? Math.round(c.enemyFighting * 0.75)
+      : c.enemyFighting;
   const enemyAccuracy =
-    c.enemyFighting -
+    baseEnemyAccuracy -
     (c.enemySlowedRounds > 0 ? 10 : 0) -
     (c.enemyEmotionDisruptedRounds > 0 ? 12 : 0) -
     (c.enemyDrowsyRounds > 0 ? 10 : 0) -
@@ -132,6 +139,19 @@ export function applyCombatEndOfRoundTicks(state: GameState, log: string[]): voi
   if (c.enemyEmotionDisruptedRounds > 0) {
     c.enemyEmotionDisruptedRounds -= 1;
   }
+  if ((c.enemyEnragedRounds ?? 0) > 0) {
+    c.enemyEnragedRounds = Math.max(0, (c.enemyEnragedRounds ?? 0) - 1);
+  }
+  if (c.maneuverCooldowns) {
+    for (const key of Object.keys(c.maneuverCooldowns)) {
+      if (c.maneuverCooldowns[key] > 1) {
+        c.maneuverCooldowns[key] -= 1;
+      } else {
+        delete c.maneuverCooldowns[key];
+      }
+    }
+  }
+  c.playerAllOutDodgePenalty = false;
   if (c.enemyDrowsyRounds > 0) {
     c.enemyDrowsyRounds -= 1;
   }

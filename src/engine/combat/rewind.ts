@@ -10,12 +10,17 @@ export function captureCombatRoundSnapshot(state: GameState): CombatRoundSnapsho
     playerHp: state.hp,
     playerInventory: [...state.inventory],
     enemyHp: c.enemyHp,
+    enemyStrength: c.enemyStrength,
+    enemyAgility: c.enemyAgility,
+    enemyFighting: c.enemyFighting,
+    enemyPsyche: c.enemyPsyche,
     round: c.round,
     enemyWeakPointFound: c.enemyWeakPointFound,
     enemyStunnedRounds: c.enemyStunnedRounds,
     stunCooldownRounds: c.stunCooldownRounds ?? 0,
     enemySlowedRounds: c.enemySlowedRounds,
     enemyEmotionDisruptedRounds: c.enemyEmotionDisruptedRounds,
+    enemyEnragedRounds: c.enemyEnragedRounds ?? 0,
     enemyDrowsyRounds: c.enemyDrowsyRounds,
     enemyGearJammedRounds: c.enemyGearJammedRounds,
     enemyExposed: c.enemyExposed,
@@ -28,6 +33,7 @@ export function captureCombatRoundSnapshot(state: GameState): CombatRoundSnapsho
     invisibleActive: c.invisibleActive,
     invisibilityCooldownRounds: c.invisibilityCooldownRounds ?? 0,
     superRayCharged: c.superRayCharged,
+    maneuverCooldowns: { ...(c.maneuverCooldowns ?? {}) },
   };
 }
 
@@ -48,12 +54,17 @@ export function applyTimeRewind(state: GameState): boolean {
     state.inventory = [...snap.playerInventory];
   }
   c.enemyHp = snap.enemyHp;
+  if (typeof snap.enemyStrength === 'number') c.enemyStrength = snap.enemyStrength;
+  if (typeof snap.enemyAgility === 'number') c.enemyAgility = snap.enemyAgility;
+  if (typeof snap.enemyFighting === 'number') c.enemyFighting = snap.enemyFighting;
+  if (typeof snap.enemyPsyche === 'number') c.enemyPsyche = snap.enemyPsyche;
   c.round = snap.round;
   c.enemyWeakPointFound = snap.enemyWeakPointFound;
   c.enemyStunnedRounds = snap.enemyStunnedRounds;
   c.stunCooldownRounds = snap.stunCooldownRounds ?? 0;
   c.enemySlowedRounds = snap.enemySlowedRounds;
   c.enemyEmotionDisruptedRounds = snap.enemyEmotionDisruptedRounds;
+  c.enemyEnragedRounds = snap.enemyEnragedRounds ?? 0;
   c.enemyDrowsyRounds = snap.enemyDrowsyRounds;
   c.enemyGearJammedRounds = snap.enemyGearJammedRounds;
   c.enemyExposed = snap.enemyExposed;
@@ -66,6 +77,8 @@ export function applyTimeRewind(state: GameState): boolean {
   c.invisibleActive = snap.invisibleActive;
   c.invisibilityCooldownRounds = snap.invisibilityCooldownRounds ?? 0;
   c.superRayCharged = snap.superRayCharged;
+  c.maneuverCooldowns = { ...(snap.maneuverCooldowns ?? {}) };
+  c.playerAllOutDodgePenalty = false;
   c.timeRewindUsed = true;
   c.previousRoundSnapshot = undefined;
   c.combatLog = [
