@@ -925,6 +925,7 @@ export const CHAPTER1_SCENES: Record<string, SceneNode> = {
     onEnter: (s) => {
       s.hubSlotsRemaining = 4;
       s.hubCycle = 1;
+      s.hubTimeOfDay = 'day';
       s.flags['hub_evenings_spent'] = 0;
     },
     paragraphs: (s) => [
@@ -1318,6 +1319,7 @@ export const CHAPTER1_SCENES: Record<string, SceneNode> = {
         label: 'Continue exploring Fairfield City Interlude Hub (+3 Bonus Action Slots).',
         effect: (s) => {
           s.hubSlotsRemaining += 3;
+          s.hubTimeOfDay = 'day';
           s.flags['hub_freeplay_active'] = true;
         },
         nextSceneId: 'hub_main',

@@ -9,6 +9,7 @@ import {
   TRUE_SHIFT_MIN_SCENES,
   TRUE_SHIFT_SCORE_LEAD,
 } from '../engine/alignment';
+import { extractCompactChoiceTag } from '../engine/compactHints';
 import { getVisibleChoices } from '../engine/storyEngine';
 import {
   ChoiceButton,
@@ -27,7 +28,7 @@ interface ChapterCheckpointViewProps {
 export const ChapterCheckpointView: React.FC<ChapterCheckpointViewProps> = ({
   scene,
   state,
-  showHints: _showHints,
+  showHints,
   onSelectChoice,
 }) => {
   const [selectedChoiceId, setSelectedChoiceId] = useState<string | null>(null);
@@ -210,7 +211,16 @@ export const ChapterCheckpointView: React.FC<ChapterCheckpointViewProps> = ({
                   >
                     <span className="choice-bullet" aria-hidden="true" />
                     <span className="choice-body">
-                      <span>{label}</span>
+                      <span>
+                        {label}
+                        {showHints &&
+                          (() => {
+                            const tag = extractCompactChoiceTag(choice, state, label);
+                            return tag ? (
+                              <span className="choice-inline-hint"> {tag}</span>
+                            ) : null;
+                          })()}
+                      </span>
                       {!selectable && disabledReason && (
                         <span className="choice-disabled-reason">{disabledReason}</span>
                       )}

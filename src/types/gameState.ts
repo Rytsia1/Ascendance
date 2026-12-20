@@ -209,6 +209,42 @@ export interface Personality {
   openness: number;     // Open (100) vs Guarded (0)
 }
 
+export type HubTimeOfDay = 'day' | 'night';
+
+export type CoreNpcId =
+  | 'crush'
+  | 'reuben'
+  | 'halloway'
+  | 'sloane'
+  | 'evelyn'
+  | 'britney'
+  | 'beltrand';
+
+export interface ActiveDateSession {
+  npcId: CoreNpcId;
+  romantic: boolean;
+  venueScore: number;
+  cuisineLabel?: string;
+  drinksTaken: number;
+}
+
+export interface RomanceState {
+  inRelationship: boolean;
+  partnerId: CoreNpcId | null;
+  partnerName: string | null;
+  datesCompleted: Record<string, number>;
+  revealedIdentityTo: string[];
+  activeDate?: ActiveDateSession | null;
+}
+
+export interface CasinoState {
+  inSession: boolean;
+  cheatSuspicion: number;
+  banned: boolean;
+  netWinnings: number;
+  handsPlayed: number;
+}
+
 export interface Relationships {
   detectiveHalloway: number; // Detective Nora Halloway — Fairfield PD Major Crimes
   armoryDealer: number;      // Sloane Mercer — Ironworks Surplus & Armory
@@ -621,7 +657,15 @@ export interface GameState {
   syndicate: SyndicateState;
   hubSlotsRemaining: number;
   hubCycle: number;
+  hubTimeOfDay?: HubTimeOfDay;
   hubCompletedActivities: string[];
+  socialBonds?: Partial<Record<CoreNpcId, number>>;
+  deepChatsCompleted?: Record<string, number>;
+  romance?: RomanceState;
+  dreamDebuffedBosses?: string[];
+  activeDreamTarget?: string | null;
+  casino?: CasinoState;
+  studySessionsCount?: number;
   flags: Record<string, boolean | number | string>;
   memories: ChoiceMemoryRecord[];
   unlockedAchievements: string[];

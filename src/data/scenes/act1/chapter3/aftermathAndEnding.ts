@@ -1363,6 +1363,7 @@ export const CHAPTER3_AFTERMATH_AND_ENDING_SCENES: Record<string, SceneNode> = {
         effect: (s) => {
           s.hubCycle = Math.max(2, s.hubCycle + 1);
           s.hubSlotsRemaining = 5;
+          s.hubTimeOfDay = 'day';
           s.flags['hub_evenings_spent'] = 0;
           s.flags['hub_freeplay_active'] = false;
         },

@@ -212,6 +212,43 @@ export const PersonalitySchema = z.object({
   openness: finiteNumber.default(50),
 });
 
+export const HubTimeOfDaySchema = z.enum(['day', 'night']);
+
+export const CoreNpcIdSchema = z.enum([
+  'crush',
+  'reuben',
+  'halloway',
+  'sloane',
+  'evelyn',
+  'britney',
+  'beltrand',
+]);
+
+export const ActiveDateSessionSchema = z.object({
+  npcId: CoreNpcIdSchema,
+  romantic: z.boolean(),
+  venueScore: finiteNumber,
+  cuisineLabel: z.string().optional(),
+  drinksTaken: z.number().int().min(0).default(0),
+});
+
+export const RomanceStateSchema = z.object({
+  inRelationship: z.boolean().default(false),
+  partnerId: CoreNpcIdSchema.nullable().default(null),
+  partnerName: z.string().nullable().default(null),
+  datesCompleted: z.record(z.string(), z.number().int().min(0)).default({}),
+  revealedIdentityTo: z.array(z.string()).default([]),
+  activeDate: ActiveDateSessionSchema.nullable().optional(),
+});
+
+export const CasinoStateSchema = z.object({
+  inSession: z.boolean().default(false),
+  cheatSuspicion: finiteNumber.default(0),
+  banned: z.boolean().default(false),
+  netWinnings: finiteNumber.default(0),
+  handsPlayed: z.number().int().min(0).default(0),
+});
+
 export const RelationshipsSchema = z.object({
   detectiveHalloway: finiteNumber,
   armoryDealer: finiteNumber,
@@ -636,7 +673,15 @@ export const GameStateSchema = z.object({
   syndicate: SyndicateSchema,
   hubSlotsRemaining: z.number().int(),
   hubCycle: z.number().int().min(1),
+  hubTimeOfDay: HubTimeOfDaySchema.optional(),
   hubCompletedActivities: z.array(z.string()).default([]),
+  socialBonds: z.record(z.string(), finiteNumber).optional(),
+  deepChatsCompleted: z.record(z.string(), z.number().int().min(0)).default({}),
+  romance: RomanceStateSchema.optional(),
+  dreamDebuffedBosses: z.array(z.string()).default([]),
+  activeDreamTarget: z.string().nullable().optional(),
+  casino: CasinoStateSchema.optional(),
+  studySessionsCount: z.number().int().min(0).default(0),
   flags: z.record(z.string(), z.union([z.boolean(), z.number(), z.string()])).default({}),
   memories: z.array(ChoiceMemoryRecordSchema).default([]),
   unlockedAchievements: z.array(z.string()).default([]),

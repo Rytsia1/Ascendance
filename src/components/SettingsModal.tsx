@@ -88,6 +88,18 @@ export const SettingsModal: React.FC = () => {
         </div>
       </div>
 
+      <div className="setting-row">
+        <label className="setting-label" htmlFor="toggle-show-hints">
+          Show Compact Stat &amp; Power Hints
+        </label>
+        <input
+          id="toggle-show-hints"
+          type="checkbox"
+          checked={settings.showHints}
+          onChange={(e) => updateSettings({ ...settings, showHints: e.target.checked })}
+        />
+      </div>
+
       <div className="setting-row" style={{ borderBottom: 'none' }}>
         <label className="setting-label" htmlFor="toggle-reduce-motion">
           Reduce Animations

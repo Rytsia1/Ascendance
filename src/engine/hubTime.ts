@@ -1,4 +1,4 @@
-import type { GameState } from '../types/gameState';
+import type { GameState, HubTimeOfDay } from '../types/gameState';
 import { canAccessOfficialContact } from './alignment';
 import { recordHiddenMemory } from './memory';
 import { fairAdd, getLivingFamilyMembers } from './stats';
@@ -10,6 +10,8 @@ export interface HubTimeSnapshot {
   eveningNumber: 1 | 2 | 3 | 4 | 5;
   totalEvenings: number;
   isHub2: boolean;
+  timeOfDay: HubTimeOfDay;
+  phaseTitle: string;
   eveningTitle: string;
   leadState: InvestigationLeadState;
   leadCashPenalty: number;
@@ -117,11 +119,31 @@ export function getHubTimeSnapshot(state: GameState): HubTimeSnapshot {
     !hasDonePatrol(state) &&
     state.syndicate.mode !== 'watch_network';
 
+  const timeOfDay: HubTimeOfDay = state.hubTimeOfDay ?? 'night';
+  const dayNames = ['Thursday', 'Friday', 'Saturday', 'Sunday', 'Monday'];
+  const dayName = dayNames[Math.min(dayNames.length - 1, eveningNumber - 1)];
+  const phaseTitle =
+    state.hubSlotsRemaining <= 0
+      ? eveningTitle
+      : isHub2
+        ? timeOfDay === 'day'
+          ? `After Midtown — Day ${eveningNumber} of ${totalEvenings} (Daytime)`
+          : `After Midtown — Night ${eveningNumber} of ${totalEvenings} (Nighttime)`
+        : isFreePlay
+          ? timeOfDay === 'day'
+            ? 'Post-Chapter Free-Play — Daytime'
+            : 'Post-Chapter Free-Play — Nighttime'
+          : timeOfDay === 'day'
+            ? `Day ${eveningNumber} of ${totalEvenings} — ${dayName} Daytime`
+            : `Night ${eveningNumber} of ${totalEvenings} — ${dayName} Night`;
+
   return {
     eveningsSpent,
     eveningNumber,
     totalEvenings,
     isHub2,
+    timeOfDay,
+    phaseTitle,
     eveningTitle,
     leadState,
     leadCashPenalty,

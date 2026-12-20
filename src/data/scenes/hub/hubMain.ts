@@ -2,6 +2,7 @@ import type { SceneNode } from '../../../types/scene';
 import { getLivingFamilyMembers } from '../../../engine/stats';
 import { getHubTimeSnapshot } from '../../../engine/hubTime';
 import { canAccessOfficialContact } from '../../../engine/alignment';
+import { ensureCasinoState, isCasinoUnlocked } from '../../../engine/socialEngine';
 
 export const HUB_MAIN_SCENES: Record<string, SceneNode> = {
   hub_main: {
@@ -12,21 +13,26 @@ export const HUB_MAIN_SCENES: Record<string, SceneNode> = {
     isCheckpoint: true,
     heading: (s) => {
       const clock = getHubTimeSnapshot(s);
-      return `Fairfield City — ${clock.eveningTitle} (${s.hubSlotsRemaining} ${s.hubSlotsRemaining === 1 ? 'Action Slot' : 'Action Slots'} Remaining)`;
+      return `Fairfield City — ${clock.phaseTitle} (${s.hubSlotsRemaining} ${s.hubSlotsRemaining === 1 ? 'Night' : 'Nights'} Remaining)`;
     },
     paragraphs: (s) => {
       const living = getLivingFamilyMembers(s);
       const clock = getHubTimeSnapshot(s);
       const isHub2 = clock.isHub2;
+      const isDay = clock.timeOfDay === 'day' && s.hubSlotsRemaining > 0;
       const lines = [
-        isHub2
-          ? `Midtown’s sirens have faded, but Fairfield City is humming with aftershocks from Calloway Building and Great Lakes Trust. You have $${s.money.toLocaleString()} on hand, ${s.hp}/${s.maxHp} HP, and ${s.resourcePoints} Workshop Resource Points.`
-          : `Dusk settles over ${s.civilian.apartment} in Fairfield City. You have $${s.money.toLocaleString()} on hand, ${s.hp}/${s.maxHp} HP, and ${s.resourcePoints} Workshop Resource Points.`,
+        isDay
+          ? isHub2
+            ? `Cold winter daylight filters over ${s.civilian.apartment} after the Midtown fallout. Daytime is yours for rest, conditioning, study, part-time shifts, or seeing people you trust before nightfall settles over Fairfield. Funds: $${s.money.toLocaleString()} · HP: ${s.hp}/${s.maxHp} · Parts: ${s.resourcePoints} RP.`
+            : `Pale winter daylight spills across ${s.civilian.apartment}. Before dusk pulls you back onto East Rail’s streets, you have the afternoon to train, study, work a shift, rest, or spend unmasked time with people who matter. Funds: $${s.money.toLocaleString()} · HP: ${s.hp}/${s.maxHp} · Parts: ${s.resourcePoints} RP.`
+          : isHub2
+            ? `Night settles over Fairfield City amid the aftershocks of Calloway Building and Great Lakes Trust. You have $${s.money.toLocaleString()} on hand, ${s.hp}/${s.maxHp} HP, and ${s.resourcePoints} Workshop Resource Points.`
+            : `Dusk settles over ${s.civilian.apartment} in Fairfield City. You have $${s.money.toLocaleString()} on hand, ${s.hp}/${s.maxHp} HP, and ${s.resourcePoints} Workshop Resource Points.`,
       ];
 
       if (isHub2) {
         lines.push(
-          'Your LDI badge remains deactivated pending the Calloway review, and 412 Hollis sits red-tagged—leaving your nights completely yours to build leverage, sharpen powers, tend relationships, or prepare for what hits Fairfield next.',
+          'Your LDI badge remains deactivated pending the Calloway review, and 412 Hollis sits red-tagged—leaving your days and nights yours to build leverage, sharpen powers, tend relationships, or prepare for what hits Fairfield next.',
         );
         if (s.flags['ch3_cash_hot'] && !s.flags['ch3_cash_laundered']) {
           lines.push(
@@ -40,7 +46,7 @@ export const HUB_MAIN_SCENES: Record<string, SceneNode> = {
         }
       } else if (!s.civilian.rentPaid) {
         lines.push(
-          `Your landlord’s reminder sits on the counter ($${s.civilian.monthlyRent} rent due), and your ${s.civilian.workProjectName} is currently at ${s.civilian.workProgress}%.`,
+          `Your landlord’s reminder sits on the counter ($${s.civilian.monthlyRent} rent due${(s.civilian.rentArrears ?? 0) > 0 ? ` · Arrears: $${(s.civilian.rentArrears ?? 0).toLocaleString()}` : ''}), and your ${s.civilian.workProjectName} is currently at ${s.civilian.workProgress}%.`,
         );
       } else {
         lines.push(
@@ -51,7 +57,7 @@ export const HUB_MAIN_SCENES: Record<string, SceneNode> = {
       if (living.length > 0 && !isHub2) {
         if (clock.familyDinnerMissed && !s.flags['visited_family_hub']) {
           lines.push(
-            `An unread text from ${living[0].firstName} sits at the top of your screen—you already missed Saturday’s family dinner while running Fairfield’s streets. Showing up tonight won’t turn the clock back, though it might soften the distance.`,
+            `An unread text from ${living[0].firstName} sits at the top of your screen—you already missed Saturday’s family dinner while running Fairfield’s streets. Showing up won’t turn the clock back, though it might soften the distance.`,
           );
         } else if (clock.familyDinnerUrgent) {
           lines.push(
@@ -118,19 +124,23 @@ export const HUB_MAIN_SCENES: Record<string, SceneNode> = {
 
       if (s.hp < s.maxHp * 0.85) {
         lines.push(
-          'Your ribs still ache from the streets. Stopping by Mercy Corner Clinic—or letting regeneration work—will keep you sharp.',
+          'Your ribs still ache from the streets. Stopping by Mercy Corner Clinic—or resting through the afternoon—will keep you sharp.',
         );
       }
 
       if (s.hubSlotsRemaining === 0) {
         lines.push(
           isHub2
-            ? 'Your post-Midtown evenings have passed. Whenever you are ready, return to the Chapter 3 summary or keep refining gear at Ironworks Armory and your Workshop.'
-            : 'Your downtime evenings have passed. Whenever you are ready, wrap up Chapter 1 to review your emergent path and prepare for what hits Fairfield next.',
+            ? 'Your post-Midtown days and nights have passed. Whenever you are ready, return to the Chapter 3 summary or keep refining gear at Ironworks Armory and your Workshop.'
+            : 'Your downtime cycle has concluded. Whenever you are ready, wrap up Chapter 1 to review your emergent path and prepare for what hits Fairfield next.',
+        );
+      } else if (isDay) {
+        lines.push(
+          'Daytime Cycle: Pick one Daytime activity to advance cleanly into Nighttime—or stop by Ironworks Armory, your Workshop, or Mercy Corner Clinic for free.',
         );
       } else {
         lines.push(
-          'Every evening you spend in one corner of Fairfield costs you time in another—choose what matters most tonight. (Buying gear at Ironworks Armory, visiting Mercy Corner Clinic, and paying rent are free; outings, hangouts, fight club, training, shifts, family visits, and scavenging each advance the evening by 1 Action Slot.)',
+          'Nighttime Cycle: Every evening you spend in one corner of Fairfield advances the city clock into tomorrow morning. (Armory, Clinic, Workshop purchases, and paying rent remain free.)',
         );
       }
 
@@ -154,43 +164,36 @@ export const HUB_MAIN_SCENES: Record<string, SceneNode> = {
         }),
         nextSceneId: (s) => (s.hubCycle >= 2 ? 'ch3_end_summary' : 'ch1_end_summary'),
       },
+
+      // --- DAYTIME-SPECIFIC CHOICES ---
       {
-        id: 'hub_opt_hangout',
-        label: (s) => {
-          const cid = s.background?.highSchoolCrush;
-          const hasCrush = cid && cid !== 'none';
-          const crushLabel = hasCrush ? cid.charAt(0).toUpperCase() + cid.slice(1) : null;
-          return crushLabel
-            ? `Spend unmasked time with ${crushLabel} or your best friend Reuben.`
-            : 'Hang out unmasked with your best friend Reuben over takeout and garage talk.';
-        },
-        visible: (s) => s.hubSlotsRemaining > 0,
-        hint: { kind: 'relationship', label: '1 Slot · Friends & Romance · +20 HP Rest' },
-        nextSceneId: 'hub_hangout',
-      },
-      {
-        id: 'hub_opt_manage_ops',
-        label: (s) =>
-          s.syndicate.mode === 'syndicate'
-            ? `Manage your ${s.syndicate.operationType} (collect cut, upgrade crew${s.flags['ch3_cash_hot'] && !s.flags['ch3_cash_laundered'] ? ', or launder hot bank cash' : ''}).`
-            : `Coordinate your ${s.syndicate.operationType} (gather merchant support & upgrade relay network).`,
-        visible: (s) => s.hubSlotsRemaining > 0 && s.syndicate.active,
-        hint: (s) => ({
-          kind: 'path',
-          label:
-            s.syndicate.mode === 'syndicate' && s.flags['ch3_cash_hot'] && !s.flags['ch3_cash_laundered']
-              ? '1 Slot · Syndicate Ops & +$2,800 Cash Laundering'
-              : '1 Slot · Network Revenue & Permanent Upgrades',
-        }),
-        nextSceneId: 'hub_manage_ops',
-      },
-      {
-        id: 'hub_opt_fight_club',
+        id: 'hub_opt_daytime_off',
         label:
-          'Hit the South Docks Boiler-Room Fight Club (optional underground combat for $650 purse & Fighting +10).',
+          'Day-Off Conditioning & Rest (Endurance Jog, Deep Rest, Meditation, Yoga, or Super-Strength Drills).',
+        visible: (s) => s.hubSlotsRemaining > 0 && (s.hubTimeOfDay ?? 'night') === 'day',
+        hint: { kind: 'stat', label: 'END, PSY, STR' },
+        nextSceneId: 'hub_daytime_off',
+      },
+      {
+        id: 'hub_opt_wait_night',
+        label: 'Rest quietly until dusk and move straight into Fairfield’s Nighttime operations.',
+        visible: (s) => s.hubSlotsRemaining > 0 && (s.hubTimeOfDay ?? 'night') === 'day',
+        effect: (s) => {
+          s.hubTimeOfDay = 'night';
+          s.narrativeFeed.push(
+            'Shadows lengthen across the lakefront as Fairfield’s streetlights flicker awake.',
+          );
+        },
+        nextSceneId: 'hub_main',
+      },
+
+      // --- SHARED DAY & NIGHT SOCIAL / DATES / DEEP CHATS ---
+      {
+        id: 'hub_opt_dates',
+        label: 'Spend time with friends, go on a casual date, or hold a Deep Conversation.',
         visible: (s) => s.hubSlotsRemaining > 0,
-        hint: { kind: 'path', label: '1 Slot · Underground Combat or Recon · $650 Purse' },
-        nextSceneId: 'hub_fight_club',
+        hint: { kind: 'relationship', label: 'Friends, Casual Dates & Deep Chats' },
+        nextSceneId: 'hub_dates_menu',
       },
       {
         id: 'hub_opt_family',
@@ -201,59 +204,85 @@ export const HUB_MAIN_SCENES: Record<string, SceneNode> = {
             : 'Visit the quiet lakeside memorial bench to remember Joshua, Amanda, Brian, and Rosemary.';
         },
         visible: (s) => s.hubSlotsRemaining > 0,
-        hint: (s) => {
-          const clock = getHubTimeSnapshot(s);
-          if (clock.familyDinnerMissed && !s.flags['visited_family_hub']) {
-            return { kind: 'relationship', label: '1 Slot · Missed Dinner — Make Amends' };
-          }
-          if (clock.familyDinnerUrgent) {
-            return { kind: 'relationship', label: '1 Slot · Dinner Tonight Before Window Slips' };
-          }
-          return { kind: 'relationship', label: '1 Slot · Family Bonds & Rest' };
-        },
+        hint: { kind: 'relationship', label: 'Family Bonds & Rest' },
         nextSceneId: 'hub_family',
+      },
+
+      // --- NIGHTTIME-ONLY STREET / UNDERWORLD / DREAM / CASINO CHOICES ---
+      {
+        id: 'hub_opt_dream_world',
+        label:
+          'Enter the Dream World — slip into the sleeping minds of people or rivals you’ve met in Fairfield.',
+        visible: (s) =>
+          s.hubSlotsRemaining > 0 &&
+          (s.hubTimeOfDay ?? 'night') === 'night' &&
+          s.powers.hasDreamManipulation,
+        hint: { kind: 'power', label: 'Dream Manipulation' },
+        nextSceneId: 'hub_dream_world',
+      },
+      {
+        id: 'hub_opt_casino',
+        label: (s) => {
+          const casino = ensureCasinoState(s);
+          return casino.banned
+            ? 'Fairfield Casino & Backroom Dice Den (Permanently Banned by Security).'
+            : 'Visit Fairfield Casino & Backroom Dice Den (Roulette, Dice & optional power-cheating).';
+        },
+        visible: (s) =>
+          s.hubSlotsRemaining > 0 &&
+          (s.hubTimeOfDay ?? 'night') === 'night' &&
+          isCasinoUnlocked(s),
+        selectable: (s) => !ensureCasinoState(s).banned,
+        disabledReason: 'Security flagged your face on CCTV — you are permanently banned.',
+        nextSceneId: 'hub_casino',
+      },
+      {
+        id: 'hub_opt_manage_ops',
+        label: (s) =>
+          s.syndicate.mode === 'syndicate'
+            ? `Manage your ${s.syndicate.operationType} (collect cut, upgrade crew${s.flags['ch3_cash_hot'] && !s.flags['ch3_cash_laundered'] ? ', or launder hot bank cash' : ''}).`
+            : `Coordinate your ${s.syndicate.operationType} (gather merchant support & upgrade relay network).`,
+        visible: (s) =>
+          s.hubSlotsRemaining > 0 &&
+          (s.hubTimeOfDay ?? 'night') === 'night' &&
+          s.syndicate.active,
+        nextSceneId: 'hub_manage_ops',
+      },
+      {
+        id: 'hub_opt_fight_club',
+        label:
+          'Hit the South Docks Boiler-Room Fight Club (optional underground combat for $650 purse & Fighting +10).',
+        visible: (s) => s.hubSlotsRemaining > 0 && (s.hubTimeOfDay ?? 'night') === 'night',
+        hint: { kind: 'skill', label: 'Fighting' },
+        nextSceneId: 'hub_fight_club',
+      },
+      {
+        id: 'hub_opt_darts_bar',
+        label: 'Drop by Lakefront Darts Bar (practice aim or play cash darts challenges).',
+        visible: (s) => s.hubSlotsRemaining > 0 && (s.hubTimeOfDay ?? 'night') === 'night',
+        hint: { kind: 'skill', label: 'Marksmanship' },
+        nextSceneId: 'hub_darts_bar',
       },
       {
         id: 'hub_opt_investigate',
         label: (s) =>
           s.powers.hasDreamManipulation
-            ? 'Investigate East Rail leads & infiltrate sleeping minds (Dream-Walk, Telepathy, Forensics).'
+            ? 'Investigate East Rail leads (Dream-Walk, Telepathy, Mind Control, Forensics).'
             : 'Investigate East Rail leads (Telepathy, Mind Control, Emotion, Forensic & Technical Sweep).',
-        visible: (s) => s.hubSlotsRemaining > 0,
-        hint: (s) => {
-          const clock = getHubTimeSnapshot(s);
-          const tag =
-            clock.leadState === 'hot'
-              ? 'Hot Lead'
-              : clock.leadState === 'cooling'
-                ? 'Cooling Lead'
-                : clock.leadState === 'burned'
-                  ? 'Burned Trail'
-                  : 'Supply Mapped';
-          return { kind: 'power', label: `1 Slot · ${tag} · Intel, Cash & Resource Points` };
-        },
+        visible: (s) => s.hubSlotsRemaining > 0 && (s.hubTimeOfDay ?? 'night') === 'night',
+        hint: { kind: 'power', label: 'Investigation' },
         nextSceneId: 'hub_investigate',
       },
       {
         id: 'hub_opt_patrol',
         label: 'Patrol East Rail & South Docks after dark to curb Ironjacks street crews.',
-        visible: (s) => s.hubSlotsRemaining > 0,
-        hint: (s) => {
-          const clock = getHubTimeSnapshot(s);
-          return {
-            kind: 'path',
-            label: clock.eastRailEscalated
-              ? '1 Slot · East Rail Escalating · Optional Combat'
-              : '1 Slot · Optional Combat · Hero/Vigilante & Cash',
-          };
-        },
+        visible: (s) => s.hubSlotsRemaining > 0 && (s.hubTimeOfDay ?? 'night') === 'night',
         nextSceneId: 'hub_patrol',
       },
       {
         id: 'hub_opt_heist',
         label: 'Hit an Ironjacks smuggler lockup near the rail yards for dirty cash and salvage.',
-        visible: (s) => s.hubSlotsRemaining > 0,
-        hint: { kind: 'path', label: '1 Slot · Villain/Vigilante · Big Cash + Resource Points' },
+        visible: (s) => s.hubSlotsRemaining > 0 && (s.hubTimeOfDay ?? 'night') === 'night',
         nextSceneId: 'hub_heist',
       },
       {
@@ -262,74 +291,52 @@ export const HUB_MAIN_SCENES: Record<string, SceneNode> = {
           s.alignmentPath === 'villain'
             ? 'Claim South Docks turf and build your own Criminal Crew (weekly cash & muscle).'
             : 'Organize a Fairfield Civic Watch & Tip Network (community intel & support).',
-        visible: (s) => s.hubSlotsRemaining > 0 && !s.syndicate.active,
-        hint: { kind: 'path', label: '1 Slot · Unlocks City Operations' },
-        nextSceneId: 'hub_operations',
-      },
-      {
-        id: 'hub_opt_job',
-        label: (s) =>
-          `Tend to your civilian life (${s.civilian.occupationLabel} — work project ${s.civilian.workProgress}%, rent $${s.civilian.monthlyRent}).`,
-        hint: (s) => {
-          const clock = getHubTimeSnapshot(s);
-          return {
-            kind: 'cost',
-            label: clock.ldiDeadlineUrgent
-              ? 'HR Deadline Urgent · Pay Rent (Free) or Work Shift (1 Slot)'
-              : 'Pay Rent (Free) or Work Shift (1 Slot)',
-          };
-        },
-        nextSceneId: 'hub_day_job',
-      },
-      {
-        id: 'hub_opt_train',
-        label: 'Train your skills (Fairfield Boxing Club, Lakefront Range, or Public Archive).',
-        visible: (s) => s.hubSlotsRemaining > 0,
-        hint: (s) => ({
-          kind: 'skill',
-          label: s.powers.hasEnhancedLearning
-            ? '1 Slot · 2x Gains (Enhanced Learning!)'
-            : '1 Slot · Boost Fighting / Marksmanship / INT Skills',
-        }),
-        nextSceneId: 'hub_train',
-      },
-      {
-        id: 'hub_opt_armory',
-        label: 'Visit Ironworks Surplus & Armory for melee gear, firearms, Kevlar, or Med-Kits.',
-        hint: { kind: 'cost', label: 'Free Visit · Weapons & Armor Shop' },
-        nextSceneId: 'hub_armory',
-      },
-      {
-        id: 'hub_opt_workshop',
-        label: 'Use your Apartment Workshop to buy/scavenge Resource Points and craft upgrades.',
         visible: (s) =>
-          s.attributes.intelligence >= 15 || s.powerOrigin === 'inventor' || s.resourcePoints > 0,
-        hint: { kind: 'skill', label: 'Crafting & Inventor Upgrades' },
-        nextSceneId: 'hub_workshop',
+          s.hubSlotsRemaining > 0 &&
+          (s.hubTimeOfDay ?? 'night') === 'night' &&
+          !s.syndicate.active,
+        nextSceneId: 'hub_operations',
       },
       {
         id: 'hub_opt_social',
         label:
           'Meet a Fairfield City contact (Detective Halloway, Sal at South Docks, or Agent Evelyn Park).',
-        visible: (s) => s.hubSlotsRemaining > 0,
-        hint: (s) => {
-          const clock = getHubTimeSnapshot(s);
-          if (clock.evelynMissed) {
-            return { kind: 'relationship', label: '1 Slot · Evelyn Departed · Halloway & Sal Open' };
-          }
-          if (clock.evelynLastNight) {
-            return { kind: 'relationship', label: '1 Slot · Last Night for Evelyn Park · Contacts' };
-          }
-          return { kind: 'relationship', label: '1 Slot · Evelyn (Evening 1–2) · Halloway & Sal' };
-        },
+        visible: (s) => s.hubSlotsRemaining > 0 && (s.hubTimeOfDay ?? 'night') === 'night',
         nextSceneId: 'hub_social',
+      },
+
+      // --- SHARED DAY & NIGHT TRAINING / JOB / FREE STOPS ---
+      {
+        id: 'hub_opt_job',
+        label: (s) =>
+          `Tend to your civilian life (${s.civilian.occupationLabel} — work project ${s.civilian.workProgress}%, rent $${s.civilian.monthlyRent}, or part-time shifts).`,
+        nextSceneId: 'hub_day_job',
+      },
+      {
+        id: 'hub_opt_train',
+        label: 'Train & Study (Beltrand’s Gym, Tactical Range, 6-Skill Self-Study, or Power Drills).',
+        visible: (s) => s.hubSlotsRemaining > 0,
+        hint: { kind: 'skill', label: 'Fighting, Marksmanship, Engineering, First Aid, Journalism, Law' },
+        nextSceneId: 'hub_train',
+      },
+      {
+        id: 'hub_opt_armory',
+        label: 'Visit Ironworks Surplus & Armory for melee gear, firearms, Kevlar, or Med-Kits.',
+        nextSceneId: 'hub_armory',
+      },
+      {
+        id: 'hub_opt_workshop',
+        label: 'Use your Apartment Workshop to buy/scavenge Resource Points, run R&D, and craft upgrades.',
+        visible: (s) =>
+          s.attributes.intelligence >= 15 || s.powerOrigin === 'inventor' || s.resourcePoints > 0,
+        hint: { kind: 'skill', label: 'Engineering' },
+        nextSceneId: 'hub_workshop',
       },
       {
         id: 'hub_opt_clinic',
         label: (s) =>
           `Visit Mercy Corner Clinic (Nadia Reyes) to restore your HP (${s.hp}/${s.maxHp}).`,
         visible: (s) => s.hp < s.maxHp,
-        hint: { kind: 'cost', label: '$250 Full Heal (Free Slot)' },
         nextSceneId: 'hub_clinic',
       },
     ],

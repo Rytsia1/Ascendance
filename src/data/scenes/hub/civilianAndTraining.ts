@@ -2,7 +2,7 @@ import type { SceneNode } from '../../../types/scene';
 import { addAttribute, addSkill, fairAdd, healHp } from '../../../engine/stats';
 import { getHubTimeSnapshot } from '../../../engine/hubTime';
 import { getOriginConditioningFocus } from './activities';
-import { spendHubSlot } from './helpers';
+import { spendActivePhaseSlot, spendHubSlot } from './helpers';
 
 export const HUB_CIVILIAN_TRAINING_SCENES: Record<string, SceneNode> = {
   // --- DAY JOB & RENT ---
@@ -44,7 +44,7 @@ export const HUB_CIVILIAN_TRAINING_SCENES: Record<string, SceneNode> = {
         disabledReason: 'Administrative leave — LDI badge deactivated pending the Calloway review.',
         hint: { kind: 'cost', label: '1 Slot · +$950 & Work Progress' },
         effect: (s) => {
-          spendHubSlot(s, 'day_job');
+          spendActivePhaseSlot(s, 'day_job');
           const gain = s.cheatAutoFinishWork ? 100 : s.attributes.intelligence >= 25 ? 80 : 45;
           s.civilian.workProgress = Math.min(100, s.civilian.workProgress + gain);
           const pay = s.civilian.workProgress >= 100 ? 1200 : 950;
@@ -96,7 +96,7 @@ export const HUB_CIVILIAN_TRAINING_SCENES: Record<string, SceneNode> = {
           'Part-Time Shift: Night line cook at Lakefront Diner (+$260 & free hot meal restoring +8 HP).',
         visible: (s) => s.hubSlotsRemaining > 0,
         effect: (s) => {
-          spendHubSlot(s, 'baito_shift');
+          spendActivePhaseSlot(s, 'baito_shift');
           s.money += 260;
           s.civilian.baitoJob = 'Lakefront Diner Line Cook';
           s.flags['worked_baito_shift'] = true;
@@ -112,7 +112,7 @@ export const HUB_CIVILIAN_TRAINING_SCENES: Record<string, SceneNode> = {
         label: 'Part-Time Shift: Late-night barista at Old Ward Coffee Roasters (+$240 & Charismatic +3).',
         visible: (s) => s.hubSlotsRemaining > 0,
         effect: (s) => {
-          spendHubSlot(s, 'baito_shift');
+          spendActivePhaseSlot(s, 'baito_shift');
           s.money += 240;
           s.civilian.baitoJob = 'Old Ward Night Barista';
           s.flags['worked_baito_shift'] = true;
@@ -128,7 +128,7 @@ export const HUB_CIVILIAN_TRAINING_SCENES: Record<string, SceneNode> = {
         label: 'Part-Time Shift: Overnight freight loader at East Rail Depot (+$310, heavy lifting).',
         visible: (s) => s.hubSlotsRemaining > 0,
         effect: (s) => {
-          spendHubSlot(s, 'baito_shift');
+          spendActivePhaseSlot(s, 'baito_shift');
           s.money += 310;
           s.civilian.baitoJob = 'East Rail Freight Loader';
           s.flags['worked_baito_shift'] = true;
@@ -144,7 +144,7 @@ export const HUB_CIVILIAN_TRAINING_SCENES: Record<string, SceneNode> = {
           'Part-Time Shift: Cover the taps at Midtown Taproom (+$280 plus tips scaled by Charisma).',
         visible: (s) => s.hubSlotsRemaining > 0,
         effect: (s) => {
-          spendHubSlot(s, 'baito_shift');
+          spendActivePhaseSlot(s, 'baito_shift');
           const tips = Math.round((s.personality.charismatic / 100) * 120);
           const totalPay = 280 + tips;
           s.money += totalPay;
@@ -161,7 +161,7 @@ export const HUB_CIVILIAN_TRAINING_SCENES: Record<string, SceneNode> = {
         label: 'Part-Time Shift: Graveyard clerk at Hollis Corner Express (+$210 & First Aid +3).',
         visible: (s) => s.hubSlotsRemaining > 0,
         effect: (s) => {
-          spendHubSlot(s, 'baito_shift');
+          spendActivePhaseSlot(s, 'baito_shift');
           s.money += 210;
           s.civilian.baitoJob = 'Hollis Express Night Clerk';
           s.flags['worked_baito_shift'] = true;
@@ -212,6 +212,18 @@ export const HUB_CIVILIAN_TRAINING_SCENES: Record<string, SceneNode> = {
           s.narrativeFeed.push(`${focus.vignette} (${focus.label}!)`);
         },
         nextSceneId: 'hub_main',
+      },
+      {
+        id: 'train_beltrand_gym',
+        label: 'Visit Coach Beltrand’s Southside Gym (Group $30 / Private $150 + Fighting mastery).',
+        hint: { kind: 'skill', label: 'Fighting' },
+        nextSceneId: 'hub_gym_beltrand',
+      },
+      {
+        id: 'train_self_study_menu',
+        label: 'Focused 6-Skill Self-Study at Central Archive (Pick any skill +14; +4 INT every 2 sessions).',
+        hint: { kind: 'skill', label: 'INT, Engineering, Law, First Aid, Journalism' },
+        nextSceneId: 'hub_self_study',
       },
       {
         id: 'train_fighting',

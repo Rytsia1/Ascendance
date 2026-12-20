@@ -388,6 +388,9 @@ export const HUB_EXTRA_ACTIVITY_SCENES: Record<string, SceneNode> = {
     chapterNumber: 1,
     chapterTitle: 'Fairfield City: Underground Pit',
     heading: 'South Docks Boiler-Room Fight Club',
+    onEnter: (s) => {
+      s.flags['visited_fight_club'] = true;
+    },
     paragraphs: (s) => [
       'Beneath a shuttered cannery two blocks off South Docks, bare yellow worklights hang over a chalk-marked concrete ring surrounded by chain-link fencing. Tonight’s headliner—Darius "Ironjaw" Bell—is taking open challengers for a $650 purse, no questions asked and no Precinct 4 badges allowed.',
       `Current status: ${s.hp}/${s.maxHp} HP · Fighting ${s.skills.fighting} · Underworld Infamy ${s.factions.underworldInfamy}.`,

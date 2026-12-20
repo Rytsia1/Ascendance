@@ -6,6 +6,12 @@ import {
   getLivingFamilyMembers,
 } from '../../engine/stats';
 import { getPersonalityCompassProfile } from '../../engine/alignment';
+import {
+  CORE_NPCS,
+  CORE_NPC_IDS,
+  getNpcBond,
+  isNpcUnlockedForSocial,
+} from '../../engine/socialEngine';
 import { OpposedBar, PercentBar } from './StatBars';
 
 interface PersonalityAndSocialSectionProps {
@@ -98,6 +104,51 @@ export const PersonalityAndSocialSection: React.FC<PersonalityAndSocialSectionPr
               .join(' · ')}
           </p>
         )}
+      </section>
+
+      <section className="stats-section">
+        <h3>Friends, Dates &amp; Personal Bonds</h3>
+        {(() => {
+          const unlockedNpcs = CORE_NPC_IDS.filter((id) => isNpcUnlockedForSocial(state, id));
+          const romance = state.romance;
+          return (
+            <>
+              {romance?.inRelationship && romance.partnerName && (
+                <p className="topbar-subtitle" style={{ margin: '0 0 0.55rem' }}>
+                  <strong>Official Partner:</strong> {romance.partnerName}
+                </p>
+              )}
+              {unlockedNpcs.length > 0 ? (
+                unlockedNpcs.map((id) => {
+                  const def = CORE_NPCS[id];
+                  const chats = state.deepChatsCompleted?.[id] ?? 0;
+                  const revealed = romance?.revealedIdentityTo?.includes(id);
+                  return (
+                    <PercentBar
+                      key={id}
+                      label={`${def.getName(state)} (${def.role}${chats > 0 ? ` · Deep Chats ${chats}/3` : ''}${revealed ? ' · Knows Secret ID' : ''})`}
+                      value={getNpcBond(state, id)}
+                    />
+                  );
+                })
+              ) : (
+                <p className="topbar-subtitle" style={{ margin: '0.25rem 0 0.5rem' }}>
+                  Meet people across Fairfield City during Act I to build personal bonds.
+                </p>
+              )}
+              {(state.dreamDebuffedBosses?.length ?? 0) > 0 && (
+                <p className="topbar-subtitle" style={{ marginTop: '0.45rem' }}>
+                  Dream-Haunted Rivals (-15% Combat Stats): {state.dreamDebuffedBosses!.join(', ')}
+                </p>
+              )}
+              {state.casino?.banned && (
+                <p className="topbar-subtitle" style={{ marginTop: '0.35rem' }}>
+                  Fairfield Casino Status: Permanently Banned (CCTV Flagged)
+                </p>
+              )}
+            </>
+          );
+        })()}
       </section>
 
       <section className="stats-section">

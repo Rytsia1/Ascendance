@@ -15,7 +15,9 @@ export function startCombatEncounter(
   const profile = getDifficultyCombatProfile(state.difficulty);
   const mult = profile.statMultiplier;
   const defMult = profile.defenseMultiplier;
-  const scaledHp = scaleEnemyStat(enemy.maxHp, mult);
+  const isDreamDebuffed = Boolean(state.dreamDebuffedBosses?.includes(enemy.id));
+  const dreamMult = isDreamDebuffed ? 0.85 : 1;
+  const scaledHp = Math.max(1, Math.round(scaleEnemyStat(enemy.maxHp, mult) * dreamMult));
   const rawFraction =
     typeof config.initialHpFraction === 'function'
       ? config.initialHpFraction(state)
@@ -43,6 +45,11 @@ export function startCombatEncounter(
   if (alignmentCue) {
     openingLog.push(alignmentCue);
   }
+  if (isDreamDebuffed) {
+    openingLog.push(
+      `Dark circles ring ${enemy.name}’s eyes—the relentless Nightmare you planted in ${enemy.pronouns === 'she' ? 'her' : 'his'} sleep leaves ${enemy.pronouns === 'she' ? 'her' : 'him'} visibly frayed (-15% HP, AGI & PSY)!`,
+    );
+  }
   if (hasFraction) {
     openingLog.push(
       `${enemy.name} enters the clash already bruised and spending reserves (${startHp}/${scaledHp} HP).`,
@@ -59,9 +66,9 @@ export function startCombatEncounter(
     enemyArmor: scaleEnemyStat(enemy.armor, defMult, true),
     enemyArmorDescription: enemy.armorDescription,
     enemyStrength: scaleEnemyStat(enemy.strength, mult),
-    enemyAgility: scaleEnemyStat(enemy.agility, defMult),
+    enemyAgility: Math.max(4, Math.round(scaleEnemyStat(enemy.agility, defMult) * dreamMult)),
     enemyFighting: scaleEnemyStat(enemy.fighting, defMult),
-    enemyPsyche: scaleEnemyStat(enemy.psyche, defMult),
+    enemyPsyche: Math.max(4, Math.round(scaleEnemyStat(enemy.psyche, defMult) * dreamMult)),
     enemyRangedDamage: scaleEnemyStat(enemy.rangedDamage, mult),
     enemyDamageType: enemy.damageType,
     enemyImmunities: [...enemy.immunities],
